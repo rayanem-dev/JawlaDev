@@ -56,8 +56,9 @@
     });
     return out;
   };
-  const tile = (href, color, inner, name, badge, tip) =>
-    `<a class="tile" href="#${href}"${tipAttr(tip)}><span class="ic${color === "#FFFFFF" ? " logo" : color === "transparent" ? " fill" : ""}" style="--c:${color}">${inner}</span><span class="tn">${esc(name)}</span>${badge ? `<span class="sts">${badge}</span>` : ""}</a>`;
+  const off = (a) => a.enLigne === false; // appli pas encore déposée sur l'hébergeur : tuile grisée, bouton inactif (retirer enLigne:false dans data.js pour l'activer)
+  const tile = (href, color, inner, name, badge, tip, cls) =>
+    `<a class="tile${cls || ""}" href="#${href}"${tipAttr(tip)}><span class="ic${color === "#FFFFFF" ? " logo" : color === "transparent" ? " fill" : ""}" style="--c:${color}">${inner}</span><span class="tn">${esc(name)}</span>${badge ? `<span class="sts">${badge}</span>` : ""}</a>`;
   const icon = (a) => (a.logo ? `<img class="lg" src="${esc(a.liveLogo || a.logo)}" data-fb="${esc(a.logo)}" alt="${esc(a.name)}">` : a.icon);
   const bg = (a) => (a.logo ? (a.logoFill ? "transparent" : "#FFFFFF") : a.color);
   const pill = (cls, text) => `<span class="st ${cls}">${cls === "done" ? "✓ " : ""}${esc(text)}</span>`;
@@ -67,7 +68,7 @@
       <p class="tag">${esc(t.homeTag)}</p>
       <div class="chips"><span class="chip">${t.w1}</span><span class="chip">${t.w2}</span><span class="chip">${t.w3}</span></div>
       <div class="tiles">
-        ${P.apps.map((a) => tile(a.id, bg(a), icon(a), a.name, pill("done", t.done) + pill(a.stage, t[a.stage]) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : ""), a.tagline)).join("")}
+        ${P.apps.map((a) => tile(a.id, bg(a), icon(a), a.name, off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : ""), a.tagline, off(a) ? " off" : "")).join("")}
         ${P.upcoming.map((u) => tile(u.id, upBg(u), upIcon(u), T(u.name, lang), pill("dev", t.inprog + (u.progress == null ? "" : " · " + u.progress + "%")) + (live[u.id] && live[u.id].version ? `<span class="st ver">v${esc(live[u.id].version.replace(/^v/i, ""))}</span>` : ""), upTip(u))).join("")}
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
         ${tile("services", "#F59E0B", "💼", t.services, "", i18nTip("tipServices"))}
@@ -102,14 +103,14 @@
     ${items(a).length > 3 ? `<button class="btn ghost more" data-news="${a.id}">${t.allNews}</button>` : ""}</div>` : "";
 
   function appView(a, t) {
-    const open = a.url ? `<a class="btn" href="${esc(a.url)}">${t.open}</a>` : a.demo ? `<a class="btn" href="${esc(demoHref(a, t))}" target="_blank" rel="noopener">${t.demo}</a>` : `<a class="btn" href="#contact">${t.demo}</a>`;
+    const open = off(a) ? `<span class="btn off" aria-disabled="true">${t.soon}</span>` : a.url ?`<a class="btn" href="${esc(a.url)}">${t.open}</a>` : a.demo ? `<a class="btn" href="${esc(demoHref(a, t))}" target="_blank" rel="noopener">${t.demo}</a>` : `<a class="btn" href="#contact">${t.demo}</a>`;
     const extra = a.links.map((l) => {
       const label = l.label ? T(l.label, lang) : (l.type === "deck" ? t.l_deck : t.l_manual);
       return `<a class="btn ghost" href="${esc(l.href)}" download>${esc(label)}</a>`;
     }).join("");
     return `<div style="--c:${a.color}">
       <div class="page-h"><span class="ic${a.logo ? (a.logoFill ? " fill" : " logo") : ""}" style="--c:${bg(a)}">${icon(a)}</span>
-        <div><h1>${esc(a.name)}</h1><p>${esc(T(a.tagline, lang))}</p><div class="strow">${pill("done", t.done)}${pill(a.stage, t[a.stage])}</div></div></div>
+        <div><h1>${esc(a.name)}</h1><p>${esc(T(a.tagline, lang))}</p><div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage])}</div></div></div>
       <div class="acts">${open}${extra}</div>
       ${a.pitch ? pitchView(a) : `<ul class="pts">${a.points.map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
       ${shotsView(a, t)}
