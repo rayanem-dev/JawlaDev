@@ -93,7 +93,7 @@
   const pitchView = (x) => !x.pitch ? "" : `<div class="pitch"><h2 class="mh">${P.i18n[lang].mailTitle}</h2>
     <p class="lead">${esc(T(x.pitch.intro, lang))}</p>
     <div class="pg-grid">${x.pitch.groups.map((g) => `<section class="pgc"><h3>${esc(T(g.t, lang))}</h3><ul>${g.items.map((it) => `<li>${esc(T(it, lang))}</li>`).join("")}</ul></section>`).join("")}</div>
-    <p class="note">${esc(T(x.pitch.outro, lang))}</p></div>`;
+    ${x.pitch.outro ? `<p class="note">${esc(T(x.pitch.outro, lang))}</p>` : ""}</div>`;
 
   const demoHref = (a, t) => a.demo === "whatsapp"
     ? "https://wa.me/" + P.contactWhatsApp.replace(/[^0-9]/g, "") + "?text=" + encodeURIComponent(t.demoMsg.replace("{app}", a.name))
@@ -179,7 +179,6 @@
     const t = P.i18n[lang], r = route();
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    document.title = P.brand;
     $("#brandName").innerHTML = esc(P.brand).replace(/(Dev|Tech)$/, '<span class="b2">$1</span>');
     const app = P.apps.find((a) => a.id === r), up = P.upcoming.find((u) => u.id === r), wk = P.works.find((w) => w.id === r);
     let html, name = "";
@@ -191,6 +190,7 @@
     else if (r === "contact") { html = contactView(t); name = t.contact; }
     else html = home(t);
     $("#crumb").textContent = name ? "›  " + name : "";
+    document.title = name ? name + " · " + P.brand : P.brand;
     hideTip();
     $("#view").innerHTML = html;
     drawRender();
@@ -306,6 +306,7 @@
       surLangue: (code) => { lang = code; BasDePage.maj(bdpOpts(code)); render(); }
     }, bdpOpts(lang)));
     lang = BasDePage.langue();
+    BasDePage.maj(bdpOpts(lang));   // le pied de page prend la langue choisie, pas celle du navigateur
   } catch (e) { console.error("Bas de page indisponible :", e); }
   // ----- installation sur l'écran d'accueil : brique « boutoninstaller » du dépôt lib, copiée telle quelle -----
   try { BoutonInstaller.monter({ cible: "#install", langue: lang, serviceWorker: "sw.js" }); } catch (e) { console.error("Bouton Installer indisponible :", e); }
