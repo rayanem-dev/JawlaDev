@@ -15,9 +15,15 @@ $a = (string)($_GET['a'] ?? '');
 
 if ($a === 'login') {
   if ($hash === '') json_out(['ok' => false, 'err' => 'non_configure'], 503);
-  if (!limite('login', 6, 900)) json_out(['ok' => false, 'err' => 'limite'], 429);
+  // Seuls les échecs comptent : 8 mots de passe faux en 15 minutes bloquent l'adresse.
+  $bloque = store_read('limites', []); $now = time(); $essais = 0;
+  foreach (($bloque['echec|' . client_ip()] ?? []) as $t) if ($t > $now - 900) $essais++;
+  if ($essais >= 8) json_out(['ok' => false, 'err' => 'limite'], 429);
   usleep(400000);
-  if (!password_verify((string)($d['pw'] ?? ''), $hash)) json_out(['ok' => false, 'err' => 'mdp'], 401);
+  if (!password_verify((string)($d['pw'] ?? ''), $hash)) {
+    store_update('limites', function ($t) use ($now) { $k = 'echec|' . client_ip(); $t[$k] = array_values(array_filter($t[$k] ?? [], fn($x) => $x > $now - 900)); $t[$k][] = $now; return $t; }, []);
+    json_out(['ok' => false, 'err' => 'mdp'], 401);
+  }
   session_regenerate_id(true);
   $_SESSION['ok'] = time(); $_SESSION['csrf'] = bin2hex(random_bytes(16));
   json_out(['ok' => true, 'csrf' => $_SESSION['csrf']]);
