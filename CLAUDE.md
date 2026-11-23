@@ -7,6 +7,12 @@ Répondre et écrire les commits en français. Interface en trois langues : fran
 - Tout le code reste sur GitHub en **dépôt privé** (le propriétaire passe lui-même les dépôts de public à privé à la fin de la migration). Plus aucun GitHub Pages : la vitrine est publiée par FTPS sur l'hébergement jawladev.com (`.github/workflows/hebergement.yml`, secrets `FTP_USERNAME` / `FTP_PASSWORD`, variable `FTP_DIR`). `pages.yml` ne sert plus : le retirer quand le propriétaire confirme.
 - Chaque application est servie sur son sous-domaine `https://<nom>.jawladev.com/`. **Chaque application se règle dans sa propre session** (son dépôt, son `CLAUDE.md`) ; cette session ne fait que la vitrine : elle active une fiche quand l'application annonce « prête pour la vitrine », après avoir vérifié que l'adresse répond.
 
+## Panneau d'administration et contact (novembre 2026)
+- `admin/` (lien discret « · » en bas de page) : tableau des applications (en ligne ? version, normes : HTTPS, pied de page, signature → jawladev.com, aucune adresse GitHub, version.json, CORS, icône, manifest ; démo, kits, tâches), ventes et prospects (fiches, statuts, historique, e-mail depuis la boîte de l'appli, WhatsApp, archivage, export CSV), kits com / réseau, publications (liens de partage prêts ; la publication automatique demande des clés d'API), boîtes e-mail. Données dans `_data/` (hors dépôt, interdit d'accès par `.htaccess`).
+- `api/contact.php` (formulaire de la vitrine → `contact@jawladev.com` + fiche prospect), `api/admin.php` (connexion par mot de passe, jeton CSRF, limites d'essais). Le mot de passe vient du **secret GitHub `ADMIN_PASSWORD`** : le workflow en tire `api/_secret.php` (hash bcrypt) ; sans ce secret le panneau reste fermé.
+- Boîtes : `contact@`, `boutika@`, `darsy@`, `horeca@`, `insaat@`, `pompa@`, `sijil@`, `siraj@jawladev.com` (à créer chez l'hébergeur ; chaque fiche d'appli affiche la sienne).
+- Les contrôles du panneau s'appuient sur les mêmes normes que le contrat ci-dessous.
+
 ## Contrat avec chaque application (à vérifier avant d'activer)
 `https://<nom>.jawladev.com/` répond en HTTPS ; `version.json` et `icon-512.png` à la racine, lisibles par `https://jawladev.com` (en-tête CORS) ; aucune adresse `github.io` ni `raw.githubusercontent.com` ; démo en un clic `demo` / `demo`. La vitrine lit `https://<nom>.jawladev.com/version.json` et `icon-512.png` (champs `feed` et `liveLogo` de `assets/data.js`) ; s'ils ne répondent pas, elle garde les textes et la copie locale du logo.
 

@@ -111,7 +111,7 @@
     return `<div style="--c:${a.color}">
       <div class="page-h"><span class="ic${a.logo ? (a.logoFill ? " fill" : " logo") : ""}" style="--c:${bg(a)}">${icon(a)}</span>
         <div><h1>${esc(a.name)}</h1><p>${esc(T(a.tagline, lang))}</p><div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage])}</div></div></div>
-      <div class="acts">${open}${extra}</div>
+      <div class="acts">${open}${extra}${mailBtn(a)}</div>
       ${a.pitch ? pitchView(a) : `<ul class="pts">${a.points.map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
       ${shotsView(a, t)}
       ${versBlock(a, t)}
@@ -156,12 +156,16 @@
     return `<div class="page-h"><span class="ic${cls}" style="--c:${u.logo ? upBg(u) : "#59606F"}">${inner}</span>
       <div><h1>${esc(T(u.name, lang))}</h1>${u.desc ? `<p>${esc(T(u.desc, lang))}</p>` : ""}${pill("dev", t.upcoming)}${hasP ? ` <span class="pct-txt">${u.progress}%</span>` : ""}</div></div>
       ${hasP ? `<div class="gauge"><i style="width:${u.progress}%"></i></div>` : ""}
+      ${u.id === "siraj" ? `<div class="acts">${mailBtn(u)}</div>` : ""}
       ${(u.links || []).length ? `<div class="acts">${u.links.map((l) => `<a class="btn ghost" href="${esc(l.href)}" download>${esc(l.label ? T(l.label, lang) : (l.type === "deck" ? t.l_deck : t.l_manual))}</a>`).join("")}</div>` : ""}
       ${pitchView(u)}
       ${(u.shots || []).length ? shotsView(u, t) : ""}
       ${versBlock(u, t)}`;
   }
 
+  const mailOf = (a) => a.id + "@jawladev.com";
+  const mailboxes = () => P.apps.concat(P.upcoming.filter((u) => u.id === "siraj")).map((a) => ({ nom: String(T(a.name, lang)).split(" / ")[0], mail: mailOf(a) }));
+  const mailBtn = (a) => `<a class="btn ghost" href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a>`;
   function contactView(t) {
     const digits = (n) => n.replace(/[^0-9+]/g, "");
     const line = (label, num, href, btn, color) => `
@@ -172,8 +176,32 @@
     if (P.contactPhone) rows.push(line(t.phone, P.contactPhone, "tel:" + digits(P.contactPhone), t.call, "#E5584F"));
     if (P.contactWhatsApp) rows.push(line("WhatsApp", P.contactWhatsApp, "https://wa.me/" + digits(P.contactWhatsApp).replace("+", ""), t.chat, "#1FA855"));
     if (P.contactEmail) rows.push(line("E-mail", P.contactEmail, "mailto:" + P.contactEmail, t.write, "#E5584F"));
-    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(rows.length ? t.contactText : t.contactSoon)}</p></div></div>${rows.join("")}`;
+    if (P.contactEmail) rows.push(...mailboxes().map((m) => line(m.nom, m.mail, "mailto:" + m.mail, t.write, "#E5584F")));
+    const apps = P.apps.concat(P.upcoming.filter((u) => u.id === "siraj"));
+    const form = `<form class="cform" id="cform" novalidate><h2>${t.f_title}</h2>
+      <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
+      <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
+      <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>
+      <label>${t.f_app}<select name="app"><option value="">—</option>${apps.map((a) => `<option value="${esc(a.id)}">${esc(String(T(a.name, lang)).split(" / ")[0])}</option>`).join("")}</select></label></div>
+      <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required></textarea></label>
+      <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+      <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_send}</button><span id="fmsg" role="status"></span></div></form>`;
+    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${form}${rows.join("")}`;
   }
+  let formT = Date.now();
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("#cform"); if (!f) return;
+    e.preventDefault();
+    const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => f.elements[n].value.trim();
+    if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || v("message").length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
+    const b = f.querySelector("button"); b.disabled = true; msg.textContent = "…"; msg.className = "";
+    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), message: v("message"), site: f.elements.site.value, t: formT }) })
+      .then((r) => r.json().then((j) => ({ r, j }))).then(({ r, j }) => {
+        if (j.ok) { f.reset(); msg.textContent = t.f_ok; msg.className = "good"; }
+        else { msg.textContent = r.status === 429 ? t.f_many : t.f_fail; msg.className = "bad"; }
+        b.disabled = false;
+      }).catch(() => { msg.textContent = t.f_fail; msg.className = "bad"; b.disabled = false; });
+  });
 
   function render() {
     const t = P.i18n[lang], r = route();
@@ -291,13 +319,13 @@
     ar: { version: "الإصدار", Actualiser: "تحديث", Contact: "اتصل بنا" }
   };
   const BDP_DROITS = { fr: "Tous droits réservés", en: "All rights reserved", ar: "جميع الحقوق محفوظة" };
-  const bdpOpts = (l) => ({ titres: BDP_TITRES[l] || BDP_TITRES.fr, copyright: "© 2026 " + P.brand + " — " + (BDP_DROITS[l] || BDP_DROITS.fr) });
+  const bdpOpts = (l) => ({ titres: BDP_TITRES[l] || BDP_TITRES.fr, copyright: "© 2026 " + P.brand + " — " + (BDP_DROITS[l] || BDP_DROITS.fr), copyrightLien: { texte: P.brand, href: "https://jawladev.com/" } });
   try {
     BasDePage.monter(Object.assign({
       nom: P.brand,
       version: P.version,
       comparer: { urlSite: "version.json" },
-      liens: [{ label: "Contact", href: "#contact" }],
+      liens: [{ label: "Contact", href: "#contact" }, { label: "·", href: "admin/", titre: "·" }],
       actualiser: () => location.reload(),
       langue: lang,
       theme: "light",   // clair par défaut ; la bascule du bas de page mémorise le choix

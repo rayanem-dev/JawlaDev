@@ -17,3 +17,17 @@ RewriteRule ^ https://jawladev.com%{REQUEST_URI} [L,R=301]
 
 # Pas de listing de dossiers.
 Options -Indexes
+
+# Panneau d'administration et API : jamais indexés, pas de cache, secrets et données inaccessibles.
+<IfModule mod_headers.c>
+  <FilesMatch "\.php$">
+    Header set Cache-Control "no-store"
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+<FilesMatch "^(_secret|_lib)\.php$">
+  Require all denied
+</FilesMatch>
+RewriteRule ^_data(/|$) - [F,L]

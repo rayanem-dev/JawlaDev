@@ -1,7 +1,7 @@
 name: Deploy to jawladev.com (FTPS)
 # Envoie le site sur l'hébergement de jawladev.com à chaque push sur la branche par défaut.
 # Identifiants à saisir dans GitHub → Settings → Secrets and variables → Actions :
-#   Secrets   : FTP_USERNAME, FTP_PASSWORD
+#   Secrets   : FTP_USERNAME, FTP_PASSWORD, ADMIN_PASSWORD (mot de passe du panneau /admin/)
 #   Variables : FTP_DIR (facultatif, dossier web sur le serveur ; './' par défaut)
 on:
   push:
@@ -24,6 +24,16 @@ jobs:
           rm -rf _site/.github _site/README.md
           node -e "global.window={};require('./assets/data.js');require('fs').writeFileSync('_site/version.json',JSON.stringify({version:window.PORTAL.version}))"
           sed -i -E "s#(assets/[A-Za-z0-9._-]+\.(js|css))#\1?v=${GITHUB_SHA::7}#g" _site/index.html
+      - name: Mot de passe du panneau d'administration (secret ADMIN_PASSWORD, jamais écrit dans le dépôt)
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          if [ -n "$ADMIN_PASSWORD" ]; then
+            php -r 'echo "<?php\nreturn [\"hash\" => " . var_export(password_hash(getenv("ADMIN_PASSWORD"), PASSWORD_BCRYPT), true) . "];\n";' > _site/api/_secret.php
+            php -l _site/api/_secret.php
+          else
+            echo "ADMIN_PASSWORD absent : le panneau restera fermé."
+          fi
       - name: Envoyer sur l'hébergement
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
@@ -33,3 +43,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./_site/
           server-dir: ${{ vars.FTP_DIR || './' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            _data/**

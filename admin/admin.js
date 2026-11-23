@@ -1,0 +1,213 @@
+(function () {
+  "use strict";
+  const P = window.PORTAL || { apps: [], upcoming: [] };
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const T = (o) => (o && typeof o === "object" ? o.fr : o);
+  const root = $("#app");
+  let csrf = null, tab = "tableau", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+
+  // Applications suivies (la vitrine elle-même comprise)
+  const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
+    P.apps.concat(P.upcoming.filter((u) => u.id === "siraj")).map((a) => ({ id: a.id, nom: String(T(a.name)).split(" / ")[0], boite: a.id, fiche: a }))
+  );
+  const NORMES = [["https", "HTTPS"], ["pied", "Pied de page (langue + thème)"], ["lien", "Signature JawlaDev → jawladev.com"], ["github", "Aucune adresse GitHub"], ["version", "version.json lisible"], ["cors", "CORS vers jawladev.com"], ["icone", "icon-512.png"], ["manifest", "Installable (manifest)"]];
+  const TACHES_INIT = {
+    vitrine: ["Retirer pages.yml (GitHub Pages) quand confirmé", "Relecture de l'arabe par un locuteur", "Passer le dépôt en privé"],
+    darsy: ["Fusionner la branche claude/darsy-jawladev-com", "Créer le sous-domaine darsy.jawladev.com + secrets FTP", "Corriger les liens github.io de Code.gs (darsy-prive)", "Démo demo/demo", "Désactiver GitHub Pages"],
+    horeca: ["Créer le sous-domaine + workflow FTPS", "Démo avec société fictive", "Retirer les noms de clients du kit", "Parcours de test de tous les rôles"],
+    sijil: ["Passer sur sijil.jawladev.com (redirection de /sijil/)", "Remplacer les adresses github.io (mails, kit)", "Renommer le bouton « Essayer la démo »"],
+    boutika: ["Remplacer site.yml (Pages) par FTPS", "Choisir Apps Script ou PHP/MySQL", "Créer la démo demo/demo", "Parcours de test complet"],
+    insaat: ["Publier version.json + icon-512.png avec CORS", "Remplacer la capture avec portraits (droit à l'image)", "Vérifier le formulaire Soutenir → insaat@jawladev.com"],
+    pompa: ["Supprimer site.yml (Pages)", "Créer la démo (remplace WhatsApp)", "Resynchroniser basdepage depuis lib"],
+    siraj: ["Republier version.json (affichait 2026.10.08.1)", "Supprimer da3m-site / publier-site.ps1", "Démo demo/demo", "Annoncer « prête pour la vitrine »"]
+  };
+  const STATUTS = [["nouveau", "Nouveau"], ["contacte", "Contacté"], ["demo", "Démo"], ["devis", "Devis"], ["client", "Client"], ["perdu", "Perdu"]];
+  const SL = Object.fromEntries(STATUTS);
+  const ETAT = [["non", "Pas créé"], ["cree", "Créé"], ["jour", "À jour"], ["perime", "À refaire"]];
+
+  async function api(a, body) {
+    const o = { method: body ? "POST" : "GET", credentials: "same-origin", headers: {} };
+    if (body) { o.headers["Content-Type"] = "application/json"; o.headers["X-CSRF"] = csrf || ""; o.body = JSON.stringify(body); }
+    try { const r = await fetch("../api/admin.php?a=" + a, o); const j = await r.json().catch(() => ({ ok: false, err: "réponse" })); j.http = r.status; return j; }
+    catch (e) { return { ok: false, err: "réseau" }; }
+  }
+  const toast = (m) => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+  const A = (id) => { suivi.apps = suivi.apps || {}; if (!suivi.apps[id]) suivi.apps[id] = {}; const x = suivi.apps[id]; if (!x.taches) x.taches = (TACHES_INIT[id] || []).map((t) => ({ t, fait: false })); if (!x.kitcom) x.kitcom = { etat: "non", date: "" }; if (!x.kitres) x.kitres = { etat: "non", date: "" }; return x; };
+  let tSave; const save = () => { clearTimeout(tSave); tSave = setTimeout(() => api("suivi_save", { suivi }).then((r) => { if (!r.ok) toast("Enregistrement impossible"); }), 500); };
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  // ---------- connexion ----------
+  async function start() {
+    const s = await api("session");
+    if (s.connecte) { csrf = s.csrf; return charger(); }
+    root.innerHTML = `<form class="login card" id="lg"><h1>🔒 JawlaDev</h1>
+      ${s.configure === false || s.err === "réseau" ? `<p class="muted">Panneau non configuré : ajoutez le secret GitHub <b>ADMIN_PASSWORD</b> puis republiez.</p>` : `<input type="password" id="pw" placeholder="Mot de passe" autocomplete="current-password" autofocus><p id="er" class="muted"></p><button class="p" style="width:100%">Entrer</button>`}</form>`;
+    const f = $("#lg"); if (!$("#pw")) return;
+    f.onsubmit = async (e) => { e.preventDefault(); const r = await api("login", { pw: $("#pw").value });
+      if (r.ok) { csrf = r.csrf; charger(); } else $("#er").textContent = r.err === "limite" ? "Trop d'essais : patientez 15 minutes." : "Mot de passe incorrect."; };
+  }
+  async function charger() {
+    const r = await api("etat");
+    if (!r.ok) return start();
+    suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
+    prospects = r.prospects || [];
+    draw(); verifierTout();
+  }
+
+  // ---------- contrôles en ligne ----------
+  async function verifier(id) { checks[id] = { ...(checks[id] || {}), enCours: true }; draw(); const r = await api("verifier", { id }); checks[id] = r.ok ? r.r : { en_ligne: false, erreur: true }; draw(); }
+  const verifierTout = () => Promise.all(SITES.map((s) => verifier(s.id)));
+  function tachesAuto(s) {
+    const c = checks[s.id]; if (!c || c.enCours) return [];
+    if (!c.en_ligne) return ["Mettre en ligne : " + (c.base || "le sous-domaine") + " ne répond pas"];
+    const out = []; const k = c.controles || {};
+    NORMES.forEach(([n, l]) => { if (k[n] === false || (n === "version" && !k.version)) out.push("Norme manquante : " + l); });
+    return out;
+  }
+
+  // ---------- rendu ----------
+  function draw() {
+    const tabs = [["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
+    root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main id="m"></main>`;
+    $("#m").innerHTML = { tableau: vTableau, ventes: vVentes, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
+    if (tab === "ventes") liaisonsVentes();
+  }
+  const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
+
+  function vTableau() {
+    const ok = SITES.filter((s) => (checks[s.id] || {}).en_ligne).length;
+    return `<h1>État des applications</h1><div class="row" style="margin-bottom:12px"><span class="muted">${ok} / ${SITES.length} en ligne</span><button class="p" data-act="all">↻ Tout vérifier</button></div>
+      <div class="grid">${SITES.map(carte).join("")}</div>`;
+  }
+  function carte(s) {
+    const c = checks[s.id] || {}, k = c.controles || {}, x = A(s.id), f = s.fiche;
+    const etat = c.enCours ? pill("", "Vérification…") : !c.en_ligne ? pill("ko", "Hors ligne / pas déployé") : pill("ok", "En ligne");
+    const fiche = !f ? "" : P.upcoming.some((u) => u.id === s.id) ? pill("warn", "Fiche : en développement") : f.enLigne === false ? pill("warn", "Fiche : grisée") : pill("ok", "Fiche : active");
+    const auto = tachesAuto(s);
+    return `<section class="card"><div class="row"><b style="font-size:1.05rem">${esc(s.nom)}</b>${etat}${fiche}<span class="sp"></span><button data-act="chk" data-id="${s.id}">↻</button></div>
+      <div class="muted">${c.en_ligne ? `<a href="${esc(c.base)}" target="_blank" rel="noopener">${esc(c.base)}</a> · version <b>${esc(k.version || "?")}</b>` : esc(c.base || "")}</div>
+      <div class="norms">${NORMES.map(([n, l]) => `<span class="${!c.en_ligne ? "na" : k[n] === false || (n === "version" && !k.version) ? "no" : ""}">${esc(l)}</span>`).join("")}
+        <span class="${x.demo ? "" : "no"}"><label style="display:inline;margin:0"><input type="checkbox" data-demo="${s.id}" ${x.demo ? "checked" : ""} style="width:auto"> Démo installée</label></span>
+        <span class="${x.kitcom.etat === "jour" ? "" : "no"}">Kit com : ${esc(Object.fromEntries(ETAT)[x.kitcom.etat])}</span>
+        <span class="${x.kitres.etat === "jour" ? "" : "no"}">Kit réseau : ${esc(Object.fromEntries(ETAT)[x.kitres.etat])}</span>
+        <span><a href="mailto:${s.boite}@jawladev.com">${s.boite}@jawladev.com</a></span></div>
+      <b class="muted">Tâches</b><ul class="tk">${auto.map((t) => `<li class="auto"><span>⚠ ${esc(t)}</span></li>`).join("")}
+        ${x.taches.map((t, i) => `<li class="${t.fait ? "fait" : ""}"><input type="checkbox" data-tk="${s.id}:${i}" ${t.fait ? "checked" : ""} style="width:auto"><span>${esc(t.t)}</span><button data-act="tkdel" data-id="${s.id}:${i}" style="margin-inline-start:auto;padding:0 6px">✕</button></li>`).join("")}</ul>
+      <div class="row"><input data-newtk="${s.id}" placeholder="Nouvelle tâche…" style="flex:1"><button data-act="tkadd" data-id="${s.id}">+</button></div></section>`;
+  }
+
+  function vKits() {
+    const sel_ = (id, cle) => `<select data-kit="${id}:${cle}">${ETAT.map(([v, l]) => `<option value="${v}" ${A(id)[cle].etat === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+    return `<h1>Kits commerciaux et réseaux</h1><p class="muted">Kit com = manuel, présentation, e-mails, flyer, dépliant. Kit réseau = visuels de profil, publications. Mettez « À jour » avec la date quand l'adresse définitive est dans le kit.</p>
+      <table><tr><th>Application</th><th>Kit com</th><th>Date</th><th>Kit réseau</th><th>Date</th></tr>
+      ${SITES.filter((s) => s.id !== "vitrine").map((s) => { const x = A(s.id); return `<tr><td><b>${esc(s.nom)}</b></td><td>${sel_(s.id, "kitcom")}</td><td><input type="date" data-kd="${s.id}:kitcom" value="${esc(x.kitcom.date)}"></td><td>${sel_(s.id, "kitres")}</td><td><input type="date" data-kd="${s.id}:kitres" value="${esc(x.kitres.date)}"></td></tr>`; }).join("")}
+      <tr><td><b>JawlaDev (marque)</b></td><td colspan="2" class="muted">—</td><td>${sel_("vitrine", "kitres")}</td><td><input type="date" data-kd="vitrine:kitres" value="${esc(A("vitrine").kitres.date)}"></td></tr></table>
+      <p class="muted">Visuels de la marque : dossier <code>kit-reseau/</code> du dépôt de la vitrine (profils, couvertures, bannières).</p>`;
+  }
+
+  function vMails() {
+    const list = ["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id));
+    return `<h1>Boîtes e-mail</h1><div class="grid">${list.map((b) => `<div class="card"><b>${b}@jawladev.com</b><div class="muted">${b === "contact" ? "Formulaire de la vitrine + contact général" : "Boîte de l'application " + esc(b)}</div><div class="row" style="margin-top:6px"><a class="btn" href="mailto:${b}@jawladev.com">Écrire</a><button data-copy="${b}@jawladev.com">Copier</button></div></div>`).join("")}</div>
+      <p class="muted">Les e-mails envoyés depuis le panneau partent de ces adresses (la boîte doit exister chez l'hébergeur).</p>`;
+  }
+
+  // ---------- ventes ----------
+  const filtrer = () => prospects.filter((p) => !!p.archive === filt.archive && (!filt.statut || p.statut === filt.statut) && (!filt.app || p.app === filt.app)
+    && (!filt.q || [p.nom, p.societe, p.email, p.tel, p.notes].join(" ").toLowerCase().includes(filt.q.toLowerCase())));
+  function vVentes() {
+    const act = prospects.filter((p) => !p.archive);
+    const L = filtrer();
+    return `<h1>Ventes & prospects</h1>
+      <div class="kpis"><div class="kpi ${!filt.statut && !filt.archive ? "on" : ""}" data-fs=""><b>${act.length}</b>Actifs</div>${STATUTS.map(([k, l]) => `<div class="kpi ${filt.statut === k ? "on" : ""}" data-fs="${k}"><b>${act.filter((p) => p.statut === k).length}</b>${l}</div>`).join("")}
+        <div class="kpi ${filt.archive ? "on" : ""}" data-fa="1"><b>${prospects.filter((p) => p.archive).length}</b>Archivés</div></div>
+      <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher…" value="${esc(filt.q)}" style="max-width:260px"><select id="fapp" style="max-width:180px"><option value="">Toutes les applis</option>${SITES.filter((s) => s.id !== "vitrine").map((s) => `<option value="${s.id}" ${filt.app === s.id ? "selected" : ""}>${esc(s.nom)}</option>`).join("")}</select>
+        <button class="p" data-act="newp">+ Prospect</button><button data-act="csv">Exporter CSV</button></div>
+      <div class="two" style="grid-template-columns:${sel ? "1.1fr 1fr" : "1fr"}"><div><table><tr><th>Nom</th><th>Appli</th><th>Statut</th><th>Dernier échange</th></tr>
+      ${L.map((p) => `<tr class="clk" data-p="${esc(p.id)}"><td><b>${esc(p.nom || "(sans nom)")}</b><div class="muted">${esc(p.societe)} ${esc(p.email)}</div></td><td>${esc(p.app)}</td><td>${pill(p.statut === "client" ? "ok" : p.statut === "perdu" ? "ko" : p.statut === "nouveau" ? "warn" : "", SL[p.statut] || p.statut)}</td><td class="muted">${esc((p.maj || "").slice(0, 10))}${p.source === "formulaire" ? " · formulaire" : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Aucun prospect pour ce filtre.</td></tr>`}</table></div>${sel ? fiche(prospects.find((p) => p.id === sel) || {}) : ""}</div>`;
+  }
+  const modele = (p) => {
+    const s = SITES.find((x) => x.id === p.app); const nom = s ? s.nom : "nos applications"; const url = s && s.id !== "vitrine" ? (s.fiche && s.fiche.url) || "https://" + s.id + ".jawladev.com/" : "https://jawladev.com/";
+    return { sujet: "Votre démonstration " + nom, texte: `Bonjour ${p.nom || ""},\n\nMerci de votre intérêt pour ${nom}. Vous pouvez l'essayer gratuitement ici : ${url}\n(identifiant demo / mot de passe demo)\n\nJe reste disponible pour une présentation de quelques minutes.\n\nRayane Redha Madani — 0670779792\nJawlaDev · https://jawladev.com/` };
+  };
+  function fiche(p) {
+    if (!p.id) return "";
+    const m = modele(p);
+    return `<div class="card" id="fp"><div class="row"><b>${esc(p.nom)}</b><span class="sp"></span><button data-act="close">✕</button></div>
+      <div class="two"><div><label>Nom</label><input data-f="nom" value="${esc(p.nom)}"></div><div><label>Société</label><input data-f="societe" value="${esc(p.societe)}"></div>
+      <div><label>E-mail</label><input data-f="email" value="${esc(p.email)}"></div><div><label>Téléphone</label><input data-f="tel" value="${esc(p.tel)}"></div>
+      <div><label>Application</label><select data-f="app"><option value=""></option>${SITES.filter((s) => s.id !== "vitrine").map((s) => `<option value="${s.id}" ${p.app === s.id ? "selected" : ""}>${esc(s.nom)}</option>`).join("")}</select></div>
+      <div><label>Statut</label><select data-f="statut">${STATUTS.map(([k, l]) => `<option value="${k}" ${p.statut === k ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
+      <label>Notes</label><textarea data-f="notes">${esc(p.notes)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="p" data-act="savep">Enregistrer</button>${p.tel ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(p.tel.replace(/[^0-9]/g, ""))}">WhatsApp</a><a class="btn" href="tel:${esc(p.tel.replace(/[^0-9+]/g, ""))}">Appeler</a>` : ""}
+        <button data-act="arch">${p.archive ? "Désarchiver" : "Archiver"}</button><button class="d" data-act="delp">Supprimer</button></div>
+      <h2>Écrire au prospect</h2><div class="two"><div><label>Depuis la boîte</label><select id="de">${["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id)).map((b) => `<option value="${b}" ${b === (p.app || "contact") ? "selected" : ""}>${b}@jawladev.com</option>`).join("")}</select></div><div><label>Sujet</label><input id="sj" value="${esc(m.sujet)}"></div></div>
+      <label>Message</label><textarea id="tx" style="min-height:150px">${esc(m.texte)}</textarea><button class="p" data-act="send" style="margin-top:6px">Envoyer l'e-mail</button>
+      <h2>Historique</h2><ul class="hist">${(p.historique || []).slice().reverse().map((h) => `<li>${esc((h.d || "").slice(0, 16).replace("T", " "))} — ${esc(h.txt)}</li>`).join("") || "<li>—</li>"}</ul>
+      <div class="row"><input id="nh" placeholder="Ajouter une note à l'historique (appel, rendez-vous…)"><button data-act="addh">+</button></div></div>`;
+  }
+  function liaisonsVentes() { const q = $("#q"); if (q) q.oninput = () => { filt.q = q.value; const pos = q.selectionStart; draw(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); }; const a = $("#fapp"); if (a) a.onchange = () => { filt.app = a.value; draw(); }; }
+  const lire = () => { const o = { id: sel }; document.querySelectorAll("#fp [data-f]").forEach((e) => { o[e.dataset.f] = e.value; }); return o; };
+  async function majP(p, ok) { const r = await api("prospect_save", { prospect: p }); if (r.ok && r.prospect) { const i = prospects.findIndex((x) => x.id === r.prospect.id); if (i >= 0) prospects[i] = r.prospect; else prospects.unshift(r.prospect); sel = r.prospect.id; draw(); toast(ok || "Enregistré"); } else toast("Échec de l'enregistrement"); }
+  function csv() {
+    const rows = [["Nom", "Société", "E-mail", "Téléphone", "Appli", "Statut", "Source", "Créé", "Notes"]].concat(prospects.map((p) => [p.nom, p.societe, p.email, p.tel, p.app, p.statut, p.source, (p.cree || "").slice(0, 10), p.notes]));
+    const t = rows.map((r) => r.map((v) => '"' + String(v == null ? "" : v).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"').join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], { type: "text/csv" })); a.download = "prospects-" + today() + ".csv"; a.click();
+  }
+
+  // ---------- réseaux ----------
+  const RES = [["facebook", "Facebook", (u, t) => "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(u) + "&quote=" + encodeURIComponent(t)],
+    ["linkedin", "LinkedIn", (u) => "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(u)],
+    ["x", "X", (u, t) => "https://twitter.com/intent/tweet?text=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(u)],
+    ["whatsapp", "WhatsApp", (u, t) => "https://wa.me/?text=" + encodeURIComponent(t + " " + u)],
+    ["telegram", "Telegram", (u, t) => "https://t.me/share/url?url=" + encodeURIComponent(u) + "&text=" + encodeURIComponent(t)]];
+  function vReseaux() {
+    const apps = SITES.filter((s) => s.id !== "vitrine");
+    return `<h1>Publier sur les réseaux</h1><div class="card"><div class="two"><div><label>Application</label><select id="pa"><option value="">JawlaDev (général)</option>${apps.map((s) => `<option value="${s.id}">${esc(s.nom)}</option>`).join("")}</select></div><div><label>Adresse à partager</label><input id="pu" value="https://jawladev.com/"></div></div>
+      <label>Texte de la publication</label><textarea id="pt" style="min-height:120px" placeholder="Nouveau : …"></textarea>
+      <div class="row" style="margin-top:8px">${RES.map(([k, l]) => `<button data-share="${k}">${l}</button>`).join("")}<button data-act="cpt">Copier le texte</button><button class="p" data-act="plan">Enregistrer au planning</button></div>
+      <p class="muted">Chaque bouton ouvre le réseau avec le texte prêt à publier (Instagram et TikTok : copier le texte puis publier depuis l'appli, avec les visuels de <code>kit-reseau/</code>). La publication automatique sans clic demande des clés d'accès (API Meta, LinkedIn…) : à brancher plus tard.</p></div>
+      <h2>Planning et brouillons</h2><table><tr><th>Date</th><th>Texte</th><th>Statut</th><th></th></tr>${(suivi.posts || []).map((p, i) => `<tr><td>${esc(p.date)}</td><td>${esc(p.txt).slice(0, 200)}</td><td><select data-ps="${i}"><option ${p.statut === "brouillon" ? "selected" : ""}>brouillon</option><option ${p.statut === "publié" ? "selected" : ""}>publié</option></select></td><td><button data-act="pdel" data-id="${i}">✕</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Aucune publication planifiée.</td></tr>`}</table>`;
+  }
+
+  // ---------- événements ----------
+  document.addEventListener("click", async (e) => {
+    const t = e.target.closest("button,.kpi,tr.clk"); if (!t) return;
+    const d = t.dataset;
+    if (t.id === "out") { await api("logout", {}); csrf = null; return start(); }
+    if (d.tab) { tab = d.tab; sel = null; return draw(); }
+    if (d.fs !== undefined) { filt.statut = d.fs; filt.archive = false; return draw(); }
+    if (d.fa) { filt.archive = !filt.archive; filt.statut = ""; return draw(); }
+    if (d.p) { sel = d.p; return draw(); }
+    if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast("Copié"); } catch (x) {} return; }
+    if (d.share) { const u = $("#pu").value, tx = $("#pt").value; const r = RES.find((x) => x[0] === d.share); window.open(r[2](u, tx), "_blank", "noopener"); return; }
+    const p = sel ? prospects.find((x) => x.id === sel) : null;
+    switch (d.act) {
+      case "all": return verifierTout();
+      case "chk": return verifier(d.id);
+      case "tkadd": { const i = $('[data-newtk="' + d.id + '"]'); if (i.value.trim()) { A(d.id).taches.push({ t: i.value.trim().slice(0, 200), fait: false }); save(); draw(); } return; }
+      case "tkdel": { const [id, i] = d.id.split(":"); A(id).taches.splice(+i, 1); save(); return draw(); }
+      case "newp": { const r = await api("prospect_save", { prospect: { nom: "Nouveau prospect", statut: "nouveau" } }); if (r.ok) { prospects.unshift(r.prospect); sel = r.prospect.id; draw(); } return; }
+      case "close": sel = null; return draw();
+      case "csv": return csv();
+      case "savep": return majP(lire());
+      case "arch": if (p) return majP({ id: p.id, archive: !p.archive }, p.archive ? "Désarchivé" : "Archivé"); return;
+      case "delp": if (p && confirm("Supprimer définitivement cette fiche ?")) { await api("prospect_delete", { id: p.id }); prospects = prospects.filter((x) => x.id !== p.id); sel = null; draw(); } return;
+      case "addh": { const n = $("#nh").value.trim(); if (n) return majP({ id: sel, note_hist: n }, "Note ajoutée"); return; }
+      case "send": { const r = await api("envoyer", { id: sel, de: $("#de").value, a: (lire().email || "").trim(), sujet: $("#sj").value, texte: $("#tx").value }); toast(r.ok ? "E-mail envoyé" : "Envoi impossible (" + (r.err || "erreur") + ")"); if (r.ok) charger2(); return; }
+      case "cpt": try { await navigator.clipboard.writeText($("#pt").value); toast("Texte copié"); } catch (x) {} return;
+      case "plan": { const tx = $("#pt").value.trim(); if (!tx) return; (suivi.posts = suivi.posts || []).unshift({ id: Date.now(), txt: tx.slice(0, 2000), date: today(), statut: "brouillon" }); save(); return draw(); }
+      case "pdel": suivi.posts.splice(+d.id, 1); save(); return draw();
+    }
+  });
+  async function charger2() { const r = await api("etat"); if (r.ok) { prospects = r.prospects || []; draw(); } }
+  document.addEventListener("change", (e) => {
+    const t = e.target, d = t.dataset;
+    if (d.demo) { A(d.demo).demo = t.checked; save(); return draw(); }
+    if (d.tk) { const [id, i] = d.tk.split(":"); A(id).taches[+i].fait = t.checked; save(); return draw(); }
+    if (d.kit) { const [id, k] = d.kit.split(":"); A(id)[k].etat = t.value; if (t.value === "jour") A(id)[k].date = today(); save(); return draw(); }
+    if (d.kd) { const [id, k] = d.kd.split(":"); A(id)[k].date = t.value; save(); return; }
+    if (d.ps) { suivi.posts[+d.ps].statut = t.value; save(); }
+  });
+  start();
+})();

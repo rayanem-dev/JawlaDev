@@ -1,0 +1,93 @@
+<?php
+// JawlaDev : fonctions communes (formulaire de contact + panneau d'administration).
+// Aucun secret dans ce fichier : le mot de passe vient de _secret.php, créé à la publication à partir du secret GitHub ADMIN_PASSWORD.
+declare(strict_types=1);
+const MAILBOX_DEFAUT = 'contact@jawladev.com';
+const BOITES = ['contact','boutika','darsy','horeca','insaat','pompa','sijil','siraj'];
+
+function data_dir(): string {
+  $d = __DIR__ . '/../_data';
+  if (!is_dir($d)) { @mkdir($d, 0750, true); }
+  $h = $d . '/.htaccess';
+  if (!is_file($h)) { @file_put_contents($h, "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n"); }
+  return $d;
+}
+function json_out($data, int $code = 200): never {
+  http_response_code($code);
+  header('Content-Type: application/json; charset=utf-8');
+  header('Cache-Control: no-store');
+  header('X-Content-Type-Options: nosniff');
+  echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  exit;
+}
+function body_json(): array {
+  $raw = file_get_contents('php://input', false, null, 0, 262144);
+  $j = json_decode($raw ?: '', true);
+  return is_array($j) ? $j : [];
+}
+function client_ip(): string { return preg_replace('/[^0-9a-fA-F:.]/', '', $_SERVER['REMOTE_ADDR'] ?? '0'); }
+function same_origin(): bool {
+  $o = $_SERVER['HTTP_ORIGIN'] ?? '';
+  if ($o === '') return true;
+  $host = parse_url($o, PHP_URL_HOST) ?: '';
+  $mien = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? '');
+  return $host === $mien || $host === 'jawladev.com' || $host === 'localhost';
+}
+// Lecture / écriture JSON sous verrou (un fichier = une table).
+function store_read(string $name, $def) {
+  $f = data_dir() . "/$name.json";
+  if (!is_file($f)) return $def;
+  $j = json_decode((string)file_get_contents($f), true);
+  return $j === null ? $def : $j;
+}
+function store_update(string $name, callable $fn, $def) {
+  $f = data_dir() . "/$name.json";
+  $fp = fopen($f, 'c+');
+  if (!$fp) json_out(['ok' => false, 'err' => 'stockage'], 500);
+  flock($fp, LOCK_EX);
+  $cur = json_decode((string)stream_get_contents($fp), true);
+  if ($cur === null) $cur = $def;
+  $new = $fn($cur);
+  ftruncate($fp, 0); rewind($fp);
+  fwrite($fp, json_encode($new, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+  fflush($fp); flock($fp, LOCK_UN); fclose($fp);
+  return $new;
+}
+// Limite de débit par adresse : $max actions par $fenetre secondes.
+function limite(string $cle, int $max, int $fenetre): bool {
+  $ok = true;
+  store_update('limites', function ($t) use ($cle, $max, $fenetre, &$ok) {
+    $now = time(); $k = $cle . '|' . client_ip();
+    foreach ($t as $kk => $v) { $t[$kk] = array_values(array_filter($v, fn($x) => $x > $now - 86400)); if (!$t[$kk]) unset($t[$kk]); }
+    $l = array_values(array_filter($t[$k] ?? [], fn($x) => $x > $now - $fenetre));
+    if (count($l) >= $max) { $ok = false; } else { $l[] = $now; }
+    $t[$k] = $l; return $t;
+  }, []);
+  return $ok;
+}
+function propre(string $s, int $max): string {
+  $s = str_replace("\0", '', $s);
+  $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', '', $s) ?? '';
+  return mb_substr(trim($s), 0, $max);
+}
+function une_ligne(string $s, int $max): string { return propre(preg_replace('/[\r\n]+/', ' ', $s) ?? '', $max); }
+function email_ok(string $e): bool { return strlen($e) <= 120 && filter_var($e, FILTER_VALIDATE_EMAIL) !== false; }
+
+function envoyer_mail(string $de, string $a, string $sujet, string $texte, string $reponse = ''): bool {
+  $h = ['MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64',
+        'From: JawlaDev <' . $de . '>', 'X-Mailer: JawlaDev'];
+  if ($reponse !== '' && email_ok($reponse)) $h[] = 'Reply-To: ' . $reponse;
+  $subj = '=?UTF-8?B?' . base64_encode($sujet) . '?=';
+  return @mail($a, $subj, chunk_split(base64_encode($texte)), implode("\r\n", $h), '-f' . $de);
+}
+function ajouter_prospect(array $p): array {
+  $res = [];
+  store_update('prospects', function ($l) use ($p, &$res) {
+    $now = date('c');
+    $res = array_merge(['id' => bin2hex(random_bytes(6)), 'nom' => '', 'societe' => '', 'email' => '', 'tel' => '', 'app' => '', 'statut' => 'nouveau',
+      'source' => 'manuel', 'notes' => '', 'cree' => $now, 'maj' => $now, 'archive' => false, 'historique' => []], $p);
+    array_unshift($l, $res);
+    return array_slice($l, 0, 5000);
+  }, []);
+  return $res;
+}

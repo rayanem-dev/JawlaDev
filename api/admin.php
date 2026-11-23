@@ -1,0 +1,143 @@
+<?php
+// API du panneau d'administration (accès par mot de passe). Réponses JSON ; chaque écriture exige le jeton CSRF.
+declare(strict_types=1);
+require __DIR__ . '/_lib.php';
+header('X-Robots-Tag: noindex, nofollow');
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+session_name('jdadm');
+session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
+session_start();
+if (!same_origin()) json_out(['ok' => false, 'err' => 'origine'], 403);
+$secret = is_file(__DIR__ . '/_secret.php') ? (require __DIR__ . '/_secret.php') : [];
+$hash = is_array($secret) ? (string)($secret['hash'] ?? '') : '';
+$d = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' ? body_json() : [];
+$a = (string)($_GET['a'] ?? '');
+
+if ($a === 'login') {
+  if ($hash === '') json_out(['ok' => false, 'err' => 'non_configure'], 503);
+  if (!limite('login', 6, 900)) json_out(['ok' => false, 'err' => 'limite'], 429);
+  usleep(400000);
+  if (!password_verify((string)($d['pw'] ?? ''), $hash)) json_out(['ok' => false, 'err' => 'mdp'], 401);
+  session_regenerate_id(true);
+  $_SESSION['ok'] = time(); $_SESSION['csrf'] = bin2hex(random_bytes(16));
+  json_out(['ok' => true, 'csrf' => $_SESSION['csrf']]);
+}
+$connecte = !empty($_SESSION['ok']) && time() - (int)$_SESSION['ok'] < 8 * 3600;
+if ($a === 'session') json_out(['ok' => true, 'connecte' => $connecte, 'csrf' => $connecte ? $_SESSION['csrf'] : null, 'configure' => $hash !== '']);
+if (!$connecte) json_out(['ok' => false, 'err' => 'auth'], 401);
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !hash_equals($_SESSION['csrf'], (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) json_out(['ok' => false, 'err' => 'csrf'], 403);
+
+switch ($a) {
+  case 'logout': session_destroy(); json_out(['ok' => true]);
+
+  case 'etat':   // suivi des applications, kits, tâches, publications
+    json_out(['ok' => true, 'suivi' => store_read('suivi', new stdClass), 'prospects' => store_read('prospects', [])]);
+
+  case 'suivi_save':
+    $s = $d['suivi'] ?? null;
+    if (!is_array($s) || strlen(json_encode($s)) > 600000) json_out(['ok' => false, 'err' => 'taille'], 413);
+    store_update('suivi', fn($x) => $s, new stdClass);
+    json_out(['ok' => true]);
+
+  case 'prospect_save':   // création ou mise à jour d'une fiche (jamais d'écrasement des autres)
+    $p = $d['prospect'] ?? null;
+    if (!is_array($p)) json_out(['ok' => false], 422);
+    $ch = ['nom' => 80, 'societe' => 80, 'email' => 120, 'tel' => 30, 'app' => 30, 'statut' => 20, 'notes' => 4000];
+    $clean = []; foreach ($ch as $k => $m) if (isset($p[$k])) $clean[$k] = une_ligne((string)$p[$k], $m);
+    if (isset($p['notes'])) $clean['notes'] = propre((string)$p['notes'], 4000);
+    if (isset($p['archive'])) $clean['archive'] = (bool)$p['archive'];
+    if (isset($clean['statut']) && !in_array($clean['statut'], ['nouveau','contacte','demo','devis','client','perdu'], true)) json_out(['ok' => false, 'err' => 'statut'], 422);
+    $hist = isset($p['note_hist']) ? une_ligne((string)$p['note_hist'], 300) : '';
+    $id = (string)($p['id'] ?? '');
+    if ($id === '') { $r = ajouter_prospect($clean + ['source' => 'manuel']); json_out(['ok' => true, 'prospect' => $r]); }
+    $res = null;
+    store_update('prospects', function ($l) use ($id, $clean, $hist, &$res) {
+      foreach ($l as &$x) if ($x['id'] === $id) {
+        $x = array_merge($x, $clean); $x['maj'] = date('c');
+        if ($hist !== '') $x['historique'][] = ['d' => date('c'), 'type' => 'note', 'txt' => $hist];
+        $res = $x;
+      }
+      return $l;
+    }, []);
+    json_out(['ok' => $res !== null, 'prospect' => $res]);
+
+  case 'prospect_delete':
+    $id = (string)($d['id'] ?? '');
+    store_update('prospects', fn($l) => array_values(array_filter($l, fn($x) => $x['id'] !== $id)), []);
+    json_out(['ok' => true]);
+
+  case 'envoyer':   // e-mail à un prospect, depuis la boîte de l'application choisie
+    $de = preg_replace('/[^a-z]/', '', strtolower((string)($d['de'] ?? 'contact')));
+    if (!in_array($de, BOITES, true)) json_out(['ok' => false, 'err' => 'boite'], 422);
+    $to = une_ligne((string)($d['a'] ?? ''), 120);
+    if (!email_ok($to)) json_out(['ok' => false, 'err' => 'email'], 422);
+    $sujet = une_ligne((string)($d['sujet'] ?? ''), 150); $txt = propre((string)($d['texte'] ?? ''), 8000);
+    if ($sujet === '' || $txt === '') json_out(['ok' => false, 'err' => 'vide'], 422);
+    if (!limite('envoi', 40, 3600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    $adr = $de . '@jawladev.com';
+    $ok = envoyer_mail($adr, $to, $sujet, $txt, $adr);
+    $id = (string)($d['id'] ?? '');
+    if ($ok && $id !== '') store_update('prospects', function ($l) use ($id, $adr, $sujet) {
+      foreach ($l as &$x) if ($x['id'] === $id) { $x['historique'][] = ['d' => date('c'), 'type' => 'envoye', 'txt' => "E-mail envoyé depuis $adr : $sujet"]; $x['maj'] = date('c'); if ($x['statut'] === 'nouveau') $x['statut'] = 'contacte'; }
+      return $l;
+    }, []);
+    json_out(['ok' => $ok, 'err' => $ok ? null : 'envoi']);
+
+  case 'verifier':   // contrôle d'une application en ligne (adresses fixes, aucune adresse saisie par l'utilisateur)
+    $SITES = ['vitrine' => ['https://jawladev.com/'], 'darsy' => ['https://darsy.jawladev.com/'], 'horeca' => ['https://horeca.jawladev.com/'],
+      'sijil' => ['https://sijil.jawladev.com/', 'https://jawladev.com/sijil/'], 'boutika' => ['https://boutika.jawladev.com/'],
+      'insaat' => ['https://insaat.jawladev.com/'], 'pompa' => ['https://pompa.jawladev.com/'], 'siraj' => ['https://siraj.jawladev.com/']];
+    $id = (string)($d['id'] ?? '');
+    if (!isset($SITES[$id])) json_out(['ok' => false, 'err' => 'inconnu'], 422);
+    if (!limite('verif', 120, 600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    json_out(['ok' => true, 'r' => verifier_site($SITES[$id])]);
+}
+json_out(['ok' => false, 'err' => 'inconnu'], 404);
+
+function http_get(string $url, bool $corps = true): array {
+  $h = ['code' => 0, 'url' => $url, 'headers' => '', 'body' => ''];
+  if (function_exists('curl_init')) {
+    $c = curl_init($url);
+    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
+      CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_USERAGENT => 'JawlaDev-Controle/1.0', CURLOPT_HTTPHEADER => ['Origin: https://jawladev.com'],
+      CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_MAXFILESIZE => 3000000]);
+    $r = curl_exec($c);
+    if ($r !== false) {
+      $hs = curl_getinfo($c, CURLINFO_HEADER_SIZE);
+      $h = ['code' => (int)curl_getinfo($c, CURLINFO_HTTP_CODE), 'url' => (string)curl_getinfo($c, CURLINFO_EFFECTIVE_URL), 'headers' => substr($r, 0, $hs), 'body' => $corps ? substr($r, $hs, 400000) : ''];
+    }
+    curl_close($c);
+  }
+  return $h;
+}
+function verifier_site(array $bases): array {
+  $res = ['en_ligne' => false, 'base' => $bases[0], 'controles' => []];
+  foreach ($bases as $b) {
+    $r = http_get($b);
+    if ($r['code'] === 200) { $res['en_ligne'] = true; $res['base'] = $b; $page = $r; break; }
+  }
+  $c = &$res['controles'];
+  if (!$res['en_ligne']) return $res;
+  $b = $res['base'];
+  $c['https'] = str_starts_with($page['url'], 'https://');
+  // Scripts de la page (même site) pour retrouver le pied de page quand il est dans un fichier à part.
+  $tout = $page['body'];
+  if (preg_match_all('#<script[^>]+src=["\']([^"\']+)["\']#i', $page['body'], $m)) {
+    foreach (array_slice($m[1], 0, 6) as $src) {
+      if (preg_match('#^https?://#i', $src) && !str_starts_with($src, rtrim($b, '/'))) continue;
+      $u = preg_match('#^https?://#i', $src) ? $src : rtrim($b, '/') . '/' . ltrim($src, '/');
+      $tout .= "\n" . http_get($u)['body'];
+    }
+  }
+  $c['pied'] = stripos($tout, 'BasDePage') !== false || stripos($tout, 'bdp-') !== false;
+  $c['lien'] = (bool)preg_match('#jawladev\.com/?["\']#i', $tout);
+  $c['github'] = !preg_match('#github\.io|raw\.githubusercontent\.com#i', $tout);   // vrai = propre
+  $v = http_get(rtrim($b, '/') . '/version.json?t=' . time());
+  $j = $v['code'] === 200 ? json_decode($v['body'], true) : null;
+  $c['version'] = is_array($j) && isset($j['version']) ? (string)$j['version'] : null;
+  $c['cors'] = (bool)preg_match('#access-control-allow-origin:\s*(https://jawladev\.com|\*)#i', $v['headers']);
+  $i = http_get(rtrim($b, '/') . '/icon-512.png', false);
+  $c['icone'] = $i['code'] === 200;
+  $c['manifest'] = http_get(rtrim($b, '/') . '/manifest.json', false)['code'] === 200;
+  return $res;
+}

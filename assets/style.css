@@ -146,3 +146,17 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 .pgc li::before{content:"✓";position:absolute;inset-inline-start:0;top:4px;color:var(--c,var(--amber));font-weight:700}
 .pitch{max-width:none}
 #install{margin-inline-start:auto}
+
+/* Formulaire de contact */
+.cform{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 18px;max-width:760px}
+.cform h2{margin:0 0 6px;font-size:1.1rem}
+.cform .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cform label{display:block;font-size:.85rem;color:var(--muted);margin-top:8px}
+.cform input,.cform select,.cform textarea{display:block;width:100%;margin-top:3px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.cform .hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;opacity:0}
+.cform .acts{margin:12px 0 0;align-items:center}
+#fmsg.good{color:#1E9E5A}#fmsg.bad{color:#D6453D}
+@media(max-width:560px){.cform .two{grid-template-columns:1fr}}
+/* lien discret vers le panneau d'administration */
+.bdp a[href="admin/"],footer a[href="admin/"]{opacity:.22;text-decoration:none;padding:0 6px}
+a[href="admin/"]:hover{opacity:.8}
