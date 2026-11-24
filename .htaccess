@@ -31,3 +31,18 @@ Options -Indexes
   Require all denied
 </FilesMatch>
 RewriteRule ^_data(/|$) - [F,L]
+
+# Sécurité : en-têtes de protection (HSTS, anti-iframe, politique de contenu stricte, permissions)
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.jawladev.com; media-src 'self'; font-src 'self' data:; connect-src 'self' https://*.jawladev.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+</IfModule>
+# Jamais de fichiers de travail ou cachés servis au public.
+<FilesMatch "(^\.|\.(md|yml|yaml|sh|log|bak|sql|lock|ini|env)$)">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^\.well-known$">
+  Require all granted
+</FilesMatch>
