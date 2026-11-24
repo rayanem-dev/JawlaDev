@@ -45,6 +45,12 @@ switch ($a) {
     store_update('suivi', fn($x) => $s, new stdClass);
     json_out(['ok' => true]);
 
+  case 'doc_link':   // lien signé valable N jours vers un document commercial
+    $f = (string)($d['f'] ?? ''); $j = max(1, min(90, (int)($d['jours'] ?? 30)));
+    if (!doc_ok($f) || cle_liens() === '') json_out(['ok' => false, 'err' => 'doc'], 422);
+    $e = time() + $j * 86400;
+    json_out(['ok' => true, 'url' => ($https ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.:-]/', '', $_SERVER['HTTP_HOST'] ?? 'jawladev.com') . '/api/doc.php?f=' . rawurlencode($f) . '&e=' . $e . '&s=' . doc_signe($f, $e), 'jours' => $j]);
+
   case 'form_get':
     json_out(['ok' => true, 'conf' => form_conf() ?: new stdClass]);
 

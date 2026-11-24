@@ -29,7 +29,7 @@ jobs:
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
           if [ -n "$ADMIN_PASSWORD" ]; then
-            php -r 'echo "<?php\nreturn [\"hash\" => " . var_export(password_hash(getenv("ADMIN_PASSWORD"), PASSWORD_BCRYPT), true) . "];\n";' > _site/api/_secret.php
+            php -r '$p = getenv("ADMIN_PASSWORD"); echo "<?php\nreturn " . var_export(["hash" => password_hash($p, PASSWORD_BCRYPT), "key" => hash("sha256", "jd-doc-link|" . $p)], true) . ";\n";' > _site/api/_secret.php
             php -l _site/api/_secret.php
           else
             echo "ADMIN_PASSWORD absent : le panneau restera fermé."

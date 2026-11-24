@@ -109,3 +109,12 @@ function form_regle(array $c, string $app): array {
     'auto_txt' => (string)(($a['auto_txt'] ?? '') ?: ($g['auto_txt'] ?? '')),
   ];
 }
+
+// Liens signés vers les documents commerciaux (assets/docs/ n'est plus accessible directement).
+function cle_liens(): string {
+  $f = __DIR__ . '/_secret.php';
+  $s = is_file($f) ? (require $f) : [];
+  return is_array($s) ? (string)($s['key'] ?? '') : '';
+}
+function doc_ok(string $f): bool { return (bool)preg_match('/^[A-Za-z0-9._-]{1,120}\.(pptx|pdf|docx|xlsx)$/', $f) && is_file(__DIR__ . '/../assets/docs/' . $f); }
+function doc_signe(string $f, int $exp): string { return hash_hmac('sha256', $f . '|' . $exp, cle_liens()); }

@@ -99,10 +99,10 @@
   }
 
   // Documents commerciaux (présentations, manuels) : plus visibles sur les pages publiques, envoyés aux prospects d'ici
-  const DOCS = [].concat(...P.apps.map((a) => (a.links || []).map((l) => ({ app: String(T(a.name)).split(" / ")[0], id: a.id, label: l.label ? T(l.label) : (l.type === "deck" ? "Présentation" : "Manuel"), url: new URL("../" + l.href, location.href).href }))));
+  const DOCS = [].concat(...P.apps.map((a) => (a.links || []).map((l) => ({ app: String(T(a.name)).split(" / ")[0], id: a.id, label: l.label ? T(l.label) : (l.type === "deck" ? "Présentation" : "Manuel"), f: String(l.href).split("/").pop() }))));
   function vDocs() {
-    return `<h1>Documents commerciaux</h1><p class="muted">Ces fichiers ne sont plus affichés sur les pages publiques. Copiez le lien pour l'envoyer à un prospect, ou insérez-le directement dans un e-mail depuis l'onglet Ventes.</p>
-      <table><tr><th>Application</th><th>Document</th><th></th></tr>${DOCS.map((d) => `<tr><td><b>${esc(d.app)}</b></td><td>${esc(d.label)}</td><td><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Ouvrir</a> <button data-copy="${esc(d.url)}">Copier le lien</button></td></tr>`).join("") || `<tr><td colspan="3" class="muted">Aucun document.</td></tr>`}</table>`;
+    return `<h1>Documents commerciaux</h1><p class="muted">Ces fichiers ne sont plus accessibles au public. Le lien sécurisé est signé, personnel et valable 30 jours : copiez-le pour l'envoyer à un prospect, ou insérez-le directement dans un e-mail depuis l'onglet Ventes.</p>
+      <table><tr><th>Application</th><th>Document</th><th></th></tr>${DOCS.map((d) => `<tr><td><b>${esc(d.app)}</b></td><td>${esc(d.label)}</td><td><button class="p" data-act="doclink" data-f="${esc(d.f)}">Copier un lien sécurisé (30 jours)</button></td></tr>`).join("") || `<tr><td colspan="3" class="muted">Aucun document.</td></tr>`}</table>`;
   }
   // ---------- réglages des formulaires de contact ----------
   function fRow(key, nom, c, isGen) {
@@ -216,6 +216,7 @@
     if (d.share) { const u = $("#pu").value, tx = $("#pt").value; const r = RES.find((x) => x[0] === d.share); window.open(r[2](u, tx), "_blank", "noopener"); return; }
     const p = sel ? prospects.find((x) => x.id === sel) : null;
     switch (d.act) {
+      case "doclink": { const r = await api("doc_link", { f: d.f, jours: 30 }); if (r.ok) { try { await navigator.clipboard.writeText(r.url); toast("Lien copié (valable " + r.jours + " jours)"); } catch (x) { prompt("Copiez ce lien :", r.url); } } else toast("Lien impossible"); return; }
       case "fsave": { const c = fLire(); const r = await api("form_save", { conf: c }); if (r.ok) { fconf = c; toast("Formulaires enregistrés"); } else toast(r.err && r.err.startsWith("email") ? "Adresse e-mail invalide" : "Enregistrement impossible"); return; }
       case "all": return verifierTout();
       case "chk": return verifier(d.id);
@@ -237,7 +238,7 @@
   async function charger2() { const r = await api("etat"); if (r.ok) { prospects = r.prospects || []; draw(); } }
   document.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset;
-    if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value], tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " : " + x.url + "\n"; t.value = ""; } return; }
+    if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value]; t.value = ""; api("doc_link", { f: x.f, jours: 30 }).then((r) => { if (r.ok) { const tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " (lien valable " + r.jours + " jours) : " + r.url + "\n"; } else toast("Lien impossible"); }); } return; }
     if (d.demo) { A(d.demo).demo = t.checked; save(); return draw(); }
     if (d.tk) { const [id, i] = d.tk.split(":"); A(id).taches[+i].fait = t.checked; save(); return draw(); }
     if (d.kit) { const [id, k] = d.kit.split(":"); A(id)[k].etat = t.value; if (t.value === "jour") A(id)[k].date = today(); save(); return draw(); }

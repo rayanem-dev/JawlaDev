@@ -31,6 +31,8 @@ Options -Indexes
   Require all denied
 </FilesMatch>
 RewriteRule ^_data(/|$) - [F,L]
+# Documents commerciaux : accessibles seulement par lien signé (api/doc.php)
+RewriteRule ^assets/docs(/|$) - [F,L]
 
 # Sécurité : en-têtes de protection (HSTS, anti-iframe, politique de contenu stricte, permissions)
 <IfModule mod_headers.c>
