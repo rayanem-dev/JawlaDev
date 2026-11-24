@@ -277,7 +277,7 @@ window.PORTAL = {
           { src: "assets/img/horeca-langue-arabe.jpg", alt: { fr: "Interface en arabe", en: "Arabic interface", ar: "الواجهة بالعربية" } }
       ],
       links: [],
-      icon: "🍽️", url: "", enLigne: false,
+      icon: "🍽️", url: "https://horeca.jawladev.com/", liveLogo: "https://horeca.jawladev.com/icon-512.png", feed: "https://horeca.jawladev.com/version.json",
       name: "Horeca",
       tagline: { fr: "La gestion complète d'une restauration collective multi-sites", en: "Complete multi-site catering management", ar: "إدارة متكاملة للإطعام الجماعي متعدد المواقع" },
       desc: { fr: "Achats, bons de commande, stock, commandes et réceptions par site, caisse, inventaires, pertes, incidents, rapports PDF/Excel, tableau de bord du gérant. Interface en français et en arabe.",
