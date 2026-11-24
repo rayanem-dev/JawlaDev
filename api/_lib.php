@@ -73,10 +73,11 @@ function propre(string $s, int $max): string {
 function une_ligne(string $s, int $max): string { return propre(preg_replace('/[\r\n]+/', ' ', $s) ?? '', $max); }
 function email_ok(string $e): bool { return strlen($e) <= 120 && filter_var($e, FILTER_VALIDATE_EMAIL) !== false; }
 
-function envoyer_mail(string $de, string $a, string $sujet, string $texte, string $reponse = ''): bool {
+function envoyer_mail(string $de, string $a, string $sujet, string $texte, string $reponse = '', string $cc = ''): bool {
   $h = ['MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64',
         'From: JawlaDev <' . $de . '>', 'X-Mailer: JawlaDev'];
   if ($reponse !== '' && email_ok($reponse)) $h[] = 'Reply-To: ' . $reponse;
+  if ($cc !== '' && email_ok($cc)) $h[] = 'Cc: ' . $cc;
   $subj = '=?UTF-8?B?' . base64_encode($sujet) . '?=';
   return @mail($a, $subj, chunk_split(base64_encode($texte)), implode("\r\n", $h), '-f' . $de);
 }
@@ -90,4 +91,21 @@ function ajouter_prospect(array $p): array {
     return array_slice($l, 0, 5000);
   }, []);
   return $res;
+}
+
+// Réglages des formulaires (panneau d'administration) : général + un par application.
+function form_conf(): array {
+  $c = store_read('formconfig', []);
+  return is_array($c) ? $c : [];
+}
+function form_regle(array $c, string $app): array {
+  $g = $c['general'] ?? []; $a = ($app !== '' && isset($c['apps'][$app])) ? $c['apps'][$app] : [];
+  return [
+    'actif' => ($a['actif'] ?? true) !== false && ($g['actif'] ?? true) !== false,
+    'to' => (string)(($a['to'] ?? '') ?: ($g['to'] ?? '') ?: MAILBOX_DEFAUT),
+    'cc' => (string)(($a['cc'] ?? '') ?: ($g['cc'] ?? '')),
+    'prefix' => (string)(($a['prefix'] ?? '') ?: 'Contact vitrine'),
+    'auto' => !empty($a['auto']) || (!isset($a['auto']) && !empty($g['auto'])),
+    'auto_txt' => (string)(($a['auto_txt'] ?? '') ?: ($g['auto_txt'] ?? '')),
+  ];
 }

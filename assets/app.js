@@ -95,10 +95,6 @@
     <div class="pg-grid">${x.pitch.groups.map((g) => `<section class="pgc"><h3>${esc(T(g.t, lang))}</h3><ul>${g.items.map((it) => `<li>${esc(T(it, lang))}</li>`).join("")}</ul></section>`).join("")}</div>
     ${x.pitch.outro ? `<p class="note">${esc(T(x.pitch.outro, lang))}</p>` : ""}</div>`;
 
-  const demoHref = (a, t) => a.demo === "whatsapp"
-    ? "https://wa.me/" + P.contactWhatsApp.replace(/[^0-9]/g, "") + "?text=" + encodeURIComponent(t.demoMsg.replace("{app}", a.name))
-    : a.demo;
-
   const versBlock = (a, t) => items(a).length ? `<div class="vers"><h2>${t.news}</h2><ul>${items(a).slice(0, 3).map(vline).join("")}</ul>
     ${items(a).length > 3 ? `<button class="btn ghost more" data-news="${a.id}">${t.allNews}</button>` : ""}</div>` : "";
 
@@ -108,7 +104,7 @@
   const nm = (a) => String(T(a.name, lang)).split(" / ")[0];
   const ctas = (a, t, cls) => {
     const open = off(a) ? `<span class="cta off" aria-disabled="true">${t.soon}</span>` : a.url ? `<a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>` : "";
-    return `<div class="ctas ${cls || ""}">${open}${a.nodemo ? "" : `<a class="cta alt" href="#contact/${esc(a.id)}/demo">${t.demo}</a>`}<a class="cta ghost" href="#contact/${esc(a.id)}">${t.contact}</a></div>`;
+    return `<div class="ctas ${cls || ""}">${open}${a.nodemo ? "" : `<a class="cta alt" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.demo}</a>`}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a></div>`;
   };
   function stageView(a, t) {
     const sl = a.shots || [];
@@ -167,7 +163,9 @@
       <section class="feat rv"><h2>${t.features}</h2><div class="fts" role="tablist">${tabs}</div><div class="fp" id="fp">${featPanel(a)}</div>
         ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
       <div class="rv">${versBlock(a, t)}</div>
-      <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${ctas(a, t, "center")}<p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
+      <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a></div>` : ""}
+        <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo ? t.f_title : t.f_title2 })}</div>
+        <p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
     </article>`;
   }
 
@@ -209,36 +207,30 @@
     return `<div class="page-h"><span class="ic${cls}" style="--c:${u.logo ? upBg(u) : "#59606F"}">${inner}</span>
       <div><h1>${esc(T(u.name, lang))}</h1>${u.desc ? `<p>${esc(T(u.desc, lang))}</p>` : ""}${pill("dev", t.upcoming)}${hasP ? ` <span class="pct-txt">${u.progress}%</span>` : ""}</div></div>
       ${hasP ? `<div class="gauge"><i style="width:${u.progress}%"></i></div>` : ""}
-      <div class="ctas"><a class="cta alt" href="#contact/${esc(u.id)}">${t.contact}</a></div>
       ${pitchView(u)}
       ${(u.shots || []).length ? shotsView(u, t) : ""}
-      ${versBlock(u, t)}`;
+      ${versBlock(u, t)}
+      <div class="formwrap solo">${formHtml(t, { fixed: true, app: u.id })}</div>`;
   }
 
   const mailOf = (a) => a.id + "@jawladev.com";
-  const mailboxes = () => P.apps.concat(P.upcoming.filter((u) => u.id === "siraj")).map((a) => ({ nom: String(T(a.name, lang)).split(" / ")[0], mail: mailOf(a) }));
-  const mailBtn = (a) => `<a class="btn ghost" href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a>`;
-  function contactView(t, pre) {
-    const digits = (n) => n.replace(/[^0-9+]/g, "");
-    const line = (label, num, href, btn, color) => `
-      <div class="cline"><div class="cinfo"><span class="cl">${label}</span><bdi dir="ltr" class="cnum">${esc(num)}</bdi></div>
-        <div class="acts"><a class="btn" style="--c:${color}" href="${esc(href)}">${btn}</a>
-        <button class="btn ghost" style="--c:${color}" data-copy="${esc(num)}">${t.copy}</button></div></div>`;
-    const rows = [];
-    if (P.contactPhone) rows.push(line(t.phone, P.contactPhone, "tel:" + digits(P.contactPhone), t.call, "#E5584F"));
-    if (P.contactWhatsApp) rows.push(line("WhatsApp", P.contactWhatsApp, "https://wa.me/" + digits(P.contactWhatsApp).replace("+", ""), t.chat, "#1FA855"));
-    if (P.contactEmail) rows.push(line("E-mail", P.contactEmail, "mailto:" + P.contactEmail, t.write, "#E5584F"));
-    if (P.contactEmail) rows.push(...mailboxes().map((m) => line(m.nom, m.mail, "mailto:" + m.mail, t.write, "#E5584F")));
-    const apps = P.apps.concat(P.upcoming.filter((u) => u.id === "siraj"));
-    const form = `<form class="cform" id="cform" novalidate><h2>${t.f_title}</h2>
+  // Formulaire de contact : sur la page Contact (avec sélecteur d'application) et au bas de chaque fiche (application fixée)
+  function formHtml(t, o) {
+    o = o || {};
+    const apps = P.apps.concat(P.upcoming.filter((u) => u.id !== "siraj-pro"));
+    const pick = o.fixed
+      ? `<input type="hidden" name="app" value="${esc(o.app)}">`
+      : `<label>${t.f_app}<select name="app"><option value="">—</option>${apps.map((a) => `<option value="${esc(a.id)}"${o.app === a.id ? " selected" : ""}>${esc(String(T(a.name, lang)).split(" / ")[0])}</option>`).join("")}</select></label>`;
+    return `<form class="cform" id="cform" novalidate><h2>${o.title || t.f_title}</h2>
       <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
       <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
-      <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>
-      <label>${t.f_app}<select name="app"><option value="">—</option>${apps.map((a) => `<option value="${esc(a.id)}"${pre && pre.app === a.id ? " selected" : ""}>${esc(String(T(a.name, lang)).split(" / ")[0])}</option>`).join("")}</select></label></div>
-      <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${pre && pre.demo ? esc(t.demoMsg.replace("{app}", pre.name)) : ""}</textarea></label>
+      <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>${pick}</div>
+      <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${o.demo ? esc(t.demoMsg.replace("{app}", o.name)) : ""}</textarea></label>
       <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
       <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_send}</button><span id="fmsg" role="status"></span></div></form>`;
-    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${form}${rows.join("")}`;
+  }
+  function contactView(t, pre) {
+    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${formHtml(t, pre)}`;
   }
   let formT = Date.now();
   document.addEventListener("submit", (e) => {
@@ -247,7 +239,7 @@
     const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => f.elements[n].value.trim();
     if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || v("message").length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
     const b = f.querySelector("button"); b.disabled = true; msg.textContent = "…"; msg.className = "";
-    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), message: v("message"), site: f.elements.site.value, t: formT }) })
+    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, message: v("message"), site: f.elements.site.value, t: formT }) })
       .then((r) => r.json().then((j) => ({ r, j }))).then(({ r, j }) => {
         if (j.ok) { f.reset(); msg.textContent = t.f_ok; msg.className = "good"; }
         else { msg.textContent = r.status === 429 ? t.f_many : t.f_fail; msg.className = "bad"; }
@@ -353,6 +345,15 @@
     const nw = e.target.closest("[data-news]");
     if (nw) { drawer = nw.dataset.news; drawRender(); return; }
     if (e.target.closest("[data-closenews]")) { closeNews(); return; }
+    const gf = e.target.closest("[data-goform]");
+    if (gf) {   // « Demander une démo » / « Contact » : on descend au formulaire de la page
+      const f = $("#cform"); if (!f) return;
+      e.preventDefault();
+      const ta = f.elements.message, t = P.i18n[lang], a = P.apps.find((x) => x.id === (f.elements.app && f.elements.app.value));
+      if (gf.dataset.goform === "demo" && a && !ta.value.trim()) ta.value = t.demoMsg.replace("{app}", nm(a));
+      f.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => f.elements.nom.focus({ preventScroll: true }), 450);
+      return;
+    }
     const dt = e.target.closest("[data-slide]");
     if (dt) { goSlide(+dt.dataset.slide); startSlides(); return; }
     const ft = e.target.closest("[data-ft]");

@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let csrf = null, tab = "tableau", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let fconf = { general: {}, apps: {} }, csrf = null, tab = "tableau", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -52,6 +52,7 @@
     if (!r.ok) return start();
     suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
     prospects = r.prospects || [];
+    const fc = await api("form_get"); if (fc.ok && fc.conf && !Array.isArray(fc.conf)) { fconf = fc.conf; fconf.general = fconf.general || {}; fconf.apps = fconf.apps || {}; }
     draw(); verifierTout();
   }
 
@@ -68,9 +69,9 @@
 
   // ---------- rendu ----------
   function draw() {
-    const tabs = [["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
+    const tabs = [["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["forms", "Formulaires"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main id="m"></main>`;
-    $("#m").innerHTML = { tableau: vTableau, ventes: vVentes, docs: vDocs, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
+    $("#m").innerHTML = { tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
     if (tab === "ventes") liaisonsVentes();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
@@ -102,6 +103,31 @@
   function vDocs() {
     return `<h1>Documents commerciaux</h1><p class="muted">Ces fichiers ne sont plus affichés sur les pages publiques. Copiez le lien pour l'envoyer à un prospect, ou insérez-le directement dans un e-mail depuis l'onglet Ventes.</p>
       <table><tr><th>Application</th><th>Document</th><th></th></tr>${DOCS.map((d) => `<tr><td><b>${esc(d.app)}</b></td><td>${esc(d.label)}</td><td><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Ouvrir</a> <button data-copy="${esc(d.url)}">Copier le lien</button></td></tr>`).join("") || `<tr><td colspan="3" class="muted">Aucun document.</td></tr>`}</table>`;
+  }
+  // ---------- réglages des formulaires de contact ----------
+  function fRow(key, nom, c, isGen) {
+    const k = esc(key);
+    return `<section class="card"><div class="row"><b>${esc(nom)}</b><span class="sp"></span><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-fc="${k}:actif" ${c.actif === false ? "" : "checked"} style="width:auto"> Formulaire actif</label></div>
+      <div class="two"><div><label>Destinataire${isGen ? "" : " (vide = général)"}</label><input type="email" list="boites" data-fc="${k}:to" value="${esc(c.to || "")}" placeholder="contact@jawladev.com"></div>
+      <div><label>Copie à (facultatif)</label><input type="email" data-fc="${k}:cc" value="${esc(c.cc || "")}" placeholder="vous@exemple.com"></div></div>
+      <div class="two"><div><label>Début de l'objet</label><input data-fc="${k}:prefix" value="${esc(c.prefix || "")}" placeholder="Contact vitrine"></div>
+      <div><label style="margin-top:28px;display:flex;gap:6px;align-items:center"><input type="checkbox" data-fc="${k}:auto" ${c.auto ? "checked" : ""} style="width:auto"> Réponse automatique au visiteur</label></div></div>
+      <label>Texte de la réponse automatique (vide = texte standard dans la langue du visiteur ; <code>{nom}</code> = son prénom/nom)</label><textarea data-fc="${k}:auto_txt" style="min-height:70px">${esc(c.auto_txt || "")}</textarea></section>`;
+  }
+  function vForms() {
+    return `<h1>Formulaires de contact</h1><p class="muted">Chaque formulaire de la vitrine (page Contact et bas de chaque fiche) envoie un e-mail au destinataire choisi et crée une fiche dans « Ventes & prospects ». Une application sans réglage utilise le réglage général.</p>
+      <datalist id="boites">${["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id)).map((b) => `<option value="${b}@jawladev.com">`).join("")}</datalist>
+      ${fRow("general", "Réglage général", fconf.general || {}, true)}
+      ${SITES.filter((s) => s.id !== "vitrine").map((s) => fRow(s.id, s.nom, (fconf.apps || {})[s.id] || {}, false)).join("")}
+      <div class="row"><button class="p" data-act="fsave">Enregistrer les formulaires</button><span class="muted" id="fst"></span></div>`;
+  }
+  function fLire() {
+    const out = { general: {}, apps: {} };
+    document.querySelectorAll("[data-fc]").forEach((e) => {
+      const [k, f] = e.dataset.fc.split(":"), tgt = k === "general" ? out.general : (out.apps[k] = out.apps[k] || {});
+      tgt[f] = e.type === "checkbox" ? e.checked : e.value.trim();
+    });
+    return out;
   }
   function vKits() {
     const sel_ = (id, cle) => `<select data-kit="${id}:${cle}">${ETAT.map(([v, l]) => `<option value="${v}" ${A(id)[cle].etat === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
@@ -190,6 +216,7 @@
     if (d.share) { const u = $("#pu").value, tx = $("#pt").value; const r = RES.find((x) => x[0] === d.share); window.open(r[2](u, tx), "_blank", "noopener"); return; }
     const p = sel ? prospects.find((x) => x.id === sel) : null;
     switch (d.act) {
+      case "fsave": { const c = fLire(); const r = await api("form_save", { conf: c }); if (r.ok) { fconf = c; toast("Formulaires enregistrés"); } else toast(r.err && r.err.startsWith("email") ? "Adresse e-mail invalide" : "Enregistrement impossible"); return; }
       case "all": return verifierTout();
       case "chk": return verifier(d.id);
       case "tkadd": { const i = $('[data-newtk="' + d.id + '"]'); if (i.value.trim()) { A(d.id).taches.push({ t: i.value.trim().slice(0, 200), fait: false }); save(); draw(); } return; }

@@ -45,6 +45,19 @@ switch ($a) {
     store_update('suivi', fn($x) => $s, new stdClass);
     json_out(['ok' => true]);
 
+  case 'form_get':
+    json_out(['ok' => true, 'conf' => form_conf() ?: new stdClass]);
+
+  case 'form_save':
+    $c = $d['conf'] ?? null; if (!is_array($c)) json_out(['ok' => false], 422);
+    $net = function ($x) { $o = ['actif' => ($x['actif'] ?? true) !== false, 'auto' => !empty($x['auto'])];
+      foreach (['to', 'cc'] as $k) { $v = une_ligne((string)($x[$k] ?? ''), 120); if ($v !== '' && !email_ok($v)) json_out(['ok' => false, 'err' => 'email_' . $k], 422); $o[$k] = $v; }
+      $o['prefix'] = une_ligne((string)($x['prefix'] ?? ''), 60); $o['auto_txt'] = propre((string)($x['auto_txt'] ?? ''), 1500); return $o; };
+    $out = ['general' => $net($c['general'] ?? []), 'apps' => []];
+    foreach (($c['apps'] ?? []) as $id => $x) if (preg_match('/^[a-z0-9\-]{1,30}$/', (string)$id) && is_array($x)) $out['apps'][$id] = $net($x);
+    store_update('formconfig', fn($o) => $out, []);
+    json_out(['ok' => true]);
+
   case 'prospect_save':   // création ou mise à jour d'une fiche (jamais d'écrasement des autres)
     $p = $d['prospect'] ?? null;
     if (!is_array($p)) json_out(['ok' => false], 422);

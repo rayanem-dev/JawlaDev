@@ -242,3 +242,9 @@ a[href="admin/"]:hover{opacity:.8}
 
 .st.free{background:#1E9E5A;color:#fff}
 .hero .st.free{background:#fff;color:#1E7A4A;border-color:#fff}
+
+/* formulaire au bas des fiches */
+.endcta .formwrap{max-width:760px;margin:22px auto 0;text-align:start}
+.endcta .cform{margin:0;color:var(--ink);box-shadow:0 20px 50px -24px rgb(0 0 0/.6)}
+.formwrap.solo{max-width:760px;margin:30px auto}
+.endcta .cform h2{color:var(--ink);text-align:start}

@@ -38,3 +38,6 @@ Serveur local (`python3 -m http.server`), puis, avec Playwright (Chromium) : les
 
 ## Pages produit (design)
 Chaque fiche : bandeau en dégradé aux couleurs de l'appli (logo, nom, accroche, **Ouvrir / Demander une démo / Contact**), diaporama animé des captures dans un cadre d'appareil (navigateur ou téléphone, défilement automatique, clic = agrandir), phrase d'accroche, fonctions par thèmes (onglets), versions, appel à l'action final. « Demander une démo » et « Contact » ouvrent le formulaire avec l'appli présélectionnée (`#contact/<id>/demo`). **Plus aucun document (PowerPoint, PDF) sur les pages publiques** : ils sont dans l'onglet « Documents » du panneau, à envoyer aux prospects. Idées d'évolution : courte vidéo d'animation (MP4/WebM) par appli à la place du diaporama.
+
+## Contact (24/11)
+Plus aucun numéro de téléphone ni WhatsApp sur le site : uniquement des formulaires (page Contact avec sélecteur d'application, et au bas de chaque fiche avec l'application fixée ; « Demander une démo » / « Contact » du bandeau descendent au formulaire). Réglages dans le panneau, onglet « Formulaires » (`_data/formconfig.json`) : actif ou non, destinataire, copie, début d'objet, réponse automatique au visiteur ; une application sans réglage suit le réglage général (par défaut `contact@jawladev.com`).
