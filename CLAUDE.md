@@ -29,7 +29,7 @@ Serveur local (`python3 -m http.server`), puis, avec Playwright (Chromium) : les
 
 ## À faire (suite de la migration)
 1. **Darsy+** : quand `https://darsy.jawladev.com/` répond (session Darsy+), passer `url`, `feed` et `liveLogo` de `rayanem-dev.github.io/darsy/` à `https://darsy.jawladev.com/` (dernière référence GitHub de la vitrine).
-2. **Siraj** : le site `https://siraj.jawladev.com/` est en ligne mais la fiche le montre encore « En cours 80 % » dans `upcoming` et sans bouton : quand la session Siraj annonce « prête », la déplacer dans `apps` (`stage: "beta"`, `url`, `feed`, `liveLogo`). Siraj Pro reste dans `upcoming`.
+2. **Siraj** : activée dans `apps` (bêta, `https://siraj.jawladev.com/`). Siraj Pro est retiré de la vitrine pour le moment (à recréer dans `upcoming` quand le projet démarre).
 3. **Sijil** : le bouton « Demander une démo » ouvre `https://jawladev.com/sijil/` ; l'essai étant immédiat (`demo` / `demo`), le renommer « Essayer la démo » ; adresse à passer en `https://sijil.jawladev.com/` quand la session Sijil la bascule.
 4. **Pompa, Boutika, Horeca, Insaat** : ajouter `feed` / `liveLogo` (Pompa, Insaat), retirer `enLigne: false` (Boutika, Horeca) et ouvrir leur fiche seulement après l'annonce de leur session ; remplacer le bouton WhatsApp de Pompa par la démo quand elle existe.
 5. **Insaat** : la capture de l'accueil montre des photos de récitants (droit à l'image) : la remplacer par une capture sans portrait ou obtenir l'autorisation.
