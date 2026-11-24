@@ -31,7 +31,7 @@ Serveur local (`python3 -m http.server`), puis, avec Playwright (Chromium) : les
 1. **Darsy+** : quand `https://darsy.jawladev.com/` répond (session Darsy+), passer `url`, `feed` et `liveLogo` de `rayanem-dev.github.io/darsy/` à `https://darsy.jawladev.com/` (dernière référence GitHub de la vitrine).
 2. **Siraj** : activée dans `apps` (bêta, `https://siraj.jawladev.com/`). Siraj Pro est retiré de la vitrine pour le moment (à recréer dans `upcoming` quand le projet démarre).
 3. **Sijil** : le bouton « Demander une démo » ouvre `https://jawladev.com/sijil/` ; l'essai étant immédiat (`demo` / `demo`), le renommer « Essayer la démo » ; adresse à passer en `https://sijil.jawladev.com/` quand la session Sijil la bascule.
-4. **Pompa, Boutika, Horeca, Insaat** : ajouter `feed` / `liveLogo` (Pompa, Insaat), retirer `enLigne: false` (Boutika, Horeca) et ouvrir leur fiche seulement après l'annonce de leur session ; remplacer le bouton WhatsApp de Pompa par la démo quand elle existe.
+4. **Pompa, Boutika, Horeca, Insaat** : ajouter `feed` / `liveLogo` (Pompa, Insaat), retirer `enLigne: false` (Boutika ; Horeca activée le 24/11) et ouvrir leur fiche seulement après l'annonce de leur session ; remplacer le bouton WhatsApp de Pompa par la démo quand elle existe.
 5. **Insaat** : la capture de l'accueil montre des photos de récitants (droit à l'image) : la remplacer par une capture sans portrait ou obtenir l'autorisation.
 6. **Retirer** `pages.yml` (GitHub Pages) quand le propriétaire le confirme, puis passer le dépôt en privé.
 7. **Affinage** : traductions relues par un locuteur arabe, kit commercial de chaque application (`assets/docs/`), kit réseaux sociaux (`kit-reseau/`, voir son `LISEZMOI.md`).
