@@ -4,7 +4,7 @@ Répondre et écrire les commits en français. Interface en trois langues : fran
 
 ## Rôle et décisions du propriétaire (novembre 2026)
 - Ce dépôt est **la vitrine commerciale** `https://jawladev.com/` : une page d'accueil en lanceur d'applications (tuiles), une fiche par application (présentation par thèmes, captures, présentations et manuels à télécharger, versions), « Nos services », « Offre de service », « Contact ». Site statique, sans base de données ni connexion. **Aucun code d'application n'est publié ici.**
-- Tout le code reste sur GitHub en **dépôt privé** (le propriétaire passe lui-même les dépôts de public à privé à la fin de la migration). Plus aucun GitHub Pages : la vitrine est publiée par FTPS sur l'hébergement jawladev.com (`.github/workflows/hebergement.yml`, secrets `FTP_USERNAME` / `FTP_PASSWORD`, variable `FTP_DIR`). `pages.yml` ne sert plus : le retirer quand le propriétaire confirme.
+- Tout le code reste sur GitHub en **dépôt privé** (le propriétaire passe lui-même les dépôts de public à privé à la fin de la migration). Plus aucun GitHub Pages : la vitrine est publiée par FTPS sur l'hébergement jawladev.com (`.github/workflows/hebergement.yml`, secrets `FTP_USERNAME` / `FTP_PASSWORD`, variable `FTP_DIR`). `pages.yml` (GitHub Pages) a été supprimé le 24/11.
 - Chaque application est servie sur son sous-domaine `https://<nom>.jawladev.com/`. **Chaque application se règle dans sa propre session** (son dépôt, son `CLAUDE.md`) ; cette session ne fait que la vitrine : elle active une fiche quand l'application annonce « prête pour la vitrine », après avoir vérifié que l'adresse répond.
 
 ## Panneau d'administration et contact (novembre 2026)
@@ -33,7 +33,7 @@ Serveur local (`python3 -m http.server`), puis, avec Playwright (Chromium) : les
 3. **Sijil** : le bouton « Demander une démo » ouvre `https://jawladev.com/sijil/` ; l'essai étant immédiat (`demo` / `demo`), le renommer « Essayer la démo » ; adresse à passer en `https://sijil.jawladev.com/` quand la session Sijil la bascule.
 4. **Pompa, Boutika, Horeca, Insaat** : ajouter `feed` / `liveLogo` (Pompa, Insaat), retirer `enLigne: false` (Boutika ; Horeca activée le 24/11) et ouvrir leur fiche seulement après l'annonce de leur session ; remplacer le bouton WhatsApp de Pompa par la démo quand elle existe.
 5. **Insaat** : la capture de l'accueil montre des photos de récitants (droit à l'image) : la remplacer par une capture sans portrait ou obtenir l'autorisation.
-6. **Retirer** `pages.yml` (GitHub Pages) quand le propriétaire le confirme, puis passer le dépôt en privé.
+6. Passer le dépôt en privé (le propriétaire le fait ; `pages.yml` est déjà retiré).
 7. **Affinage** : traductions relues par un locuteur arabe, kit commercial de chaque application (`assets/docs/`), kit réseaux sociaux (`kit-reseau/`, voir son `LISEZMOI.md`).
 
 ## Pages produit (design)
