@@ -113,6 +113,12 @@
   function stageView(a, t) {
     const sl = a.shots || [];
     if (!sl.length) return "";
+    if (a.video) {   // vidéo de présentation dans la langue choisie (le diaporama sert de repli si elle ne se charge pas)
+      const src = a.video[lang] || a.video.fr, host0 = a.url ? a.url.replace(/^https?:\/\//, "").replace(/\/$/, "") : "";
+      return `<div class="stage isweb isvideo" id="stage" data-n="1" data-i="0"><div class="dev"><div class="screen">
+        <div class="tb"><i></i><i></i><i></i><span dir="ltr">${esc(host0)}</span></div>
+        <video class="vid" src="${esc(src)}" poster="${esc(sh(sl[0]))}" autoplay muted loop playsinline controls preload="metadata" aria-label="${esc(nm(a))}"></video></div></div></div>`;
+    }
     const phone = a.kind === "phone";
     const host = a.url ? a.url.replace(/^https?:\/\//, "").replace(/\/$/, "") : mailOf(a).split("@")[1];
     return `<div class="stage ${phone ? "isphone" : "isweb"}" id="stage" data-n="${sl.length}" data-i="0">
@@ -132,7 +138,8 @@
   function startSlides() {
     clearInterval(slideTimer);
     const st = $("#stage"); if (!st) return;
-    const f = st.querySelector(".sl"), fit = () => { if (f.naturalWidth) st.querySelector(".slides").style.aspectRatio = Math.max(0.45, Math.min(1.8, f.naturalWidth / f.naturalHeight)) + ""; };
+    const f = st.querySelector(".sl"); if (!f) return;
+    const fit = () => { if (f.naturalWidth) st.querySelector(".slides").style.aspectRatio = Math.max(0.45, Math.min(1.8, f.naturalWidth / f.naturalHeight)) + ""; };
     if (f.complete) fit(); else f.addEventListener("load", fit);
     const n = +st.dataset.n;
     if (n < 2 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
