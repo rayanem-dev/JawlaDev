@@ -68,7 +68,7 @@
       <p class="tag">${esc(t.homeTag)}</p>
       <div class="chips"><span class="chip">${t.w1}</span><span class="chip">${t.w2}</span><span class="chip">${t.w3}</span></div>
       <div class="tiles">
-        ${P.apps.map((a) => tile(a.id, bg(a), icon(a), a.name, off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : ""), a.tagline, off(a) ? " off" : "")).join("")}
+        ${P.apps.map((a) => tile(a.id, bg(a), icon(a), a.name, off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (a.gratuit ? pill("free", t.free) : "") + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : ""), a.tagline, off(a) ? " off" : "")).join("")}
         ${P.upcoming.map((u) => tile(u.id, upBg(u), upIcon(u), T(u.name, lang), pill("dev", t.inprog + (u.progress == null ? "" : " · " + u.progress + "%")) + (live[u.id] && live[u.id].version ? `<span class="st ver">v${esc(live[u.id].version.replace(/^v/i, ""))}</span>` : ""), upTip(u))).join("")}
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
         ${tile("services", "#F59E0B", "💼", t.services, "", i18nTip("tipServices"))}
@@ -108,7 +108,7 @@
   const nm = (a) => String(T(a.name, lang)).split(" / ")[0];
   const ctas = (a, t, cls) => {
     const open = off(a) ? `<span class="cta off" aria-disabled="true">${t.soon}</span>` : a.url ? `<a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>` : "";
-    return `<div class="ctas ${cls || ""}">${open}<a class="cta alt" href="#contact/${esc(a.id)}/demo">${t.demo}</a><a class="cta ghost" href="#contact/${esc(a.id)}">${t.contact}</a></div>`;
+    return `<div class="ctas ${cls || ""}">${open}${a.nodemo ? "" : `<a class="cta alt" href="#contact/${esc(a.id)}/demo">${t.demo}</a>`}<a class="cta ghost" href="#contact/${esc(a.id)}">${t.contact}</a></div>`;
   };
   function stageView(a, t) {
     const sl = a.shots || [];
@@ -158,7 +158,7 @@
           <span class="hlogo">${a.logo ? icon(a) : `<span class="hemo">${a.icon}</span>`}</span>
           <h1>${esc(a.name)}</h1>
           <p class="htag">${esc(T(a.tagline, lang))}</p>
-          <div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage])}</div>
+          <div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (a.gratuit ? pill("free", t.free) : "")}</div>
           ${ctas(a, t)}
         </div>
         ${stageView(a, t)}
@@ -167,7 +167,7 @@
       <section class="feat rv"><h2>${t.features}</h2><div class="fts" role="tablist">${tabs}</div><div class="fp" id="fp">${featPanel(a)}</div>
         ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
       <div class="rv">${versBlock(a, t)}</div>
-      <section class="endcta rv"><h2>${t.ctaTitle}</h2>${ctas(a, t, "center")}<p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
+      <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${ctas(a, t, "center")}<p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
     </article>`;
   }
 
