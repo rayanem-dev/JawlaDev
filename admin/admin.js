@@ -68,9 +68,9 @@
 
   // ---------- rendu ----------
   function draw() {
-    const tabs = [["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
+    const tabs = [["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main id="m"></main>`;
-    $("#m").innerHTML = { tableau: vTableau, ventes: vVentes, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
+    $("#m").innerHTML = { tableau: vTableau, ventes: vVentes, docs: vDocs, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
     if (tab === "ventes") liaisonsVentes();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
@@ -97,6 +97,12 @@
       <div class="row"><input data-newtk="${s.id}" placeholder="Nouvelle tâche…" style="flex:1"><button data-act="tkadd" data-id="${s.id}">+</button></div></section>`;
   }
 
+  // Documents commerciaux (présentations, manuels) : plus visibles sur les pages publiques, envoyés aux prospects d'ici
+  const DOCS = [].concat(...P.apps.map((a) => (a.links || []).map((l) => ({ app: String(T(a.name)).split(" / ")[0], id: a.id, label: l.label ? T(l.label) : (l.type === "deck" ? "Présentation" : "Manuel"), url: new URL("../" + l.href, location.href).href }))));
+  function vDocs() {
+    return `<h1>Documents commerciaux</h1><p class="muted">Ces fichiers ne sont plus affichés sur les pages publiques. Copiez le lien pour l'envoyer à un prospect, ou insérez-le directement dans un e-mail depuis l'onglet Ventes.</p>
+      <table><tr><th>Application</th><th>Document</th><th></th></tr>${DOCS.map((d) => `<tr><td><b>${esc(d.app)}</b></td><td>${esc(d.label)}</td><td><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Ouvrir</a> <button data-copy="${esc(d.url)}">Copier le lien</button></td></tr>`).join("") || `<tr><td colspan="3" class="muted">Aucun document.</td></tr>`}</table>`;
+  }
   function vKits() {
     const sel_ = (id, cle) => `<select data-kit="${id}:${cle}">${ETAT.map(([v, l]) => `<option value="${v}" ${A(id)[cle].etat === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
     return `<h1>Kits commerciaux et réseaux</h1><p class="muted">Kit com = manuel, présentation, e-mails, flyer, dépliant. Kit réseau = visuels de profil, publications. Mettez « À jour » avec la date quand l'adresse définitive est dans le kit.</p>
@@ -142,6 +148,7 @@
       <div class="row" style="margin-top:8px"><button class="p" data-act="savep">Enregistrer</button>${p.tel ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(p.tel.replace(/[^0-9]/g, ""))}">WhatsApp</a><a class="btn" href="tel:${esc(p.tel.replace(/[^0-9+]/g, ""))}">Appeler</a>` : ""}
         <button data-act="arch">${p.archive ? "Désarchiver" : "Archiver"}</button><button class="d" data-act="delp">Supprimer</button></div>
       <h2>Écrire au prospect</h2><div class="two"><div><label>Depuis la boîte</label><select id="de">${["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id)).map((b) => `<option value="${b}" ${b === (p.app || "contact") ? "selected" : ""}>${b}@jawladev.com</option>`).join("")}</select></div><div><label>Sujet</label><input id="sj" value="${esc(m.sujet)}"></div></div>
+      <label>Insérer un document</label><select id="dk"><option value="">—</option>${DOCS.map((d, i) => `<option value="${i}">${esc(d.app)} — ${esc(d.label)}</option>`).join("")}</select>
       <label>Message</label><textarea id="tx" style="min-height:150px">${esc(m.texte)}</textarea><button class="p" data-act="send" style="margin-top:6px">Envoyer l'e-mail</button>
       <h2>Historique</h2><ul class="hist">${(p.historique || []).slice().reverse().map((h) => `<li>${esc((h.d || "").slice(0, 16).replace("T", " "))} — ${esc(h.txt)}</li>`).join("") || "<li>—</li>"}</ul>
       <div class="row"><input id="nh" placeholder="Ajouter une note à l'historique (appel, rendez-vous…)"><button data-act="addh">+</button></div></div>`;
@@ -203,6 +210,7 @@
   async function charger2() { const r = await api("etat"); if (r.ok) { prospects = r.prospects || []; draw(); } }
   document.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset;
+    if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value], tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " : " + x.url + "\n"; t.value = ""; } return; }
     if (d.demo) { A(d.demo).demo = t.checked; save(); return draw(); }
     if (d.tk) { const [id, i] = d.tk.split(":"); A(id).taches[+i].fait = t.checked; save(); return draw(); }
     if (d.kit) { const [id, k] = d.kit.split(":"); A(id)[k].etat = t.value; if (t.value === "jour") A(id)[k].date = today(); save(); return draw(); }

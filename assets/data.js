@@ -1,7 +1,7 @@
 // ====== TOUT SE MODIFIE ICI : marque, applis, projets en cours, textes ======
 window.PORTAL = {
   brand: "JawlaDev",
-  version: "2026.11.24.3",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
+  version: "2026.11.24.4",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
   contactPhone: "+213 670 77 97 92",      // téléphone public
   contactWhatsApp: "+213 796 08 79 02",  // WhatsApp public
   contactEmail: "contact@jawladev.com",   // e-mail public (formulaire de la vitrine). Chaque appli a sa boîte : <id>@jawladev.com
@@ -345,3 +345,6 @@ window.PORTAL = {
 Object.assign(window.PORTAL.i18n.fr, { f_title: "Écrivez-nous", f_name: "Nom", f_mail: "E-mail", f_tel: "Téléphone (facultatif)", f_app: "Application concernée", f_msg: "Votre message", f_send: "Envoyer", f_ok: "Message envoyé. Nous vous répondons rapidement.", f_err: "Merci de renseigner votre nom, un e-mail valide et un message.", f_fail: "L'envoi a échoué. Écrivez-nous directement par e-mail.", f_many: "Trop de messages envoyés. Réessayez plus tard." });
 Object.assign(window.PORTAL.i18n.en, { f_title: "Write to us", f_name: "Name", f_mail: "Email", f_tel: "Phone (optional)", f_app: "Application concerned", f_msg: "Your message", f_send: "Send", f_ok: "Message sent. We will reply shortly.", f_err: "Please enter your name, a valid email and a message.", f_fail: "Sending failed. Please email us directly.", f_many: "Too many messages sent. Please try again later." });
 Object.assign(window.PORTAL.i18n.ar, { f_title: "راسلنا", f_name: "الاسم", f_mail: "البريد الإلكتروني", f_tel: "الهاتف (اختياري)", f_app: "التطبيق المعني", f_msg: "رسالتك", f_send: "إرسال", f_ok: "تم إرسال الرسالة. سنرد عليك قريبًا.", f_err: "يرجى إدخال الاسم وبريد إلكتروني صحيح ورسالة.", f_fail: "فشل الإرسال. راسلنا مباشرة عبر البريد الإلكتروني.", f_many: "عدد الرسائل كبير. أعد المحاولة لاحقًا." });
+Object.assign(window.PORTAL.i18n.fr, { ctaTitle: "Envie de l'essayer ?", zoom: "Agrandir" });
+Object.assign(window.PORTAL.i18n.en, { ctaTitle: "Want to try it?", zoom: "Enlarge" });
+Object.assign(window.PORTAL.i18n.ar, { ctaTitle: "هل تريد تجربته؟", zoom: "تكبير" });

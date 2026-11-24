@@ -35,3 +35,6 @@ Serveur local (`python3 -m http.server`), puis, avec Playwright (Chromium) : les
 5. **Insaat** : la capture de l'accueil montre des photos de récitants (droit à l'image) : la remplacer par une capture sans portrait ou obtenir l'autorisation.
 6. **Retirer** `pages.yml` (GitHub Pages) quand le propriétaire le confirme, puis passer le dépôt en privé.
 7. **Affinage** : traductions relues par un locuteur arabe, kit commercial de chaque application (`assets/docs/`), kit réseaux sociaux (`kit-reseau/`, voir son `LISEZMOI.md`).
+
+## Pages produit (design)
+Chaque fiche : bandeau en dégradé aux couleurs de l'appli (logo, nom, accroche, **Ouvrir / Demander une démo / Contact**), diaporama animé des captures dans un cadre d'appareil (navigateur ou téléphone, défilement automatique, clic = agrandir), phrase d'accroche, fonctions par thèmes (onglets), versions, appel à l'action final. « Demander une démo » et « Contact » ouvrent le formulaire avec l'appli présélectionnée (`#contact/<id>/demo`). **Plus aucun document (PowerPoint, PDF) sur les pages publiques** : ils sont dans l'onglet « Documents » du panneau, à envoyer aux prospects. Idées d'évolution : courte vidéo d'animation (MP4/WebM) par appli à la place du diaporama.

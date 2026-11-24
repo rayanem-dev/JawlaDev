@@ -102,20 +102,66 @@
   const versBlock = (a, t) => items(a).length ? `<div class="vers"><h2>${t.news}</h2><ul>${items(a).slice(0, 3).map(vline).join("")}</ul>
     ${items(a).length > 3 ? `<button class="btn ghost more" data-news="${a.id}">${t.allNews}</button>` : ""}</div>` : "";
 
+  // ----- page produit : bandeau d'accueil, diaporama animé dans un appareil, fonctions par thème, appel à l'action -----
+  let ftab = {};          // thème de fonctions affiché par appli
+  let slideTimer = null;  // défilement automatique des captures
+  const nm = (a) => String(T(a.name, lang)).split(" / ")[0];
+  const ctas = (a, t, cls) => {
+    const open = off(a) ? `<span class="cta off" aria-disabled="true">${t.soon}</span>` : a.url ? `<a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>` : "";
+    return `<div class="ctas ${cls || ""}">${open}<a class="cta alt" href="#contact/${esc(a.id)}/demo">${t.demo}</a><a class="cta ghost" href="#contact/${esc(a.id)}">${t.contact}</a></div>`;
+  };
+  function stageView(a, t) {
+    const sl = a.shots || [];
+    if (!sl.length) return "";
+    const phone = a.kind === "phone";
+    const host = a.url ? a.url.replace(/^https?:\/\//, "").replace(/\/$/, "") : mailOf(a).split("@")[1];
+    return `<div class="stage ${phone ? "isphone" : "isweb"}" id="stage" data-n="${sl.length}" data-i="0">
+      <div class="dev"><div class="screen" data-zoomcur title="${esc(t.zoom)}">
+        ${phone ? "" : `<div class="tb"><i></i><i></i><i></i><span dir="ltr">${esc(host)}</span></div>`}
+        <div class="slides">${sl.map((s, k) => `<img class="sl${k ? "" : " on"}" src="${esc(sh(s))}" alt="${esc(T(s.alt, lang))}"${k ? ' loading="lazy"' : ""}>`).join("")}</div></div></div>
+      <p class="scap" id="scap" aria-live="polite">${esc(T(sl[0].alt, lang))}</p>
+      <div class="dots">${sl.map((s, k) => `<button class="dot" data-slide="${k}" aria-label="${esc(T(s.alt, lang))}" aria-current="${k === 0}"></button>`).join("")}</div></div>`;
+  }
+  function goSlide(i) {
+    const st = $("#stage"); if (!st) return;
+    st.dataset.i = i;
+    st.querySelectorAll(".sl").forEach((im, k) => im.classList.toggle("on", k === i));
+    st.querySelectorAll(".dot").forEach((d, k) => d.setAttribute("aria-current", k === i));
+    const cur = st.querySelectorAll(".sl")[i]; if (cur) $("#scap").textContent = cur.alt;
+  }
+  function startSlides() {
+    clearInterval(slideTimer);
+    const st = $("#stage"); if (!st) return;
+    const f = st.querySelector(".sl"), fit = () => { if (f.naturalWidth) st.querySelector(".slides").style.aspectRatio = Math.max(0.45, Math.min(1.8, f.naturalWidth / f.naturalHeight)) + ""; };
+    if (f.complete) fit(); else f.addEventListener("load", fit);
+    const n = +st.dataset.n;
+    if (n < 2 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    slideTimer = setInterval(() => { if (!st.isConnected) return clearInterval(slideTimer); if (st.matches(":hover") || document.hidden) return; goSlide((+st.dataset.i + 1) % n); }, 4500);
+  }
+  const featPanel = (a) => {
+    const g = a.pitch.groups[ftab[a.id] || 0];
+    return `<ul class="fl">${g.items.map((it) => `<li>${esc(T(it, lang))}</li>`).join("")}</ul>`;
+  };
   function appView(a, t) {
-    const open = off(a) ? `<span class="btn off" aria-disabled="true">${t.soon}</span>` : a.url ?`<a class="btn" href="${esc(a.url)}">${t.open}</a>` : a.demo ? `<a class="btn" href="${esc(demoHref(a, t))}" target="_blank" rel="noopener">${t.demo}</a>` : `<a class="btn" href="#contact">${t.demo}</a>`;
-    const extra = a.links.map((l) => {
-      const label = l.label ? T(l.label, lang) : (l.type === "deck" ? t.l_deck : t.l_manual);
-      return `<a class="btn ghost" href="${esc(l.href)}" download>${esc(label)}</a>`;
-    }).join("");
-    return `<div style="--c:${a.color}">
-      <div class="page-h"><span class="ic${a.logo ? (a.logoFill ? " fill" : " logo") : ""}" style="--c:${bg(a)}">${icon(a)}</span>
-        <div><h1>${esc(a.name)}</h1><p>${esc(T(a.tagline, lang))}</p><div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage])}</div></div></div>
-      <div class="acts">${open}${extra}${mailBtn(a)}</div>
-      ${a.pitch ? pitchView(a) : `<ul class="pts">${a.points.map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
-      ${shotsView(a, t)}
-      ${versBlock(a, t)}
-    </div>`;
+    const pg = a.pitch;
+    const tabs = pg ? pg.groups.map((g, k) => `<button class="ft" role="tab" data-ft="${esc(a.id)}:${k}" aria-selected="${k === (ftab[a.id] || 0)}"><b>${String(k + 1).padStart(2, "0")}</b>${esc(T(g.t, lang))}</button>`).join("") : "";
+    return `<article class="ap" style="--c:${a.color}">
+      <header class="hero">
+        <div class="ht">
+          <span class="hlogo">${a.logo ? icon(a) : `<span class="hemo">${a.icon}</span>`}</span>
+          <h1>${esc(a.name)}</h1>
+          <p class="htag">${esc(T(a.tagline, lang))}</p>
+          <div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage])}</div>
+          ${ctas(a, t)}
+        </div>
+        ${stageView(a, t)}
+      </header>
+      ${pg ? `<section class="why rv"><p class="lead">${esc(T(pg.intro, lang))}</p></section>
+      <section class="feat rv"><h2>${t.features}</h2><div class="fts" role="tablist">${tabs}</div><div class="fp" id="fp">${featPanel(a)}</div>
+        ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
+      <div class="rv">${versBlock(a, t)}</div>
+      <section class="endcta rv"><h2>${t.ctaTitle}</h2>${ctas(a, t, "center")}<p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
+    </article>`;
   }
 
   function servicesView(t) {
@@ -156,8 +202,7 @@
     return `<div class="page-h"><span class="ic${cls}" style="--c:${u.logo ? upBg(u) : "#59606F"}">${inner}</span>
       <div><h1>${esc(T(u.name, lang))}</h1>${u.desc ? `<p>${esc(T(u.desc, lang))}</p>` : ""}${pill("dev", t.upcoming)}${hasP ? ` <span class="pct-txt">${u.progress}%</span>` : ""}</div></div>
       ${hasP ? `<div class="gauge"><i style="width:${u.progress}%"></i></div>` : ""}
-      ${u.id === "siraj" ? `<div class="acts">${mailBtn(u)}</div>` : ""}
-      ${(u.links || []).length ? `<div class="acts">${u.links.map((l) => `<a class="btn ghost" href="${esc(l.href)}" download>${esc(l.label ? T(l.label, lang) : (l.type === "deck" ? t.l_deck : t.l_manual))}</a>`).join("")}</div>` : ""}
+      <div class="ctas"><a class="cta alt" href="#contact/${esc(u.id)}">${t.contact}</a></div>
       ${pitchView(u)}
       ${(u.shots || []).length ? shotsView(u, t) : ""}
       ${versBlock(u, t)}`;
@@ -166,7 +211,7 @@
   const mailOf = (a) => a.id + "@jawladev.com";
   const mailboxes = () => P.apps.concat(P.upcoming.filter((u) => u.id === "siraj")).map((a) => ({ nom: String(T(a.name, lang)).split(" / ")[0], mail: mailOf(a) }));
   const mailBtn = (a) => `<a class="btn ghost" href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a>`;
-  function contactView(t) {
+  function contactView(t, pre) {
     const digits = (n) => n.replace(/[^0-9+]/g, "");
     const line = (label, num, href, btn, color) => `
       <div class="cline"><div class="cinfo"><span class="cl">${label}</span><bdi dir="ltr" class="cnum">${esc(num)}</bdi></div>
@@ -182,8 +227,8 @@
       <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
       <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
       <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>
-      <label>${t.f_app}<select name="app"><option value="">—</option>${apps.map((a) => `<option value="${esc(a.id)}">${esc(String(T(a.name, lang)).split(" / ")[0])}</option>`).join("")}</select></label></div>
-      <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required></textarea></label>
+      <label>${t.f_app}<select name="app"><option value="">—</option>${apps.map((a) => `<option value="${esc(a.id)}"${pre && pre.app === a.id ? " selected" : ""}>${esc(String(T(a.name, lang)).split(" / ")[0])}</option>`).join("")}</select></label></div>
+      <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${pre && pre.demo ? esc(t.demoMsg.replace("{app}", pre.name)) : ""}</textarea></label>
       <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
       <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_send}</button><span id="fmsg" role="status"></span></div></form>`;
     return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${form}${rows.join("")}`;
@@ -203,6 +248,12 @@
       }).catch(() => { msg.textContent = t.f_fail; msg.className = "bad"; b.disabled = false; });
   });
 
+  function goReveal() {
+    const els = document.querySelectorAll(".rv");
+    if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.08 });
+    els.forEach((e) => io.observe(e));
+  }
   function render() {
     const t = P.i18n[lang], r = route();
     document.documentElement.lang = lang;
@@ -215,13 +266,17 @@
     else if (wk) { html = workView(wk, t); name = T(wk.title, lang); }
     else if (r === "works") { html = worksView(t); name = t.works; }
     else if (r === "services") { html = servicesView(t); name = t.services; }
-    else if (r === "contact") { html = contactView(t); name = t.contact; }
+    else if (r.split("/")[0] === "contact") {
+      const seg = r.split("/"), ca = P.apps.find((x) => x.id === seg[1]);
+      html = contactView(t, ca ? { app: ca.id, name: nm(ca), demo: seg[2] === "demo" } : null); name = t.contact;
+    }
     else html = home(t);
     $("#crumb").textContent = name ? "›  " + name : "";
     document.title = name ? name + " · " + P.brand : P.brand;
     hideTip();
     $("#view").innerHTML = html;
     drawRender();
+    goReveal(); startSlides();
     if (window.BoutonInstaller) BoutonInstaller.maj({ langue: lang });
   }
 
@@ -291,6 +346,15 @@
     const nw = e.target.closest("[data-news]");
     if (nw) { drawer = nw.dataset.news; drawRender(); return; }
     if (e.target.closest("[data-closenews]")) { closeNews(); return; }
+    const dt = e.target.closest("[data-slide]");
+    if (dt) { goSlide(+dt.dataset.slide); startSlides(); return; }
+    const ft = e.target.closest("[data-ft]");
+    if (ft) {
+      const [id, k] = ft.dataset.ft.split(":"), a = P.apps.find((x) => x.id === id);
+      ftab[id] = +k; document.querySelectorAll(".ft").forEach((b) => b.setAttribute("aria-selected", b === ft));
+      const fp = $("#fp"); fp.innerHTML = featPanel(a); fp.classList.remove("swap"); void fp.offsetWidth; fp.classList.add("swap"); return;
+    }
+    if (e.target.closest("[data-zoomcur]")) { const cur = document.querySelector("#stage .sl.on"); if (cur) { lbc.innerHTML = `<img src="${esc(cur.getAttribute("src"))}" alt="">`; lb.hidden = false; } return; }
     const th = e.target.closest(".thumb");
     if (th) { shot[th.dataset.app] = +th.dataset.i; render(); return; }
     const sv = e.target.closest("[data-svc]");
