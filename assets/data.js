@@ -1,7 +1,7 @@
 // ====== TOUT SE MODIFIE ICI : marque, applis, projets en cours, textes ======
 window.PORTAL = {
   brand: "JawlaDev",
-  version: "2026.11.25.2",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
+  version: "2026.11.25.3",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
   contactEmail: "contact@jawladev.com",   // e-mail public (formulaire de la vitrine). Chaque appli a sa boîte : <id>@jawladev.com
 
 
