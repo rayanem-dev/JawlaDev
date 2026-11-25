@@ -262,3 +262,12 @@ a[href="admin/"]:hover{opacity:.8}
 .sp .spg{margin:14px 0}.sp .spgh{display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:6px;color:var(--muted)}
 .sp .spbar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.sp .spbar i{display:block;height:100%;border-radius:99px;background:var(--c)}
 .sp .spnote{text-align:center;max-width:820px;margin:20px auto}
+
+/* Polices arabes Amiri (licence SIL OFL, hébergées ici : la politique de sécurité interdit Google Fonts) */
+@font-face{font-family:'Amiri';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/amiri-arabic-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Amiri';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/amiri-arabic-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Amiri Quran';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/amiri-quran-arabic-400-normal.woff2) format('woff2')}
+/* page Soutenir en arabe : texte en Amiri (voyelles et chadda bien formées) */
+html[lang=ar] .sp,html[lang=ar] .sp input,html[lang=ar] .sp textarea,html[lang=ar] .sp select,html[lang=ar] .sp .btn,html[lang=ar] .sp .cta{font-family:"Amiri","Noto Naskh Arabic",serif}
+html[lang=ar] .sp p,html[lang=ar] .sp .muted{font-size:1.12em;line-height:1.9}
+html[lang=ar] .sp .spgh,html[lang=ar] .sp .spgh span,html[lang=ar] .sp .spgh b{font-family:"Amiri",serif}
