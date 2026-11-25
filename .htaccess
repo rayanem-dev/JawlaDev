@@ -1,50 +1,53 @@
-# JawlaDev : réglages pour un hébergement Apache / LiteSpeed (cPanel). Ignoré par GitHub Pages.
+# JawlaDev : réglages de la VITRINE (jawladev.com) pour un hébergement Apache / LiteSpeed (cPanel).
+# Les sous-domaines des applications (siraj, insaat, …) peuvent se trouver dans des dossiers situés sous celui-ci :
+# tout ce qui est propre à la vitrine est donc limité au domaine jawladev.com (variable JD_VITRINE), sans toucher aux applications.
+SetEnvIf Host "^(www\.)?jawladev\.com$" JD_VITRINE=1
 
-# HTTPS obligatoire et domaine sans « www ».
-# À activer seulement quand le certificat SSL du domaine est actif (AutoSSL / Let's Encrypt dans cPanel).
+# HTTPS obligatoire et domaine sans « www » (vitrine seulement).
 RewriteEngine On
-RewriteCond %{HTTPS} off [OR]
-RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteCond %{HTTP_HOST} ^www\.jawladev\.com$ [NC]
+RewriteRule ^ https://jawladev.com%{REQUEST_URI} [L,R=301]
+RewriteCond %{HTTP_HOST} ^jawladev\.com$ [NC]
+RewriteCond %{HTTPS} off
 RewriteRule ^ https://jawladev.com%{REQUEST_URI} [L,R=301]
 
-# Toujours relire la page, le service worker, le manifeste et la version
-# (le site compare version.json pour afficher « à jour » ou « à publier »).
+# Toujours relire la page, le service worker, le manifeste et la version (le pied de page compare version.json).
 <IfModule mod_headers.c>
   <FilesMatch "^(index\.html|sw\.js|version\.json|manifest\.json)$">
-    Header set Cache-Control "no-cache"
+    Header set Cache-Control "no-cache" env=JD_VITRINE
   </FilesMatch>
+  # Panneau d'administration et API : jamais indexés, pas de cache.
+  <FilesMatch "\.php$">
+    Header set Cache-Control "no-store" env=JD_VITRINE
+    Header set X-Robots-Tag "noindex, nofollow" env=JD_VITRINE
+  </FilesMatch>
+  Header set X-Content-Type-Options "nosniff" env=JD_VITRINE
+  Header set Referrer-Policy "strict-origin-when-cross-origin" env=JD_VITRINE
+  # Sécurité : HSTS, anti-iframe, politique de contenu stricte, permissions.
+  Header always set Strict-Transport-Security "max-age=31536000" env=JD_VITRINE
+  Header always set X-Frame-Options "DENY" env=JD_VITRINE
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" env=JD_VITRINE
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.jawladev.com; media-src 'self'; font-src 'self' data:; connect-src 'self' https://*.jawladev.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" env=JD_VITRINE
 </IfModule>
 
 # Pas de listing de dossiers.
 Options -Indexes
 
-# Panneau d'administration et API : jamais indexés, pas de cache, secrets et données inaccessibles.
-<IfModule mod_headers.c>
-  <FilesMatch "\.php$">
-    Header set Cache-Control "no-store"
-    Header set X-Robots-Tag "noindex, nofollow"
-  </FilesMatch>
-  Header set X-Content-Type-Options "nosniff"
-  Header set Referrer-Policy "strict-origin-when-cross-origin"
-</IfModule>
+# Fichiers internes de la vitrine : jamais servis.
 <FilesMatch "^(_secret|_lib|_backup)\.php$">
   Require all denied
 </FilesMatch>
+RewriteCond %{HTTP_HOST} ^(www\.)?jawladev\.com$ [NC]
 RewriteRule ^_data(/|$) - [F,L]
-# Documents commerciaux : accessibles seulement par lien signé (api/doc.php)
+# Documents commerciaux : accessibles seulement par lien signé (api/doc.php).
+RewriteCond %{HTTP_HOST} ^(www\.)?jawladev\.com$ [NC]
 RewriteRule ^assets/docs(/|$) - [F,L]
-
-# Sécurité : en-têtes de protection (HSTS, anti-iframe, politique de contenu stricte, permissions)
-<IfModule mod_headers.c>
-  Header always set Strict-Transport-Security "max-age=31536000"
-  Header always set X-Frame-Options "DENY"
-  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.jawladev.com; media-src 'self'; font-src 'self' data:; connect-src 'self' https://*.jawladev.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+# Fichiers de travail ou cachés de la vitrine : jamais servis (limité à la vitrine pour ne pas gêner les applications).
+<IfModule mod_setenvif.c>
+  <FilesMatch "(^\.(?!well-known)|\.(md|yml|yaml|sh|log|bak|sql|lock|ini|env)$)">
+    <RequireAll>
+      Require all granted
+      Require expr "%{HTTP_HOST} !~ /^(www\.)?jawladev\.com$/"
+    </RequireAll>
+  </FilesMatch>
 </IfModule>
-# Jamais de fichiers de travail ou cachés servis au public.
-<FilesMatch "(^\.|\.(md|yml|yaml|sh|log|bak|sql|lock|ini|env)$)">
-  Require all denied
-</FilesMatch>
-<FilesMatch "^\.well-known$">
-  Require all granted
-</FilesMatch>

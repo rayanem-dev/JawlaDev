@@ -1,7 +1,7 @@
 // ====== TOUT SE MODIFIE ICI : marque, applis, projets en cours, textes ======
 window.PORTAL = {
   brand: "JawlaDev",
-  version: "2026.11.25.5",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
+  version: "2026.11.25.6",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
   contactEmail: "contact@jawladev.com",   // e-mail public (formulaire de la vitrine). Chaque appli a sa boîte : <id>@jawladev.com
 
 
@@ -375,7 +375,7 @@ window.PORTAL.soutien = {
   "اللَّهُمَّ اجْزِ كُلَّ مَنْ أَعَانَ عَلَى هَذَا العَمَلِ وَدَعَمَهُ وَلَوْ بِكَلِمَةٍ طَيِّبَةٍ، وَاكْتُبْ لَهُ أَجْرَ كُلِّ حَرْفٍ يُتْلَى وَكُلِّ آيَةٍ تُسْمَعُ."
  ],
  "capaciteGo": 10,
- "stats": "https://insaat.jawladev.com/api/v1/site-stats",
+ "stats": "api/insaat-stats.php",
  "capacite": "https://insaat.jawladev.com/soutien.json"
 };
 Object.assign(window.PORTAL.i18n.fr, { sp_title: "Soutenir le projet", sp_back: "Retour à Insaat", sp_verse: "Quand le Coran est récité, écoutez-le et gardez le silence, afin qu'il vous soit fait miséricorde. (Al-A'raf 7:204)", sp_today: "Aujourd'hui, Insaat, c'est :", sp_reciters: "{n} récitants", sp_surahs: "{n} sourates", sp_size: "{s} de récitations", sp_free: "Gratuit et sans publicité.", sp_host: "Tout est hébergé et stocké à nos frais. Plus il y a de récitations, plus il faut d'espace. Votre aide nous permet d'acheter plus de stockage et d'ajouter de nouveaux récitants. Chaque récitation écoutée est une récompense continue pour ceux qui ont contribué.", sp_storage: "Espace utilisé", sp_of: "{u} sur {t}", sp_help: "Aider le projet", sp_how: "Comment contribuer", sp_howtxt: "Pour contribuer, écrivez-nous avec le formulaire ci-dessous. Nous vous répondrons avec les moyens de donner.", sp_direct: "Ou écrivez-nous directement :", sp_don: "Les dons financent l'hébergement, pas la vente du contenu.", sp_pub: "Nous publierons ce qui a été collecté et ce que cela a financé : plus de récitants, plus de stockage.", sp_unit: "Go" });
