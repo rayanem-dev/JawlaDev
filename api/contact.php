@@ -16,6 +16,7 @@ $msg = propre((string)($d['message'] ?? ''), 3000);
 if ($nom === '' || !email_ok($email) || mb_strlen($msg) < 5) json_out(['ok' => false, 'err' => 'champs'], 422);
 $lang = in_array($d['lang'] ?? '', ['fr', 'en', 'ar'], true) ? $d['lang'] : 'fr';
 $r = form_regle(form_conf(), $app);
+if (($d['motif'] ?? '') === 'soutien') $r['prefix'] = 'Soutien au projet';
 if (!$r['actif']) json_out(['ok' => false, 'err' => 'ferme'], 503);
 $sujet = $r['prefix'] . ($app !== '' ? ' — ' . $app : '') . ' — ' . $nom;
 $texte = "Nom : $nom\nE-mail : $email\nTéléphone : $tel\nApplication : " . ($app ?: '(aucune)') . "\nLangue : $lang\n\n$msg\n";

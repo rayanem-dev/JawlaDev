@@ -102,7 +102,7 @@
   let ftab = {};          // thème de fonctions affiché par appli
   let slideTimer = null;  // défilement automatique des captures
   const nm = (a) => String(T(a.name, lang)).split(" / ")[0];
-  const soutien = (a, t) => (a.soutien ? `<a class="cta ghost" href="${esc(a.soutien)}" target="_blank" rel="noopener">${t.support}</a>` : "");
+  const soutien = (a, t) => (a.soutien ? `<a class="cta ghost" href="${esc(a.soutien)}">${t.support}</a>` : "");
   const ctas = (a, t, cls) => {
     const open = off(a) ? `<span class="cta off" aria-disabled="true">${t.soon}</span>` : a.url ? `<a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>` : "";
     return `<div class="ctas ${cls || ""}">${open}${a.nodemo ? "" : `<a class="cta alt" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.demo}</a>`}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a>${soutien(a, t)}</div>`;
@@ -170,6 +170,40 @@
     </article>`;
   }
 
+
+  // ----- page « Soutenir le projet » d'Insaat, dans le thème de la vitrine -----
+  let spStats = null;
+  const fmt = (n) => Number(n).toLocaleString(lang === "ar" ? "ar" : lang);
+  function soutenirView(t) {
+    const S = P.soutien, a = P.apps.find((x) => x.id === "insaat") || {}, v = S.verset;
+    const go = (b) => { const g = b / 1073741824; return g >= 10 ? Math.round(g) : Math.round(g * 10) / 10; };
+    const cap = S.capaciteGo, used = spStats ? go(spStats.bytes) : 0, pct = cap ? Math.max(0, Math.min(100, Math.round((used / cap) * 100))) : 0;
+    const fill = (k, o) => t[k].replace(/\{(\w+)\}/g, (m, x) => o[x]);
+    const stats = spStats ? `<p class="spn">${esc(fill("sp_reciters", { n: fmt(spStats.artists) }))} · ${esc(fill("sp_surahs", { n: fmt(spStats.tracks) }))}${spStats.bytes ? " · " + esc(fill("sp_size", { s: fmt(used) + " " + t.sp_unit })) : ""}</p>` : "";
+    const gauge = spStats && spStats.bytes ? `<div class="spg"><div class="spgh"><span>${t.sp_storage}</span><b dir="ltr">${esc(fill("sp_of", { u: fmt(used) + " " + t.sp_unit, t: fmt(cap) + " " + t.sp_unit }))}</b></div><div class="spbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>` : "";
+    return `<article class="ap sp" style="--c:${a.color || "#1C767A"}">
+      <a class="spback" href="#insaat">${lang === "ar" ? "→" : "←"} ${t.sp_back}</a>
+      <header class="hero spheroes"><div class="ht" style="grid-column:1/-1;text-align:center">
+        <p class="verse" dir="rtl" lang="ar">﴿ ${esc(v.avant)}<b>${esc(v.mot)}</b>${esc(v.apres)} ﴾</p>
+        <p class="htag" style="margin:6px auto 0;max-width:60ch">${esc(t.sp_verse)}</p></div></header>
+      <section class="card spdouaa rv" dir="rtl" lang="ar">${S.douaa.map((x) => `<p>${esc(x)}</p>`).join("")}</section>
+      <h1 class="sph1 rv">${t.sp_title}</h1>
+      <section class="card spcard rv"><p class="muted">${t.sp_today}</p>${stats}<p class="spf">${t.sp_free}</p><p class="muted">${t.sp_host}</p>${gauge}
+        <a class="btn" href="#" data-spform>${t.sp_help}</a></section>
+      <section class="endcta rv" id="spform"><h2>${t.sp_how}</h2><p style="max-width:60ch;margin:6px auto 0;opacity:.92">${t.sp_howtxt}</p>
+        <div class="formwrap">${formHtml(t, { fixed: true, app: "insaat", name: "Insaat", title: t.sp_title, motif: "soutien" })}</div>
+        <p class="mailln">${t.sp_direct} <a href="mailto:insaat@jawladev.com" dir="ltr">insaat@jawladev.com</a></p></section>
+      <p class="spnote rv"><b>${t.sp_don}</b><br><span class="muted">${t.sp_pub}</span></p>
+    </article>`;
+  }
+  function loadSoutien() {
+    if (spStats) return;
+    fetch(P.soutien.stats, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j || !j.stats) return; spStats = j.stats;
+      if (route() === "insaat/soutenir") render();
+    }).catch(() => {});
+  }
+
   function servicesView(t) {
     const s = P.services[svc];
     return `<div class="page-h"><span class="ic" style="--c:#F59E0B">💼</span><div><h1>${t.services}</h1></div></div>
@@ -228,6 +262,7 @@
       <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>${pick}</div>
       <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${o.demo ? esc(t.demoMsg.replace("{app}", o.name)) : ""}</textarea></label>
       <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+      ${o.motif ? `<input type="hidden" name="motif" value="${esc(o.motif)}">` : ""}
       <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_send}</button><span id="fmsg" role="status"></span></div></form>`;
   }
   function contactView(t, pre) {
@@ -240,7 +275,7 @@
     const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => f.elements[n].value.trim();
     if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || v("message").length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
     const b = f.querySelector("button"); b.disabled = true; msg.textContent = "…"; msg.className = "";
-    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, message: v("message"), site: f.elements.site.value, t: formT }) })
+    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, motif: f.elements.motif ? f.elements.motif.value : "", message: v("message"), site: f.elements.site.value, t: formT }) })
       .then((r) => r.json().then((j) => ({ r, j }))).then(({ r, j }) => {
         if (j.ok) { f.reset(); msg.textContent = t.f_ok; msg.className = "good"; }
         else { msg.textContent = r.status === 429 ? t.f_many : t.f_fail; msg.className = "bad"; }
@@ -264,6 +299,7 @@
     if (app) { html = appView(app, t); name = app.name; }
     else if (up) { html = upView(up, t); name = T(up.name, lang); }
     else if (wk) { html = workView(wk, t); name = T(wk.title, lang); }
+    else if (r === "insaat/soutenir") { html = soutenirView(t); name = t.sp_title; loadSoutien(); }
     else if (r === "works") { html = worksView(t); name = t.works; }
     else if (r === "services") { html = servicesView(t); name = t.services; }
     else if (r.split("/")[0] === "contact") {
@@ -346,6 +382,7 @@
     const nw = e.target.closest("[data-news]");
     if (nw) { drawer = nw.dataset.news; drawRender(); return; }
     if (e.target.closest("[data-closenews]")) { closeNews(); return; }
+    if (e.target.closest("[data-spform]")) { e.preventDefault(); const f = $("#cform"); if (f) { f.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => f.elements.nom.focus({ preventScroll: true }), 450); } return; }
     const gf = e.target.closest("[data-goform]");
     if (gf) {   // « Demander une démo » / « Contact » : on descend au formulaire de la page
       const f = $("#cform"); if (!f) return;
