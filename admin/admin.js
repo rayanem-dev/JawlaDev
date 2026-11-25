@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let fconf = { general: {}, apps: {} }, csrf = null, tab = "tableau", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "tableau", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -69,10 +69,11 @@
 
   // ---------- rendu ----------
   function draw() {
-    const tabs = [["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["forms", "Formulaires"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
+    const tabs = [["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main id="m"></main>`;
-    $("#m").innerHTML = { tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
+    $("#m").innerHTML = { tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
     if (tab === "ventes") liaisonsVentes();
+    if (tab === "sauv" && !bk) bkCharger();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
 
@@ -128,6 +129,57 @@
       tgt[f] = e.type === "checkbox" ? e.checked : e.value.trim();
     });
     return out;
+  }
+  // ---------- sauvegardes : code (zip) + base MySQL de chaque site ----------
+  async function bkCharger() { const r = await api("bk_get"); if (r.ok) { bk = r; if (tab === "sauv") draw(); } else toast("Sauvegardes indisponibles"); }
+  const oct = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + " Mo" : Math.max(1, Math.round(n / 1024)) + " Ko");
+  const dt = (iso) => (iso ? iso.slice(0, 10) + " " + iso.slice(11, 16) : "—");
+  const agej = (iso) => (iso ? Math.floor((Date.now() - Date.parse(iso)) / 864e5) : null);
+  function bkCarte(id) {
+    const x = bk.sites[id], l = bk.liste.filter((b) => b.site === id), occ = bkbusy[id];
+    const dern = (t) => l.find((b) => b.type === t), dc = dern("code"), dd = dern("db");
+    const etat = (b, nom) => { const a = b ? agej(b.date) : null; return `<span class="pill ${b ? (a > 2 ? "warn" : "ok") : "ko"}">${nom} : ${b ? (a === 0 ? "aujourd'hui" : "il y a " + a + " j") : "jamais"}</span>`; };
+    const cand = (bkcand[id] || {}).candidats || [], compte = (bkcand[id] || {}).compte || [];
+    return `<section class="card"><div class="row"><b style="font-size:1.05rem">${esc(x.nom)}</b>${etat(dc, "Code")}${x.db.name ? etat(dd, "Base") : ""}</div>
+      <label>Dossier du site sur l'hébergement</label>
+      <div class="row" style="flex-wrap:nowrap"><input data-bk="${id}:dossier" value="${esc(x.dossier)}" placeholder="/home/…/${id}.jawladev.com" dir="ltr"><button data-act="bkdetect" data-id="${id}">Détecter</button></div>
+      ${cand.length ? `<div class="muted">Trouvé : ${cand.map((c) => `<a href="#" data-bkpick="${id}:${esc(c)}" dir="ltr">${esc(c)}</a>`).join(" · ")}</div>` : (bkcand[id] ? `<div class="muted">Aucun dossier évident. Dossiers du compte : ${compte.map((c) => esc(c)).join(", ") || "—"}</div>` : "")}
+      <div class="two"><div><label>Base MySQL : serveur</label><input data-bk="${id}:host" value="${esc(x.db.host)}" placeholder="localhost" dir="ltr"></div><div><label>Nom de la base</label><input data-bk="${id}:name" value="${esc(x.db.name)}" dir="ltr"></div>
+      <div><label>Utilisateur</label><input data-bk="${id}:user" value="${esc(x.db.user)}" dir="ltr" autocomplete="off"></div><div><label>Mot de passe</label><input type="password" data-bk="${id}:pass" placeholder="${x.db.has_pass ? "•••••• enregistré (chiffré)" : ""}" autocomplete="new-password"></div></div>
+      <div class="row" style="margin:6px 0"><button data-act="bkdetectdb" data-id="${id}">Détecter la base du site</button><label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-bk="${id}:fichiers" ${x.fichiers ? "checked" : ""} style="width:auto"> Inclure les fichiers envoyés (audio, images…)</label></div>
+      <div class="row"><button class="p" data-act="bkrun" data-id="${id}" data-what="both" ${occ ? "disabled" : ""}>${occ ? "Sauvegarde en cours…" : "Sauvegarder maintenant"}</button><button data-act="bkrun" data-id="${id}" data-what="code" ${occ ? "disabled" : ""}>Code seul</button><button data-act="bkrun" data-id="${id}" data-what="db" ${occ || !x.db.name ? "disabled" : ""}>Base seule</button></div>
+      ${l.length ? `<table style="margin-top:8px"><tr><th>Date</th><th>Contenu</th><th>Taille</th><th></th></tr>${l.map((b) => `<tr><td>${dt(b.date)}</td><td>${b.type === "db" ? "Base MySQL" : b.type === "avant" ? "Code (avant restauration)" : "Code"}</td><td>${oct(b.taille)}</td><td><a class="btn" href="../api/admin.php?a=bk_download&nom=${encodeURIComponent(b.nom)}">Télécharger</a> ${b.type !== "db" ? `<button data-act="bkrestore" data-nom="${esc(b.nom)}">Restaurer</button>` : ""} <button class="d" data-act="bkdel" data-nom="${esc(b.nom)}">✕</button></td></tr>`).join("")}</table>` : `<p class="muted">Aucune sauvegarde pour ce site.</p>`}</section>`;
+  }
+  function vSauv() {
+    if (!bk) return `<h1>Sauvegardes</h1><p class="muted">Chargement…</p>`;
+    const sv = bk.serveur, ids = Object.keys(bk.sites);
+    return `<h1>Sauvegardes</h1>
+      <div class="card"><p style="margin:0 0 8px">Chaque sauvegarde contient le <b>code du site (zip)</b> et la <b>base MySQL (fichier .sql.gz)</b>. Avant toute restauration du code, une sauvegarde de sécurité est faite automatiquement.</p>
+        <div class="row"><button class="p" data-act="bkall">Tout sauvegarder maintenant</button><button data-act="bksave">Enregistrer les réglages</button><label style="margin:0;display:flex;gap:6px;align-items:center">Garder les <input type="number" min="1" max="60" id="bkkeep" value="${bk.keep}" style="width:70px"> dernières par site</label></div>
+        <p class="muted" style="margin:8px 0 0">Stockage : <code dir="ltr">${esc(sv.dossier)}</code> · ${sv.dehors ? "hors du dossier web ✓" : "⚠ dans le dossier web (protégé) : préférez un dossier hors de public_html"} · espace libre ${oct(sv.libre)}${sv.zip && sv.openssl && sv.mysql ? "" : " · ⚠ extension manquante (zip / openssl / pdo_mysql)"}</p></div>
+      <div class="card"><b>Sauvegarde automatique</b><p class="muted" style="margin:4px 0 8px">Dans cPanel → Tâches cron, ajoutez une tâche quotidienne (par exemple à 03:00) avec cette commande. Elle sauvegarde tous les sites configurés. La vitrine est aussi sauvegardée automatiquement avant chaque publication.</p>
+        <div class="row" style="flex-wrap:nowrap"><input readonly value="curl -s &quot;${esc(bk.cron.url)}&quot; > /dev/null" dir="ltr" id="bkcron"><button data-copy="curl -s &quot;${esc(bk.cron.url)}&quot; > /dev/null">Copier</button></div>
+        <p class="muted" style="margin:6px 0 0">Ce lien contient un jeton secret : ne le partagez pas. Pour une copie hors hébergement, téléchargez régulièrement les sauvegardes importantes.</p></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))">${ids.map(bkCarte).join("")}</div>`;
+  }
+  function bkSync() {   // garde en mémoire ce qui est saisi (sans le mot de passe) avant un nouveau dessin
+    if (!bk) return; const o = bkLire();
+    Object.keys(o.sites).forEach((id) => { const t = o.sites[id], x = bk.sites[id]; if (!x) return; x.dossier = t.dossier || ""; x.fichiers = !!t.fichiers; ["host", "name", "user"].forEach((k) => { x.db[k] = t.db[k] || ""; }); });
+  }
+  function bkLire() {
+    const o = { keep: +($("#bkkeep") || { value: 7 }).value || 7, sites: {} };
+    document.querySelectorAll("[data-bk]").forEach((e) => {
+      const [id, f] = e.dataset.bk.split(":"), t = (o.sites[id] = o.sites[id] || { db: {} });
+      if (f === "dossier") t.dossier = e.value.trim(); else if (f === "fichiers") t.fichiers = e.checked; else t.db[f] = e.value.trim();
+    });
+    return o;
+  }
+  async function bkRun(id, what) {
+    bkbusy[id] = true; draw();
+    const r = await api("bk_run", { id, what });
+    bkbusy[id] = false; if (r.liste) bk.liste = r.liste;
+    draw(); toast(r.ok ? "Sauvegarde terminée" : "Problème : " + ((r.r && r.r.erreurs.join(" ")) || r.err || "erreur"));
+    return r.ok;
   }
   function vKits() {
     const sel_ = (id, cle) => `<select data-kit="${id}:${cle}">${ETAT.map(([v, l]) => `<option value="${v}" ${A(id)[cle].etat === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
@@ -205,7 +257,10 @@
 
   // ---------- événements ----------
   document.addEventListener("click", async (e) => {
+    const pk = e.target.closest("[data-bkpick]");
+    if (pk) { e.preventDefault(); const [id, ...r] = pk.dataset.bkpick.split(":"); const i = document.querySelector('[data-bk="' + id + ':dossier"]'); if (i) i.value = r.join(":"); return; }
     const t = e.target.closest("button,.kpi,tr.clk"); if (!t) return;
+    if (tab === "sauv" && bk) bkSync();
     const d = t.dataset;
     if (t.id === "out") { await api("logout", {}); csrf = null; return start(); }
     if (d.tab) { tab = d.tab; sel = null; return draw(); }
@@ -218,6 +273,13 @@
     switch (d.act) {
       case "doclink": { const r = await api("doc_link", { f: d.f, jours: 30 }); if (r.ok) { try { await navigator.clipboard.writeText(r.url); toast("Lien copié (valable " + r.jours + " jours)"); } catch (x) { prompt("Copiez ce lien :", r.url); } } else toast("Lien impossible"); return; }
       case "fsave": { const c = fLire(); const r = await api("form_save", { conf: c }); if (r.ok) { fconf = c; toast("Formulaires enregistrés"); } else toast(r.err && r.err.startsWith("email") ? "Adresse e-mail invalide" : "Enregistrement impossible"); return; }
+      case "bksave": { const r = await api("bk_save", bkLire()); if (r.ok) { toast("Réglages enregistrés"); await bkCharger(); } else toast(r.err || "Enregistrement impossible"); return; }
+      case "bkdetect": { const dos = (document.querySelector('[data-bk="' + d.id + ':dossier"]') || {}).value || ""; const r = await api("bk_detect", { id: d.id, dossier: dos }); bkcand[d.id] = r; draw(); if (r.erreur) toast(r.erreur); return; }
+      case "bkdetectdb": { const dos = (document.querySelector('[data-bk="' + d.id + ':dossier"]') || {}).value || ""; if (!dos) { toast("Renseignez d'abord le dossier du site"); return; } const r = await api("bk_detect", { id: d.id, dossier: dos, appliquer: true }); if (r.db) { toast("Base détectée : " + r.db.name); await bkCharger(); } else toast(r.erreur || "Accès à la base non trouvés : saisissez-les à la main"); return; }
+      case "bkrun": { const cur = bkLire(); await api("bk_save", cur); return bkRun(d.id, d.what); }
+      case "bkall": { await api("bk_save", bkLire()); await bkCharger(); for (const id of Object.keys(bk.sites)) { if (bk.sites[id].dossier) await bkRun(id, "both"); } return; }
+      case "bkdel": if (confirm("Supprimer cette sauvegarde ?")) { const r = await api("bk_delete", { nom: d.nom }); if (r.ok) { bk.liste = r.liste; draw(); } } return;
+      case "bkrestore": if (confirm("Restaurer ce code ?\n\nLes fichiers du site seront remplacés par ceux de la sauvegarde (une sauvegarde de sécurité de l'état actuel est faite avant).")) { const r = await api("bk_restore", { nom: d.nom, confirme: true }); if (r.ok) { bk.liste = r.liste; draw(); toast(r.r.restaures + " fichiers restaurés"); } else toast(r.err || "Restauration impossible"); } return;
       case "all": return verifierTout();
       case "chk": return verifier(d.id);
       case "tkadd": { const i = $('[data-newtk="' + d.id + '"]'); if (i.value.trim()) { A(d.id).taches.push({ t: i.value.trim().slice(0, 200), fait: false }); save(); draw(); } return; }

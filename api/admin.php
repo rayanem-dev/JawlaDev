@@ -2,6 +2,7 @@
 // API du panneau d'administration (accès par mot de passe). Réponses JSON ; chaque écriture exige le jeton CSRF.
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
+require __DIR__ . '/_backup.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -33,6 +34,7 @@ if ($a === 'session') json_out(['ok' => true, 'connecte' => $connecte, 'csrf' =>
 if (!$connecte) json_out(['ok' => false, 'err' => 'auth'], 401);
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !hash_equals($_SESSION['csrf'], (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) json_out(['ok' => false, 'err' => 'csrf'], 403);
 
+if ($a !== 'logout') session_write_close();   // libère le verrou de session : les contrôles lents n'empêchent pas les autres actions
 switch ($a) {
   case 'logout': session_destroy(); json_out(['ok' => true]);
 
@@ -44,6 +46,70 @@ switch ($a) {
     if (!is_array($s) || strlen(json_encode($s)) > 600000) json_out(['ok' => false, 'err' => 'taille'], 413);
     store_update('suivi', fn($x) => $s, new stdClass);
     json_out(['ok' => true]);
+
+  case 'bk_get':
+    $c = bk_conf(); $sites = [];
+    foreach (SITES_BK as $id => $nom) { $x = bk_site($id); $sites[$id] = ['nom' => $nom, 'dossier' => $x['dossier'], 'fichiers' => $x['fichiers'],
+      'db' => ['host' => $x['db']['host'], 'name' => $x['db']['name'], 'user' => $x['db']['user'], 'has_pass' => $x['db']['pass'] !== '']]; }
+    $host = preg_replace('/[^A-Za-z0-9.:-]/', '', $_SERVER['HTTP_HOST'] ?? 'jawladev.com');
+    json_out(['ok' => true, 'keep' => $c['keep'], 'sites' => $sites, 'liste' => bk_liste(), 'serveur' => ['dehors' => bk_dehors(), 'dossier' => bk_dir(), 'zip' => class_exists('ZipArchive'), 'openssl' => function_exists('openssl_encrypt'), 'mysql' => extension_loaded('pdo_mysql'), 'libre' => (int)@disk_free_space(bk_dir())],
+      'cron' => ['url' => ($https ? 'https' : 'http') . '://' . $host . '/api/backup-cron.php?t=' . bk_jeton_cron() . '&site=all']]);
+
+  case 'bk_save':
+    $in = $d['sites'] ?? []; if (!is_array($in)) json_out(['ok' => false], 422);
+    try {
+      $cur = bk_conf(); $new = ['keep' => max(1, min(60, (int)($d['keep'] ?? 7))), 'sites' => []];
+      foreach (SITES_BK as $id => $_) {
+        $x = is_array($in[$id] ?? null) ? $in[$id] : []; $old = $cur['sites'][$id] ?? [];
+        $dos = trim((string)($x['dossier'] ?? '')); if ($dos !== '') $dos = bk_dossier_ok($dos);
+        $db = is_array($x['db'] ?? null) ? $x['db'] : []; $pw = (string)($db['pass'] ?? '');
+        $new['sites'][$id] = ['dossier' => $dos, 'fichiers' => !empty($x['fichiers']),
+          'db' => ['host' => une_ligne((string)($db['host'] ?? ''), 120), 'name' => une_ligne((string)($db['name'] ?? ''), 80), 'user' => une_ligne((string)($db['user'] ?? ''), 80),
+                   'pass' => $pw !== '' ? bk_chiffre($pw) : (string)($old['db']['pass'] ?? '')]];
+      }
+      store_update('backupconf', fn($o) => $new, []);
+      json_out(['ok' => true]);
+    } catch (Throwable $e) { json_out(['ok' => false, 'err' => $e->getMessage()], 422); }
+
+  case 'bk_detect':   // propose les dossiers possibles et lit les accès à la base du site
+    $id = (string)($d['id'] ?? ''); if (!isset(SITES_BK[$id])) json_out(['ok' => false], 422);
+    $out = ['ok' => true, 'candidats' => bk_candidats($id), 'compte' => bk_dossiers_compte(), 'home' => bk_home(), 'db' => null];
+    try {
+      $dos = trim((string)($d['dossier'] ?? '')) ?: bk_site($id)['dossier'];
+      if ($dos !== '') { $dos = bk_dossier_ok($dos); $f = bk_detecte_db($dos);
+        if ($f && !empty($d['appliquer'])) {   // enregistré côté serveur : le mot de passe ne revient jamais au navigateur
+          $c = bk_conf(); $c['sites'][$id]['dossier'] = $dos; $c['sites'][$id]['db'] = ['host' => $f['host'], 'name' => $f['name'], 'user' => $f['user'], 'pass' => $f['pass'] !== '' ? bk_chiffre($f['pass']) : ''];
+          store_update('backupconf', fn($o) => $c, []);
+        }
+        $out['db'] = $f ? ['host' => $f['host'], 'name' => $f['name'], 'user' => $f['user']] : null; }
+    } catch (Throwable $e) { $out['erreur'] = $e->getMessage(); }
+    json_out($out);
+
+  case 'bk_run':
+    $id = (string)($d['id'] ?? ''); $what = (string)($d['what'] ?? 'both');
+    if (!isset(SITES_BK[$id]) || !in_array($what, ['code', 'db', 'both'], true)) json_out(['ok' => false], 422);
+    if (!limite('bkrun', 60, 3600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    $r = ['code' => null, 'db' => null, 'erreurs' => []];
+    if ($what !== 'db') { try { $r['code'] = bk_zip($id); } catch (Throwable $e) { $r['erreurs'][] = 'Code : ' . $e->getMessage(); } }
+    if ($what !== 'code') { try { $r['db'] = bk_dump($id); } catch (Throwable $e) { $r['erreurs'][] = 'Base : ' . $e->getMessage(); } }
+    bk_nettoie($id);
+    json_out(['ok' => !$r['erreurs'], 'r' => $r, 'liste' => bk_liste()]);
+
+  case 'bk_delete':
+    $n = (string)($d['nom'] ?? ''); if (!preg_match(BK_RE, $n) || !is_file(bk_dir() . '/' . $n)) json_out(['ok' => false], 404);
+    @unlink(bk_dir() . '/' . $n); json_out(['ok' => true, 'liste' => bk_liste()]);
+
+  case 'bk_restore':
+    if (empty($d['confirme'])) json_out(['ok' => false, 'err' => 'confirmation'], 422);
+    try { $r = bk_restaure((string)($d['nom'] ?? '')); json_out(['ok' => true, 'r' => $r, 'liste' => bk_liste()]); }
+    catch (Throwable $e) { json_out(['ok' => false, 'err' => $e->getMessage()], 422); }
+
+  case 'bk_download':   // GET : le cookie de session (SameSite=Strict) fait foi
+    $n = (string)($_GET['nom'] ?? ''); $f = bk_dir() . '/' . $n;
+    if (!preg_match(BK_RE, $n) || !is_file($f)) { http_response_code(404); exit; }
+    header('Content-Type: application/octet-stream'); header('Content-Disposition: attachment; filename="' . $n . '"');
+    header('Content-Length: ' . filesize($f)); header('Cache-Control: private, no-store'); header('X-Content-Type-Options: nosniff');
+    readfile($f); exit;
 
   case 'doc_link':   // lien signé valable N jours vers un document commercial
     $f = (string)($d['f'] ?? ''); $j = max(1, min(90, (int)($d['jours'] ?? 30)));

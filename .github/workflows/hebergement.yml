@@ -34,6 +34,15 @@ jobs:
           else
             echo "ADMIN_PASSWORD absent : le panneau restera fermé."
           fi
+      - name: Sauvegarde de la vitrine avant la publication (ignorée à la toute première publication)
+        continue-on-error: true
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          if [ -n "$ADMIN_PASSWORD" ]; then
+            T=$(php -r 'echo hash_hmac("sha256", "backup-cron", hash("sha256", "jd-doc-link|" . getenv("ADMIN_PASSWORD")));')
+            curl -fsS --max-time 240 "https://jawladev.com/api/backup-cron.php?t=$T&site=vitrine" | head -c 400 || echo "Sauvegarde impossible (premier déploiement ou panneau non configuré)."
+          fi
       - name: Envoyer sur l'hébergement
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:

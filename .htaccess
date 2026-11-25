@@ -27,7 +27,7 @@ Options -Indexes
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
-<FilesMatch "^(_secret|_lib)\.php$">
+<FilesMatch "^(_secret|_lib|_backup)\.php$">
   Require all denied
 </FilesMatch>
 RewriteRule ^_data(/|$) - [F,L]
