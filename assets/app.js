@@ -56,8 +56,9 @@
     });
     return out;
   };
-  const tile = (href, color, inner, name, badge, tip) =>
-    `<a class="tile" href="#${href}"${tipAttr(tip)}><span class="ic${color === "#FFFFFF" ? " logo" : color === "transparent" ? " fill" : ""}" style="--c:${color}">${inner}</span><span class="tn">${esc(name)}</span>${badge ? `<span class="sts">${badge}</span>` : ""}</a>`;
+  const off = (a) => a.enLigne === false; // appli pas encore déposée sur l'hébergeur : tuile grisée, bouton inactif (retirer enLigne:false dans data.js pour l'activer)
+  const tile = (href, color, inner, name, badge, tip, cls) =>
+    `<a class="tile${cls || ""}" href="#${href}"${tipAttr(tip)}><span class="ic${color === "#FFFFFF" ? " logo" : color === "transparent" ? " fill" : ""}" style="--c:${color}">${inner}</span><span class="tn">${esc(name)}</span>${badge ? `<span class="sts">${badge}</span>` : ""}</a>`;
   const icon = (a) => (a.logo ? `<img class="lg" src="${esc(a.liveLogo || a.logo)}" data-fb="${esc(a.logo)}" alt="${esc(a.name)}">` : a.icon);
   const bg = (a) => (a.logo ? (a.logoFill ? "transparent" : "#FFFFFF") : a.color);
   const pill = (cls, text) => `<span class="st ${cls}">${cls === "done" ? "✓ " : ""}${esc(text)}</span>`;
@@ -67,7 +68,7 @@
       <p class="tag">${esc(t.homeTag)}</p>
       <div class="chips"><span class="chip">${t.w1}</span><span class="chip">${t.w2}</span><span class="chip">${t.w3}</span></div>
       <div class="tiles">
-        ${P.apps.map((a) => tile(a.id, bg(a), icon(a), a.name, pill("done", t.done) + pill(a.stage, t[a.stage]) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : ""), a.tagline)).join("")}
+        ${P.apps.map((a) => tile(a.id, bg(a), icon(a), a.name, off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (a.gratuit ? pill("free", t.free) : "") + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : ""), a.tagline, off(a) ? " off" : "")).join("")}
         ${P.upcoming.map((u) => tile(u.id, upBg(u), upIcon(u), T(u.name, lang), pill("dev", t.inprog + (u.progress == null ? "" : " · " + u.progress + "%")) + (live[u.id] && live[u.id].version ? `<span class="st ver">v${esc(live[u.id].version.replace(/^v/i, ""))}</span>` : ""), upTip(u))).join("")}
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
         ${tile("services", "#F59E0B", "💼", t.services, "", i18nTip("tipServices"))}
@@ -92,29 +93,80 @@
   const pitchView = (x) => !x.pitch ? "" : `<div class="pitch"><h2 class="mh">${P.i18n[lang].mailTitle}</h2>
     <p class="lead">${esc(T(x.pitch.intro, lang))}</p>
     <div class="pg-grid">${x.pitch.groups.map((g) => `<section class="pgc"><h3>${esc(T(g.t, lang))}</h3><ul>${g.items.map((it) => `<li>${esc(T(it, lang))}</li>`).join("")}</ul></section>`).join("")}</div>
-    <p class="note">${esc(T(x.pitch.outro, lang))}</p></div>`;
-
-  const demoHref = (a, t) => a.demo === "whatsapp"
-    ? "https://wa.me/" + P.contactWhatsApp.replace(/[^0-9]/g, "") + "?text=" + encodeURIComponent(t.demoMsg.replace("{app}", a.name))
-    : a.demo;
+    ${x.pitch.outro ? `<p class="note">${esc(T(x.pitch.outro, lang))}</p>` : ""}</div>`;
 
   const versBlock = (a, t) => items(a).length ? `<div class="vers"><h2>${t.news}</h2><ul>${items(a).slice(0, 3).map(vline).join("")}</ul>
     ${items(a).length > 3 ? `<button class="btn ghost more" data-news="${a.id}">${t.allNews}</button>` : ""}</div>` : "";
 
+  // ----- page produit : bandeau d'accueil, diaporama animé dans un appareil, fonctions par thème, appel à l'action -----
+  let ftab = {};          // thème de fonctions affiché par appli
+  let slideTimer = null;  // défilement automatique des captures
+  const nm = (a) => String(T(a.name, lang)).split(" / ")[0];
+  const ctas = (a, t, cls) => {
+    const open = off(a) ? `<span class="cta off" aria-disabled="true">${t.soon}</span>` : a.url ? `<a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>` : "";
+    return `<div class="ctas ${cls || ""}">${open}${a.nodemo ? "" : `<a class="cta alt" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.demo}</a>`}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a></div>`;
+  };
+  function stageView(a, t) {
+    const sl = a.shots || [];
+    if (!sl.length) return "";
+    if (a.video) {   // vidéo de présentation dans la langue choisie (le diaporama sert de repli si elle ne se charge pas)
+      const src = a.video[lang] || a.video.fr, host0 = a.url ? a.url.replace(/^https?:\/\//, "").replace(/\/$/, "") : "";
+      return `<div class="stage isweb isvideo" id="stage" data-n="1" data-i="0"><div class="dev"><div class="screen">
+        <div class="tb"><i></i><i></i><i></i><span dir="ltr">${esc(host0)}</span></div>
+        <video class="vid" src="${esc(src)}" poster="${esc(sh(sl[0]))}" autoplay muted loop playsinline controls preload="metadata" aria-label="${esc(nm(a))}"></video></div></div></div>`;
+    }
+    const phone = a.kind === "phone";
+    const host = a.url ? a.url.replace(/^https?:\/\//, "").replace(/\/$/, "") : mailOf(a).split("@")[1];
+    return `<div class="stage ${phone ? "isphone" : "isweb"}" id="stage" data-n="${sl.length}" data-i="0">
+      <div class="dev"><div class="screen" data-zoomcur title="${esc(t.zoom)}">
+        ${phone ? "" : `<div class="tb"><i></i><i></i><i></i><span dir="ltr">${esc(host)}</span></div>`}
+        <div class="slides">${sl.map((s, k) => `<img class="sl${k ? "" : " on"}" src="${esc(sh(s))}" alt="${esc(T(s.alt, lang))}"${k ? ' loading="lazy"' : ""}>`).join("")}</div></div></div>
+      <p class="scap" id="scap" aria-live="polite">${esc(T(sl[0].alt, lang))}</p>
+      <div class="dots">${sl.map((s, k) => `<button class="dot" data-slide="${k}" aria-label="${esc(T(s.alt, lang))}" aria-current="${k === 0}"></button>`).join("")}</div></div>`;
+  }
+  function goSlide(i) {
+    const st = $("#stage"); if (!st) return;
+    st.dataset.i = i;
+    st.querySelectorAll(".sl").forEach((im, k) => im.classList.toggle("on", k === i));
+    st.querySelectorAll(".dot").forEach((d, k) => d.setAttribute("aria-current", k === i));
+    const cur = st.querySelectorAll(".sl")[i]; if (cur) $("#scap").textContent = cur.alt;
+  }
+  function startSlides() {
+    clearInterval(slideTimer);
+    const st = $("#stage"); if (!st) return;
+    const f = st.querySelector(".sl"); if (!f) return;
+    const fit = () => { if (f.naturalWidth) st.querySelector(".slides").style.aspectRatio = Math.max(0.45, Math.min(1.8, f.naturalWidth / f.naturalHeight)) + ""; };
+    if (f.complete) fit(); else f.addEventListener("load", fit);
+    const n = +st.dataset.n;
+    if (n < 2 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    slideTimer = setInterval(() => { if (!st.isConnected) return clearInterval(slideTimer); if (st.matches(":hover") || document.hidden) return; goSlide((+st.dataset.i + 1) % n); }, 4500);
+  }
+  const featPanel = (a) => {
+    const g = a.pitch.groups[ftab[a.id] || 0];
+    return `<ul class="fl">${g.items.map((it) => `<li>${esc(T(it, lang))}</li>`).join("")}</ul>`;
+  };
   function appView(a, t) {
-    const open = a.url ? `<a class="btn" href="${esc(a.url)}">${t.open}</a>` : a.demo ? `<a class="btn" href="${esc(demoHref(a, t))}" target="_blank" rel="noopener">${t.demo}</a>` : `<a class="btn" href="#contact">${t.demo}</a>`;
-    const extra = a.links.map((l) => {
-      const label = l.label ? T(l.label, lang) : (l.type === "deck" ? t.l_deck : t.l_manual);
-      return `<a class="btn ghost" href="${esc(l.href)}" download>${esc(label)}</a>`;
-    }).join("");
-    return `<div style="--c:${a.color}">
-      <div class="page-h"><span class="ic${a.logo ? (a.logoFill ? " fill" : " logo") : ""}" style="--c:${bg(a)}">${icon(a)}</span>
-        <div><h1>${esc(a.name)}</h1><p>${esc(T(a.tagline, lang))}</p><div class="strow">${pill("done", t.done)}${pill(a.stage, t[a.stage])}</div></div></div>
-      <div class="acts">${open}${extra}</div>
-      ${a.pitch ? pitchView(a) : `<ul class="pts">${a.points.map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
-      ${shotsView(a, t)}
-      ${versBlock(a, t)}
-    </div>`;
+    const pg = a.pitch;
+    const tabs = pg ? pg.groups.map((g, k) => `<button class="ft" role="tab" data-ft="${esc(a.id)}:${k}" aria-selected="${k === (ftab[a.id] || 0)}"><b>${String(k + 1).padStart(2, "0")}</b>${esc(T(g.t, lang))}</button>`).join("") : "";
+    return `<article class="ap" style="--c:${a.color}">
+      <header class="hero">
+        <div class="ht">
+          <span class="hlogo">${a.logo ? icon(a) : `<span class="hemo">${a.icon}</span>`}</span>
+          <h1>${esc(a.name)}</h1>
+          <p class="htag">${esc(T(a.tagline, lang))}</p>
+          <div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (a.gratuit ? pill("free", t.free) : "")}</div>
+          ${ctas(a, t)}
+        </div>
+        ${stageView(a, t)}
+      </header>
+      ${pg ? `<section class="why rv"><p class="lead">${esc(T(pg.intro, lang))}</p></section>
+      <section class="feat rv"><h2>${t.features}</h2><div class="fts" role="tablist">${tabs}</div><div class="fp" id="fp">${featPanel(a)}</div>
+        ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
+      <div class="rv">${versBlock(a, t)}</div>
+      <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a></div>` : ""}
+        <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo ? t.f_title : t.f_title2 })}</div>
+        <p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
+    </article>`;
   }
 
   function servicesView(t) {
@@ -155,30 +207,56 @@
     return `<div class="page-h"><span class="ic${cls}" style="--c:${u.logo ? upBg(u) : "#59606F"}">${inner}</span>
       <div><h1>${esc(T(u.name, lang))}</h1>${u.desc ? `<p>${esc(T(u.desc, lang))}</p>` : ""}${pill("dev", t.upcoming)}${hasP ? ` <span class="pct-txt">${u.progress}%</span>` : ""}</div></div>
       ${hasP ? `<div class="gauge"><i style="width:${u.progress}%"></i></div>` : ""}
-      ${(u.links || []).length ? `<div class="acts">${u.links.map((l) => `<a class="btn ghost" href="${esc(l.href)}" download>${esc(l.label ? T(l.label, lang) : (l.type === "deck" ? t.l_deck : t.l_manual))}</a>`).join("")}</div>` : ""}
       ${pitchView(u)}
       ${(u.shots || []).length ? shotsView(u, t) : ""}
-      ${versBlock(u, t)}`;
+      ${versBlock(u, t)}
+      <div class="formwrap solo">${formHtml(t, { fixed: true, app: u.id })}</div>`;
   }
 
-  function contactView(t) {
-    const digits = (n) => n.replace(/[^0-9+]/g, "");
-    const line = (label, num, href, btn, color) => `
-      <div class="cline"><div class="cinfo"><span class="cl">${label}</span><bdi dir="ltr" class="cnum">${esc(num)}</bdi></div>
-        <div class="acts"><a class="btn" style="--c:${color}" href="${esc(href)}">${btn}</a>
-        <button class="btn ghost" style="--c:${color}" data-copy="${esc(num)}">${t.copy}</button></div></div>`;
-    const rows = [];
-    if (P.contactPhone) rows.push(line(t.phone, P.contactPhone, "tel:" + digits(P.contactPhone), t.call, "#E5584F"));
-    if (P.contactWhatsApp) rows.push(line("WhatsApp", P.contactWhatsApp, "https://wa.me/" + digits(P.contactWhatsApp).replace("+", ""), t.chat, "#1FA855"));
-    if (P.contactEmail) rows.push(line("E-mail", P.contactEmail, "mailto:" + P.contactEmail, t.write, "#E5584F"));
-    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(rows.length ? t.contactText : t.contactSoon)}</p></div></div>${rows.join("")}`;
+  const mailOf = (a) => a.id + "@jawladev.com";
+  // Formulaire de contact : sur la page Contact (avec sélecteur d'application) et au bas de chaque fiche (application fixée)
+  function formHtml(t, o) {
+    o = o || {};
+    const apps = P.apps.concat(P.upcoming.filter((u) => u.id !== "siraj-pro"));
+    const pick = o.fixed
+      ? `<input type="hidden" name="app" value="${esc(o.app)}">`
+      : `<label>${t.f_app}<select name="app"><option value="">—</option>${apps.map((a) => `<option value="${esc(a.id)}"${o.app === a.id ? " selected" : ""}>${esc(String(T(a.name, lang)).split(" / ")[0])}</option>`).join("")}</select></label>`;
+    return `<form class="cform" id="cform" novalidate><h2>${o.title || t.f_title}</h2>
+      <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
+      <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
+      <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>${pick}</div>
+      <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${o.demo ? esc(t.demoMsg.replace("{app}", o.name)) : ""}</textarea></label>
+      <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+      <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_send}</button><span id="fmsg" role="status"></span></div></form>`;
   }
+  function contactView(t, pre) {
+    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${formHtml(t, pre)}`;
+  }
+  let formT = Date.now();
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("#cform"); if (!f) return;
+    e.preventDefault();
+    const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => f.elements[n].value.trim();
+    if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || v("message").length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
+    const b = f.querySelector("button"); b.disabled = true; msg.textContent = "…"; msg.className = "";
+    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, message: v("message"), site: f.elements.site.value, t: formT }) })
+      .then((r) => r.json().then((j) => ({ r, j }))).then(({ r, j }) => {
+        if (j.ok) { f.reset(); msg.textContent = t.f_ok; msg.className = "good"; }
+        else { msg.textContent = r.status === 429 ? t.f_many : t.f_fail; msg.className = "bad"; }
+        b.disabled = false;
+      }).catch(() => { msg.textContent = t.f_fail; msg.className = "bad"; b.disabled = false; });
+  });
 
+  function goReveal() {
+    const els = document.querySelectorAll(".rv");
+    if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.08 });
+    els.forEach((e) => io.observe(e));
+  }
   function render() {
     const t = P.i18n[lang], r = route();
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    document.title = P.brand;
     $("#brandName").innerHTML = esc(P.brand).replace(/(Dev|Tech)$/, '<span class="b2">$1</span>');
     const app = P.apps.find((a) => a.id === r), up = P.upcoming.find((u) => u.id === r), wk = P.works.find((w) => w.id === r);
     let html, name = "";
@@ -187,12 +265,17 @@
     else if (wk) { html = workView(wk, t); name = T(wk.title, lang); }
     else if (r === "works") { html = worksView(t); name = t.works; }
     else if (r === "services") { html = servicesView(t); name = t.services; }
-    else if (r === "contact") { html = contactView(t); name = t.contact; }
+    else if (r.split("/")[0] === "contact") {
+      const seg = r.split("/"), ca = P.apps.find((x) => x.id === seg[1]);
+      html = contactView(t, ca ? { app: ca.id, name: nm(ca), demo: seg[2] === "demo" } : null); name = t.contact;
+    }
     else html = home(t);
     $("#crumb").textContent = name ? "›  " + name : "";
+    document.title = name ? name + " · " + P.brand : P.brand;
     hideTip();
     $("#view").innerHTML = html;
     drawRender();
+    goReveal(); startSlides();
     if (window.BoutonInstaller) BoutonInstaller.maj({ langue: lang });
   }
 
@@ -262,6 +345,24 @@
     const nw = e.target.closest("[data-news]");
     if (nw) { drawer = nw.dataset.news; drawRender(); return; }
     if (e.target.closest("[data-closenews]")) { closeNews(); return; }
+    const gf = e.target.closest("[data-goform]");
+    if (gf) {   // « Demander une démo » / « Contact » : on descend au formulaire de la page
+      const f = $("#cform"); if (!f) return;
+      e.preventDefault();
+      const ta = f.elements.message, t = P.i18n[lang], a = P.apps.find((x) => x.id === (f.elements.app && f.elements.app.value));
+      if (gf.dataset.goform === "demo" && a && !ta.value.trim()) ta.value = t.demoMsg.replace("{app}", nm(a));
+      f.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => f.elements.nom.focus({ preventScroll: true }), 450);
+      return;
+    }
+    const dt = e.target.closest("[data-slide]");
+    if (dt) { goSlide(+dt.dataset.slide); startSlides(); return; }
+    const ft = e.target.closest("[data-ft]");
+    if (ft) {
+      const [id, k] = ft.dataset.ft.split(":"), a = P.apps.find((x) => x.id === id);
+      ftab[id] = +k; document.querySelectorAll(".ft").forEach((b) => b.setAttribute("aria-selected", b === ft));
+      const fp = $("#fp"); fp.innerHTML = featPanel(a); fp.classList.remove("swap"); void fp.offsetWidth; fp.classList.add("swap"); return;
+    }
+    if (e.target.closest("[data-zoomcur]")) { const cur = document.querySelector("#stage .sl.on"); if (cur) { lbc.innerHTML = `<img src="${esc(cur.getAttribute("src"))}" alt="">`; lb.hidden = false; } return; }
     const th = e.target.closest(".thumb");
     if (th) { shot[th.dataset.app] = +th.dataset.i; render(); return; }
     const sv = e.target.closest("[data-svc]");
@@ -290,13 +391,13 @@
     ar: { version: "الإصدار", Actualiser: "تحديث", Contact: "اتصل بنا" }
   };
   const BDP_DROITS = { fr: "Tous droits réservés", en: "All rights reserved", ar: "جميع الحقوق محفوظة" };
-  const bdpOpts = (l) => ({ titres: BDP_TITRES[l] || BDP_TITRES.fr, copyright: "© 2026 " + P.brand + " — " + (BDP_DROITS[l] || BDP_DROITS.fr) });
+  const bdpOpts = (l) => ({ titres: BDP_TITRES[l] || BDP_TITRES.fr, copyright: "© 2026 " + P.brand + " — " + (BDP_DROITS[l] || BDP_DROITS.fr), copyrightLien: { texte: P.brand, href: "https://jawladev.com/" } });
   try {
     BasDePage.monter(Object.assign({
       nom: P.brand,
       version: P.version,
       comparer: { urlSite: "version.json" },
-      liens: [{ label: "Contact", href: "#contact" }],
+      liens: [{ label: "Contact", href: "#contact" }, { label: "·", href: "admin/", titre: "·" }],
       actualiser: () => location.reload(),
       langue: lang,
       theme: "light",   // clair par défaut ; la bascule du bas de page mémorise le choix
@@ -305,6 +406,7 @@
       surLangue: (code) => { lang = code; BasDePage.maj(bdpOpts(code)); render(); }
     }, bdpOpts(lang)));
     lang = BasDePage.langue();
+    BasDePage.maj(bdpOpts(lang));   // le pied de page prend la langue choisie, pas celle du navigateur
   } catch (e) { console.error("Bas de page indisponible :", e); }
   // ----- installation sur l'écran d'accueil : brique « boutoninstaller » du dépôt lib, copiée telle quelle -----
   try { BoutonInstaller.monter({ cible: "#install", langue: lang, serviceWorker: "sw.js" }); } catch (e) { console.error("Bouton Installer indisponible :", e); }
