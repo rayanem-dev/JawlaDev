@@ -20,7 +20,7 @@ if (($_GET['k'] ?? '') === 'albums') {
     curl_setopt_array($c2, $o + [CURLOPT_HTTPHEADER => ['Accept: application/json', 'X-XSRF-TOKEN: ' . urldecode($ck['XSRF-TOKEN']), 'X-Requested-With: XMLHttpRequest', 'Cookie: ' . implode('; ', array_map(fn($k, $v) => "$k=$v", array_keys($ck), $ck)), 'Referer: ' . $base . '/']]);
     $r2 = curl_exec($c2); $code2 = (int)curl_getinfo($c2, CURLINFO_HTTP_CODE); curl_close($c2);
     $j2 = $code2 === 200 ? json_decode((string)$r2, true) : null;
-    foreach ((array)($j2['pagination']['data'] ?? []) as $x) if (is_array($x) && !empty($x['name'])) $liste[] = ['nom' => mb_substr(trim((string)$x['name']), 0, 160), 'date' => substr((string)($x['created_at'] ?? ''), 0, 10)];
+    foreach ((array)($j2['pagination']['data'] ?? []) as $x) if (is_array($x) && !empty($x['name'])) $liste[] = ['id' => (int)($x['id'] ?? 0), 'nom' => mb_substr(trim((string)$x['name']), 0, 160), 'date' => substr((string)($x['created_at'] ?? ''), 0, 10)];
   }
   if ($liste) { store_update('nouveautes-albums-' . $app, fn($o2) => ['t' => time(), 'liste' => $liste], []); echo json_encode(['ok' => true, 'liste' => $liste], JSON_UNESCAPED_UNICODE); }
   else echo json_encode(['ok' => !empty($cc['liste']), 'liste' => $cc['liste'] ?? []], JSON_UNESCAPED_UNICODE);

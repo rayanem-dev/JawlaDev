@@ -74,3 +74,10 @@ Section « Séries » de l'onglet Réseaux : par produit (Siraj 9, Sijil 7, Dars
 
 ### Versions automatiques d'Insaat (26/11)
 `api/nouveautes.php?app=insaat` lit `https://insaat.jawladev.com/nouveautes.json` côté serveur (aucun réglage CORS nécessaire), garde le résultat 1 h et remplace les entrées techniques (sécurité du serveur, administration…) par une phrase générale. La fiche (champ `nouveautes` dans `data.js`) affiche cette liste en priorité ; les `releases` écrites dans `data.js` ne servent plus que de secours. Pour une autre application : ajouter son adresse dans `SOURCES` de `api/nouveautes.php` et le champ `nouveautes` de sa fiche (format attendu : `{"versions":[{"version","date","fr":[…],"en":[…],"ar":[…]}]}`).
+
+### Insaat : nouveautés automatiques (26/11) et idées gardées en mémoire
+Fait : historique des versions lu sur `nouveautes.json`, **dernières récitations** (liste publique `api/v1/albums` lue côté serveur avec le jeton de la page, cache 1 h), **pastille « Nouveau »** (moins de 7 jours), **lien direct** de chaque récitation (`<insaat>/album/<id>/a/a` : l'identifiant suffit, les deux derniers segments sont libres), **compteur** « N sourates · N récitants » sur la tuile et le bandeau (`api/insaat-stats.php`).
+**À faire (mémoire)** :
+1. **Annonce automatique** de chaque nouvelle récitation (« Nouvelle récitation : … ») sur Telegram, Facebook, LinkedIn avec lien suivi : `posts-cron.php` compare la liste des albums au dernier identifiant vu (à stocker dans `_data/`), crée un post par nouvel album (texte FR / EN / AR, visuel Insaat sans portrait, réseaux réglables, modifiable dans le calendrier).
+2. Reprendre le même principe pour les autres applications dès qu'elles publient `nouveautes.json` (Sijil, Siraj, Darsy+ : à demander à leurs sessions) : ajouter leur adresse dans `SOURCES` de `api/nouveautes.php`.
+3. Récitations : un lien par sourate (au lieu de l'album du récitant) si Insaat expose une liste publique des sourates récentes.

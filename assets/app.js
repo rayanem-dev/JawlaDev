@@ -12,6 +12,8 @@
   try { lang = localStorage.getItem("lang"); } catch (e) {}
   lang = lang || (navigator.language || "fr").slice(0, 2);
   if (!P.i18n[lang]) lang = "fr";
+  const statsApp = {};   // chiffres publics d'une appli (Insaat : récitants, sourates), lus automatiquement
+  const statsPill = (a, t) => (statsApp[a.id] ? `<span class="st ver">${esc(t.sp_surahs.replace("{n}", Number(statsApp[a.id].tracks).toLocaleString(lang === "ar" ? "ar" : lang)))} · ${esc(t.sp_reciters.replace("{n}", Number(statsApp[a.id].artists).toLocaleString(lang === "ar" ? "ar" : lang)))}</span>` : "");
   const recit = {};  // dernières récitations ajoutées (Insaat), lues automatiquement
   const nl = {};     // versions lues automatiquement sur le site de l'appli (prioritaires sur celles écrites dans data.js)
   const cl = {};     // historique lu dans le CHANGELOG.md de l'appli (## version — AAAA-MM-JJ — titre)
@@ -71,7 +73,7 @@
       <p class="tag">${esc(t.homeTag)}</p>
       <div class="chips"><span class="chip">${t.w1}</span><span class="chip">${t.w2}</span><span class="chip">${t.w3}</span></div>
       <div class="tiles">
-        ${P.apps.map((a) => tile(a.id, bg(a), icon(a), a.name, off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (a.gratuit ? pill("free", t.free) : "") + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : ""), a.tagline, off(a) ? " off" : "")).join("")}
+        ${P.apps.map((a) => tile(a.id, bg(a), icon(a), a.name, off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (a.gratuit ? pill("free", t.free) : "") + statsPill(a, t) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : ""), a.tagline, off(a) ? " off" : "")).join("")}
         ${P.upcoming.map((u) => tile(u.id, upBg(u), upIcon(u), T(u.name, lang), pill("dev", t.inprog + (u.progress == null ? "" : " · " + u.progress + "%")) + (live[u.id] && live[u.id].version ? `<span class="st ver">v${esc(live[u.id].version.replace(/^v/i, ""))}</span>` : ""), upTip(u))).join("")}
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
         ${tile("services", "#F59E0B", "💼", t.services, "", i18nTip("tipServices"))}
@@ -158,7 +160,7 @@
           <span class="hlogo">${a.logo ? icon(a) : `<span class="hemo">${a.icon}</span>`}</span>
           <h1>${esc(a.name)}</h1>
           <p class="htag">${esc(T(a.tagline, lang))}</p>
-          <div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (a.gratuit ? pill("free", t.free) : "")}</div>
+          <div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + pill(a.stage, t[a.stage]) + (a.gratuit ? pill("free", t.free) : "") + statsPill(a, t)}</div>
           ${ctas(a, t)}
         </div>
         ${stageView(a, t)}
@@ -166,7 +168,7 @@
       ${pg ? `<section class="why rv"><p class="lead">${esc(T(pg.intro, lang))}</p></section>
       <section class="feat rv"><h2>${t.features}</h2><div class="fts" role="tablist">${tabs}</div><div class="fp" id="fp">${featPanel(a)}</div>
         ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
-      ${recit[a.id] ? `<section class="vers rv"><h2>${t.newRecit}</h2><ul>${recit[a.id].slice(0, 8).map((r) => `<li dir="auto">${esc(r.nom)}${r.date ? ` <span class="muted">· ${esc(r.date)}</span>` : ""}</li>`).join("")}</ul></section>` : ""}
+      ${recit[a.id] ? `<section class="vers rv"><h2>${t.newRecit}</h2><ul>${recit[a.id].slice(0, 8).map((r) => { const frais = r.date && (Date.now() - Date.parse(r.date)) / 864e5 <= 7, txt = esc(r.nom); return `<li dir="auto">${r.id && a.url ? `<a href="${esc(a.url.replace(/\/$/, ""))}/album/${+r.id}/a/a" target="_blank" rel="noopener">${txt}</a>` : txt}${frais ? ` <span class="st new">${esc(t.newTag)}</span>` : ""}${r.date ? ` <span class="muted">· ${esc(r.date)}</span>` : ""}</li>`; }).join("")}</ul></section>` : ""}
       <div class="rv">${versBlock(a, t)}</div>
       <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>${soutien(a, t)}</div>` : ""}
         <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo ? t.f_title : t.f_title2, motif: a.nodemo ? "info" : "demo" })}</div>
@@ -343,6 +345,7 @@
   // Versions publiées : lecture du version.json de chaque appli (page publique, sans base de données)
   function loadFeeds() {
     [].concat(P.apps, P.upcoming).forEach((x) => {
+      if (x.stats) fetch(x.stats, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok && j.stats) { statsApp[x.id] = j.stats; render(); } }).catch(() => {});
       if (x.recitations) fetch(x.recitations, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok && Array.isArray(j.liste) && j.liste.length) { recit[x.id] = j.liste; render(); } }).catch(() => {});
       if (x.nouveautes) fetch(x.nouveautes, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok && Array.isArray(j.versions) && j.versions.length) { nl[x.id] = j.versions.map((v) => ({ version: String(v.version).slice(0, 40), date: v.date || "", notes: v.notes })); render(); } }).catch(() => {});
       if (x.changelog) fetch(x.changelog, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((txt) => {
