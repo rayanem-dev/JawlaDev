@@ -5,6 +5,7 @@ require __DIR__ . '/_lib.php';
 require __DIR__ . '/_backup.php';
 require __DIR__ . '/_pack.php';
 require __DIR__ . '/_social.php';
+require __DIR__ . '/_series.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -155,9 +156,34 @@ switch ($a) {
     }, []);
     json_out(['ok' => true, 'prospects' => store_read('prospects', [])]);
 
+  case 'serie_get':
+    $o = []; foreach (SER_PRODUITS as $pr) { $o[$pr] = ['conf' => ser_conf($pr), 'items' => ser_items($pr)]; }
+    json_out(['ok' => true, 'series' => $o]);
+
+  case 'serie_save':
+    $pr = (string)($d['prod'] ?? ''); if (!in_array($pr, SER_PRODUITS, true)) json_out(['ok' => false], 422);
+    $in = is_array($d['conf'] ?? null) ? $d['conf'] : []; $cfg = ser_conf_brute(); $cur = ser_conf($pr);
+    $textes = []; foreach ((array)($in['textes'] ?? []) as $fid => $ls) if (preg_match('/^f\d{1,2}$/', (string)$fid) && is_array($ls)) foreach (['fr', 'en', 'ar'] as $l) if (isset($ls[$l]) && trim((string)$ls[$l]) !== '') $textes[$fid][$l] = propre((string)$ls[$l], 1500);
+    $cfg[$pr] = ['actif' => !empty($in['actif']), 'mode' => ($in['mode'] ?? 'auto') === 'manuel' ? 'manuel' : 'auto', 'every' => max(1, min(60, (int)($in['every'] ?? 3))),
+      'heure' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)($in['heure'] ?? '')) ? $in['heure'] : '10:00', 'langue' => in_array($in['langue'] ?? '', ['fr', 'en', 'ar'], true) ? $in['langue'] : 'fr',
+      'cibles' => array_values(array_intersect(SOC_RESEAUX, (array)($in['cibles'] ?? ['telegram']))), 'pos' => isset($in['pos']) ? max(0, (int)$in['pos']) : $cur['pos'],
+      'off' => array_values(array_filter((array)($in['off'] ?? []), fn($i) => preg_match('/^f\d{1,2}$/', (string)$i))), 'textes' => $textes,
+      'ordre' => array_values(array_filter((array)($in['ordre'] ?? []), fn($i) => preg_match('/^f\d{1,2}$/', (string)$i)))];
+    store_update('series', fn($o) => $cfg, []);
+    json_out(['ok' => true, 'series' => [$pr => ['conf' => ser_conf($pr), 'items' => ser_items($pr)]]]);
+
+  case 'serie_planifier':
+    $pr = (string)($d['prod'] ?? ''); $n = max(1, min(30, (int)($d['n'] ?? 4)));
+    if (!in_array($pr, SER_PRODUITS, true)) json_out(['ok' => false], 422);
+    $k = ser_planifier($pr, $n); json_out(['ok' => $k > 0, 'crees' => $k, 'posts' => soc_posts(), 'series' => [$pr => ['conf' => ser_conf($pr), 'items' => ser_items($pr)]]]);
+
   case 'soc_get':
     $h = preg_replace('/[^A-Za-z0-9.:-]/', '', $_SERVER['HTTP_HOST'] ?? 'jawladev.com'); $t = tg_conf();
-    $imgs = []; foreach (['siraj', 'sijil', 'darsy'] as $pr) foreach (['carre', 'story', 'paysage'] as $f) foreach (['fr', 'en', 'ar'] as $lg) if (soc_img_ok("$pr/$f-$lg.jpg")) $imgs[] = "$pr/$f-$lg.jpg";
+    $imgs = [];
+    foreach (['siraj', 'sijil', 'darsy'] as $pr) {
+      foreach (['carre', 'story', 'paysage'] as $f) foreach (['fr', 'en', 'ar'] as $lg) if (soc_img_ok("$pr/$f-$lg.jpg")) $imgs[] = "$pr/$f-$lg.jpg";
+      foreach (ser_defaut()[$pr] ?? [] as $ft) foreach (['carre', 'story'] as $f) foreach (['fr', 'en', 'ar'] as $lg) if (soc_img_ok("$pr/{$ft['id']}-$f-$lg.jpg")) $imgs[] = "$pr/{$ft['id']}-$f-$lg.jpg";
+    }
     $vids = []; foreach (@scandir(__DIR__ . '/../assets/video') ?: [] as $f) if (soc_video_ok($f)) $vids[] = $f;
     json_out(['ok' => true, 'posts' => soc_posts(), 'telegram' => ['token' => $t['token'] !== '', 'chat' => $t['chat']], 'images' => $imgs, 'videos' => $vids,
       'cron' => ($https ? 'https' : 'http') . '://' . $h . '/api/posts-cron.php?t=' . soc_jeton_cron()]);

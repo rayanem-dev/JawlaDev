@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -59,7 +59,8 @@
   }
 
   // ---------- contrôles en ligne ----------
-  async function verifier(id) { checks[id] = { ...(checks[id] || {}), enCours: true }; draw(); const r = await api("verifier", { id }); checks[id] = r.ok ? r.r : { en_ligne: false, erreur: true }; draw(); }
+  const redessinSiUtile = () => { if (tab === "tableau" || tab === "commercial") draw(); };   // un contrôle de site qui se termine ne doit pas effacer ce que vous saisissez ailleurs
+  async function verifier(id) { checks[id] = { ...(checks[id] || {}), enCours: true }; redessinSiUtile(); const r = await api("verifier", { id }); checks[id] = r.ok ? r.r : { en_ligne: false, erreur: true }; redessinSiUtile(); }
   const verifierTout = async () => {   // 2 contrôles à la fois : sur un hébergement modeste, on ne bloque pas les autres requêtes du panneau
     const file = SITES.map((s) => s.id.toString());
     await Promise.all([0, 1].map(async () => { while (file.length) await verifier(file.shift()); }));
@@ -349,11 +350,11 @@
   const lienPost = (p, net) => "https://jawladev.com/" + (net ? "?s=" + net : "") + (p.prod ? "#" + p.prod : "");
   const texteFinal = (p, net) => String(p.texte || "").split("{lien}").join(lienPost(p, net));
   const ST = { brouillon: ["", "Brouillon"], programme: ["warn", "Programmé"], publie: ["ok", "Publié"], partiel: ["warn", "À finir à la main"], echec: ["ko", "Échec"] };
-  async function socCharger() { const r = await api("soc_get"); if (r.ok) { soc = r; if (tab === "reseaux") draw(); } else toast("Réseaux indisponibles"); }
+  async function socCharger() { const [r, sr] = await Promise.all([api("soc_get"), api("serie_get")]); if (sr.ok) ser = sr.series; if (r.ok) { soc = r; if (tab === "reseaux") draw(); } else toast("Réseaux indisponibles"); }
   function vReseaux() {
     if (!soc) return `<h1>Réseaux</h1><p class="muted">Chargement…</p>`;
     const L = lib, textes = (window.TEXTES_RESEAUX[L.prod] || {})[L.lang] || [];
-    const imgs = soc.images.filter((k) => k.startsWith(L.prod + "/") && k.endsWith("-" + L.lang + ".jpg")), vid = L.prod + "-" + L.lang + ".mp4";
+    const imgs = soc.images.filter((k) => k.startsWith(L.prod + "/") && k.endsWith("-" + L.lang + ".jpg") && !/\/f\d+-/.test(k)), vid = L.prod + "-" + L.lang + ".mp4";
     const tg = soc.telegram, c = cmp;
     const mediaOpts = soc.images.filter((k) => !c.prod || k.startsWith(c.prod + "/")).map((k) => `<option value="image:${esc(k)}" ${c.media === "image:" + k ? "selected" : ""}>Visuel · ${esc(k.replace(".jpg", ""))}</option>`).concat(soc.videos.filter((k) => !c.prod || k.startsWith(c.prod + "-")).map((k) => `<option value="video:${esc(k)}" ${c.media === "video:" + k ? "selected" : ""}>Vidéo · ${esc(k.replace(".mp4", ""))}</option>`)).join("");
     return `<h1>Réseaux sociaux</h1>
@@ -368,6 +369,9 @@
         <div class="row" style="margin:10px 0;align-items:flex-start">${imgs.map((k) => `<figure style="margin:0;text-align:center"><img src="../api/admin.php?a=soc_img&k=${encodeURIComponent(k)}" alt="" style="height:130px;border-radius:8px;border:1px solid var(--line)"><figcaption class="muted" style="font-size:.78rem">${esc(k.split("/")[1].replace(".jpg", ""))}<br><button data-act="usemedia" data-m="image:${esc(k)}">Utiliser</button></figcaption></figure>`).join("")}
           <figure style="margin:0;text-align:center"><video src="../assets/video/${vid}" style="height:130px;border-radius:8px;background:#111" muted controls preload="none"></video><figcaption class="muted" style="font-size:.78rem">vidéo 30 s<br><button data-act="usemedia" data-m="video:${vid}">Utiliser</button></figcaption></figure></div>
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">${textes.map((t, i) => `<div class="card" style="margin:0"><b>${esc(t[0])}</b><pre style="white-space:pre-wrap;font:inherit;font-size:.86rem;margin:6px 0;max-height:190px;overflow:auto" ${L.lang === "ar" ? 'dir="rtl"' : ""}>${esc(t[1])}</pre><div class="row"><button class="p" data-act="usetext" data-i="${i}">Utiliser</button><button data-act="copytext" data-i="${i}">Copier (avec lien)</button></div></div>`).join("")}</div></div>
+      <h2>Séries : une fonctionnalité à la fois</h2>
+      <p class="muted" style="margin-top:0">Chaque produit a une série de publications : une fonctionnalité phare par publication (texte et visuel prêts, modifiables), envoyée à intervalle régulier. En mode <b>automatique</b>, le panneau garde 3 publications d'avance dans le calendrier (la tâche cron ci-dessous est nécessaire) ; en mode <b>manuel</b>, vous planifiez vous-même avec le bouton « Planifier ».</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">${ser ? ["siraj", "sijil", "darsy"].map(vSerie).join("") : ""}</div>
       <h2>${c.id ? "Modifier la publication" : "Nouvelle publication"}</h2>
       <div class="card"><label>Texte (<code>{lien}</code> = lien suivi du réseau)</label><textarea id="ctx" style="min-height:140px" ${c.lang === "ar" ? 'dir="rtl"' : ""}>${esc(c.texte)}</textarea>
         <div class="two"><div><label>Produit (pour le lien)</label><select id="cprod"><option value="">— général —</option>${["siraj", "sijil", "darsy"].map((x) => `<option value="${x}" ${c.prod === x ? "selected" : ""}>${NOMP[x]}</option>`).join("")}</select></div>
@@ -380,6 +384,36 @@
         <div class="row"><select id="plang" style="width:130px">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>${RESEAUX.map(([k, n]) => `<label style="margin:0;display:flex;gap:5px;align-items:center"><input type="checkbox" data-pnet="${k}" ${["telegram", "facebook", "instagram", "linkedin"].includes(k) ? "checked" : ""} style="width:auto"> ${n}</label>`).join("")}<button class="p" data-act="plan4">Planifier</button></div></div>
       <div class="card"><b>Publication automatique (tâche cron)</b><p class="muted" style="margin:4px 0 8px">Pour que les publications programmées sur Telegram partent à l'heure, ajoutez dans cPanel → Tâches cron une tâche toutes les <b>15 minutes</b> :</p>
         <div class="row" style="flex-wrap:nowrap"><input readonly value="curl -s &quot;${esc(soc.cron)}&quot; > /dev/null" dir="ltr"><button data-copy="curl -s &quot;${esc(soc.cron)}&quot; > /dev/null">Copier</button></div></div>`;
+  }
+  const SJ = ["Siraj", "Sijil", "Darsy+"];
+  function vSerie(pr) {
+    const x = ser[pr], c = x.conf, lg = c.langue, items = x.items, actifs = items.filter((f) => f.actif), prochain = actifs.length ? actifs[c.pos % actifs.length] : null;
+    return `<section class="card" data-serie="${pr}"><div class="row"><b style="font-size:1.05rem">Série ${esc(NOMP[pr])}</b>${c.actif ? pill("ok", c.mode === "auto" ? "Active · automatique" : "Active · manuelle") : pill("", "En pause")}<span class="sp"></span><label style="margin:0;display:flex;gap:5px;align-items:center"><input type="checkbox" data-sr="${pr}:actif" ${c.actif ? "checked" : ""} style="width:auto"> Active</label></div>
+      <div class="two"><div><label>Mode</label><select data-sr="${pr}:mode"><option value="auto" ${c.mode === "auto" ? "selected" : ""}>Automatique (3 d'avance)</option><option value="manuel" ${c.mode === "manuel" ? "selected" : ""}>Manuel (je planifie)</option></select></div>
+        <div><label>Langue</label><select data-sr="${pr}:langue">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${lg === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+        <div><label>Rythme : tous les … jours</label><input type="number" min="1" max="60" data-sr="${pr}:every" value="${c.every}"></div><div><label>À l'heure (Alger)</label><input type="time" data-sr="${pr}:heure" value="${esc(c.heure)}"></div></div>
+      <label>Réseaux</label><div class="row">${RESEAUX.map(([k, n]) => `<label style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" data-sr="${pr}:net:${k}" ${c.cibles.includes(k) ? "checked" : ""} style="width:auto"> ${n}</label>`).join("")}</div>
+      <p class="muted" style="margin:8px 0 6px">Prochaine fonctionnalité : <b>${prochain ? esc(prochain.titre[lg]) : "—"}</b> · ${actifs.length} sur ${items.length} activées</p>
+      <div class="row"><button class="p" data-act="srsave" data-pr="${pr}">Enregistrer</button><input type="number" min="1" max="30" value="4" data-srn="${pr}" style="width:70px"><button data-act="srplan" data-pr="${pr}">Planifier les prochaines</button></div>
+      <details ${serOuvert[pr] ? "open" : ""} style="margin-top:10px"><summary style="cursor:pointer"><b>Fonctionnalités et textes (${items.length})</b></summary>${items.map((f, i) => `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="flex-wrap:nowrap"><input type="checkbox" data-srf="${pr}:${f.id}:actif" ${f.actif ? "checked" : ""} style="width:auto"><b style="flex:1">${i + 1}. ${esc(f.titre[lg])}</b><button data-act="srmove" data-pr="${pr}" data-i="${i}" data-d="-1" ${i === 0 ? "disabled" : ""}>↑</button><button data-act="srmove" data-pr="${pr}" data-i="${i}" data-d="1" ${i === items.length - 1 ? "disabled" : ""}>↓</button></div>
+        <div class="row" style="flex-wrap:nowrap;align-items:flex-start;margin-top:6px"><img src="../api/admin.php?a=soc_img&k=${encodeURIComponent(pr + "/" + f.id + "-carre-" + lg + ".jpg")}" alt="" style="height:90px;border-radius:6px"><textarea data-srt="${pr}:${f.id}" style="min-height:96px;font-size:.84rem" ${lg === "ar" ? 'dir="rtl"' : ""}>${esc(f.texte[lg])}</textarea></div>
+        ${f.texte[lg] !== f.defaut[lg] ? `<button data-act="srreset" data-pr="${pr}" data-id="${f.id}" style="margin-top:4px">Rétablir le texte d'origine</button>` : ""}</div>`).join("")}</details></section>`;
+  }
+  function serSync() {   // reprend dans la mémoire ce qui est saisi, avant un nouveau dessin
+    if (!ser) return;
+    document.querySelectorAll("[data-serie]").forEach((sec) => {
+      const pr = sec.dataset.serie, x = ser[pr], c = x.conf, lgAvant = c.langue; const dt2 = sec.querySelector("details"); if (dt2) serOuvert[pr] = dt2.open;
+      sec.querySelectorAll("[data-sr]").forEach((e) => { const [, f, net] = e.dataset.sr.split(":"); if (f === "actif") c.actif = e.checked; else if (f === "mode") c.mode = e.value; else if (f === "langue") c.langue = e.value; else if (f === "every") c.every = Math.max(1, +e.value || 1); else if (f === "heure") c.heure = e.value || "10:00"; });
+      c.cibles = [...sec.querySelectorAll("[data-sr]")].filter((e) => e.dataset.sr.split(":")[1] === "net" && e.checked).map((e) => e.dataset.sr.split(":")[2]);
+      sec.querySelectorAll("[data-srf]").forEach((e) => { const [, id] = e.dataset.srf.split(":"), f = x.items.find((i) => i.id === id); if (f) f.actif = e.checked; });
+      sec.querySelectorAll("[data-srt]").forEach((e) => { const [, id] = e.dataset.srt.split(":"), f = x.items.find((i) => i.id === id); if (f) f.texte[lgAvant] = e.value; });
+    });
+  }
+  async function serSave(pr) {
+    const x = ser[pr], c = x.conf, textes = Object.assign({}, c.textes || {});
+    x.items.forEach((f) => ["fr", "en", "ar"].forEach((l) => { if (f.texte[l] !== f.defaut[l]) (textes[f.id] = textes[f.id] || {})[l] = f.texte[l]; else if (textes[f.id]) delete textes[f.id][l]; }));
+    const conf = { actif: c.actif, mode: c.mode, every: c.every, heure: c.heure, langue: c.langue, cibles: c.cibles.length ? c.cibles : ["telegram"], pos: c.pos, off: x.items.filter((f) => !f.actif).map((f) => f.id), ordre: x.items.map((f) => f.id), textes };
+    const r = await api("serie_save", { prod: pr, conf }); if (r.ok) { Object.assign(ser, r.series); return true; } toast("Enregistrement impossible"); return false;
   }
   function vCalendrier() {
     const L = soc.posts.slice().sort((a, b) => (a.quand || 9e12) - (b.quand || 9e12));
@@ -396,7 +430,7 @@
     const pk = e.target.closest("[data-bkpick]");
     if (pk) { e.preventDefault(); const [id, ...r] = pk.dataset.bkpick.split(":"); const i = document.querySelector('[data-bk="' + id + ':dossier"]'); if (i) i.value = r.join(":"); return; }
     const t = e.target.closest("button,.kpi,tr.clk,a[data-opp],a[data-tabgo],.modal"); if (!t) return;
-    if (tab === "reseaux" && soc) cmpLire();
+    if (tab === "reseaux" && soc) { cmpLire(); serSync(); }
     if (t.classList.contains("modal") && e.target !== t) return;
     if (t.tagName === "A") e.preventDefault();
     if (tab === "sauv" && bk) bkSync();
@@ -432,6 +466,10 @@
       case "seqstop": { if (!p) return; const r = await api("seq_etat", { id: p.id, act: "stop" }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances arrêtées"); } return; }
       case "seqstart": { if (!p) return; const prod = $("#fpk").value || p.app; if (!PRODS.includes(prod)) { toast("Choisissez Siraj, Sijil ou Darsy+"); return; } const r = await api("seq_etat", { id: p.id, act: "start", prod }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances lancées"); } return; }
       case "optout": if (p) return majP({ id: p.id, optout: !p.optout }, p.optout ? "Désinscription annulée" : "Marqué « STOP » : plus de messages automatiques");
+      case "srsave": { if (await serSave(d.pr)) { draw(); toast("Série enregistrée"); } return; }
+      case "srplan": { if (!(await serSave(d.pr))) return; const n = +((document.querySelector('[data-srn="' + d.pr + '"]') || {}).value) || 4; const r = await api("serie_planifier", { prod: d.pr, n }); if (r.posts) { soc.posts = r.posts; Object.assign(ser, r.series); draw(); } toast(r.ok ? r.crees + " publications planifiées dans le calendrier" : "Rien à planifier (aucune fonctionnalité activée ?)"); return; }
+      case "srmove": { const it = ser[d.pr].items, i = +d.i, j = i + +d.d; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; return draw(); }
+      case "srreset": { const f = ser[d.pr].items.find((x) => x.id === d.id); if (f) { f.texte[ser[d.pr].conf.langue] = f.defaut[ser[d.pr].conf.langue]; draw(); } return; }
       case "tgsave": { const r = await api("soc_compte", { token: $("#tgtok").value.trim(), chat: $("#tgchat").value.trim() }); if (r.ok) { toast("Telegram enregistré"); await socCharger(); } else toast(r.err === "jeton" ? "Jeton invalide (format 123456789:AA…)" : r.err === "canal" ? "Canal invalide (@nom_du_canal)" : "Enregistrement impossible"); return; }
       case "tgtest": { toast("Test en cours…"); const r = await api("soc_test", { message: !!d.msg }); toast(r.ok ? "Connexion OK : bot @" + r.bot + " → " + r.canal : r.err || "Échec du test"); return; }
       case "usemedia": cmp.media = d.m; cmp.prod = cmp.prod || lib.prod; return draw();
@@ -467,8 +505,10 @@
   async function charger2() { const r = await api("etat"); if (r.ok) { prospects = r.prospects || []; draw(); } }
   document.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset;
+    if (tab === "reseaux" && soc && t.id !== "cprod") { cmpLire(); serSync(); }
     if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value]; t.value = ""; api("doc_link", { f: x.f, jours: 30 }).then((r) => { if (r.ok) { const tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " (lien valable " + r.jours + " jours) : " + r.url + "\n"; } else toast("Lien impossible"); }); } return; }
     if (d.demo) { A(d.demo).demo = t.checked; save(); return draw(); }
+    if (d.sr && d.sr.endsWith(":langue")) return draw();
     if (d.lib) { lib[d.lib] = t.value; return draw(); }
     if (t.id === "cprod") { cmpLire(); return draw(); }
     if (d.lien) { lienSel[d.lien] = t.value; return draw(); }
