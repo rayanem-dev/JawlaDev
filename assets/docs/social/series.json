@@ -334,5 +334,283 @@
    "shot": "assets/img/darsy-1.jpg",
    "shotAr": "assets/img/darsy-ar-1.jpg"
   }
+ ],
+ "horeca": [
+  {
+   "id": "f1",
+   "titre": {
+    "fr": "Commandes et achats",
+    "en": "Orders and purchasing",
+    "ar": "الطلبات والمشتريات"
+   },
+   "texte": {
+    "fr": "🛒 Horeca · Commandes et achats\n\n✅ Commande en un clic depuis le stock : l'application calcule ce qu'il faut commander\n✅ Commandes des sites validées par la direction, puis expédiées\n✅ Catalogue produits avec import Excel ; achats et bons de commande fournisseurs\n✅ Réceptions contrôlées, avec traitement des anomalies\n\nDemandez votre démo 👉 {lien}\n\n#Horeca #Restauration #GestionDeStock #Algérie #JawlaDev",
+    "en": "🛒 Horeca · Orders and purchasing\n\n✅ One-click ordering from stock: the app works out what to order\n✅ Site orders validated by management, then shipped\n✅ Product catalogue with Excel import; purchases and supplier purchase orders\n✅ Controlled deliveries, with handling of discrepancies\n\nRequest your demo 👉 {lien}\n\n#Horeca #Catering #StockManagement #JawlaDev",
+    "ar": "🛒 هوريكا · الطلبات والمشتريات\n\n✅ طلب بنقرة من المخزون: يحسب التطبيق ما يلزم طلبه\n✅ طلبات المواقع تُعتمد من الإدارة ثم تُشحن\n✅ كتالوج المنتجات مع استيراد Excel؛ مشتريات وأوامر شراء للموردين\n✅ استلام مراقَب مع معالجة الفروقات\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#هوريكا #الإطعام #تسيير_المخزون #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/horeca-bons-commande.jpg",
+   "shotAr": "assets/img/horeca-bons-commande.jpg"
+  },
+  {
+   "id": "f2",
+   "titre": {
+    "fr": "Cuisine et production",
+    "en": "Kitchen and production",
+    "ar": "المطبخ والإنتاج"
+   },
+   "texte": {
+    "fr": "🍳 Horeca · Cuisine et production\n\n✅ Effectifs prévus, préparés et servis\n✅ Recettes (fiches techniques) : coût par personne calculé\n✅ Menus, menu du jour et bons de sortie signés : le stock se met à jour tout seul\n✅ Sortie libre hors menu ; pertes et gaspillage valorisés\n\nDemandez votre démo 👉 {lien}\n\n#Horeca #Restauration #GestionDeStock #Algérie #JawlaDev",
+    "en": "🍳 Horeca · Kitchen and production\n\n✅ Planned, prepared and served headcounts\n✅ Recipes (technical sheets): cost per person calculated\n✅ Menus, menu of the day and signed issue slips: stock updates by itself\n✅ Free issue outside the menu; losses and waste valued\n\nRequest your demo 👉 {lien}\n\n#Horeca #Catering #StockManagement #JawlaDev",
+    "ar": "🍳 هوريكا · المطبخ والإنتاج\n\n✅ الأعداد المتوقعة والمحضّرة والمقدَّمة\n✅ وصفات (بطاقات فنية): تكلفة الفرد محسوبة\n✅ القوائم وقائمة اليوم وسندات إخراج موقّعة: يتحدّث المخزون تلقائياً\n✅ إخراج حر خارج القائمة؛ الخسائر والهدر بقيمتها\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#هوريكا #الإطعام #تسيير_المخزون #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/horeca-dashboard.jpg",
+   "shotAr": "assets/img/horeca-dashboard.jpg"
+  },
+  {
+   "id": "f3",
+   "titre": {
+    "fr": "Stock",
+    "en": "Stock",
+    "ar": "المخزون"
+   },
+   "texte": {
+    "fr": "📦 Horeca · Stock\n\n✅ Stock central, stock de chaque site et stock global réel\n✅ Cessions entre sites\n✅ Inventaires physiques avec écarts\n\nDemandez votre démo 👉 {lien}\n\n#Horeca #Restauration #GestionDeStock #Algérie #JawlaDev",
+    "en": "📦 Horeca · Stock\n\n✅ Central stock, each site's stock and real overall stock\n✅ Transfers between sites\n✅ Physical inventories with discrepancies\n\nRequest your demo 👉 {lien}\n\n#Horeca #Catering #StockManagement #JawlaDev",
+    "ar": "📦 هوريكا · المخزون\n\n✅ مخزون مركزي ومخزون كل موقع والمخزون الفعلي الإجمالي\n✅ تحويلات بين المواقع\n✅ جرد فعلي مع الفروقات\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#هوريكا #الإطعام #تسيير_المخزون #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/horeca-dashboard.jpg",
+   "shotAr": "assets/img/horeca-dashboard.jpg"
+  },
+  {
+   "id": "f4",
+   "titre": {
+    "fr": "Facturation et finances",
+    "en": "Invoicing and finance",
+    "ar": "الفوترة والمالية"
+   },
+   "texte": {
+    "fr": "🧾 Horeca · Facturation et finances\n\n✅ Attachements client journaliers et mensuels, signés, prix figés à la signature\n✅ Finances et paiements fournisseurs (DAF) ; dettes par ancienneté\n✅ Prévisions et écarts ; coût matière comparé à l'objectif\n\nDemandez votre démo 👉 {lien}\n\n#Horeca #Restauration #GestionDeStock #Algérie #JawlaDev",
+    "en": "🧾 Horeca · Invoicing and finance\n\n✅ Daily and monthly client statements, signed, prices frozen at signing\n✅ Finance and supplier payments (CFO); debts by age\n✅ Forecasts and variances; food cost compared with target\n\nRequest your demo 👉 {lien}\n\n#Horeca #Catering #StockManagement #JawlaDev",
+    "ar": "🧾 هوريكا · الفوترة والمالية\n\n✅ كشوف الزبون اليومية والشهرية موقّعة بأسعار مثبّتة عند التوقيع\n✅ المالية ومدفوعات الموردين؛ الديون حسب القِدَم\n✅ التوقعات والفروقات؛ تكلفة المواد مقارنة بالهدف\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#هوريكا #الإطعام #تسيير_المخزون #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/horeca-rapports-resultat.jpg",
+   "shotAr": "assets/img/horeca-rapports-resultat.jpg"
+  },
+  {
+   "id": "f5",
+   "titre": {
+    "fr": "Caisse et qualité",
+    "en": "Cash box and quality",
+    "ar": "الصندوق والجودة"
+   },
+   "texte": {
+    "fr": "💰 Horeca · Caisse et qualité\n\n✅ Caisse de site tracée : demande de fonds, achats locaux, clôture ; chaque dépense entre en stock au prix payé\n✅ Incidents et réclamations ; rapport quotidien de chaque base\n✅ Signature électronique nominative avec sceau vérifiable sur chaque PDF\n\nDemandez votre démo 👉 {lien}\n\n#Horeca #Restauration #GestionDeStock #Algérie #JawlaDev",
+    "en": "💰 Horeca · Cash box and quality\n\n✅ Traced site cash box: funds request, local purchases, closing; each expense enters stock at the price paid\n✅ Incidents and complaints; daily report for each site\n✅ Named e-signature with a verifiable seal on each PDF\n\nRequest your demo 👉 {lien}\n\n#Horeca #Catering #StockManagement #JawlaDev",
+    "ar": "💰 هوريكا · الصندوق والجودة\n\n✅ صندوق موقع مُتتبَّع: طلب أموال ومشتريات محلية وإقفال؛ وكل مصروف يدخل المخزون بالسعر المدفوع\n✅ حوادث وشكاوى؛ تقرير يومي لكل قاعدة\n✅ توقيع إلكتروني باسم صاحبه مع ختم قابل للتحقق على كل ملف PDF\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#هوريكا #الإطعام #تسيير_المخزون #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/horeca-caisse-suivi.jpg",
+   "shotAr": "assets/img/horeca-caisse-suivi.jpg"
+  },
+  {
+   "id": "f6",
+   "titre": {
+    "fr": "Pilotage et rôles",
+    "en": "Management and roles",
+    "ar": "القيادة والأدوار"
+   },
+   "texte": {
+    "fr": "📊 Horeca · Pilotage et rôles\n\n✅ Tableau de bord par profil : la direction voit tous les sites, chaque responsable voit les siens\n✅ 8 rôles : gérant, DOP, coordinateur, acheteur, DAF, responsable de base, chef de cuisine, magasinier\n✅ 20 rapports en PDF et Excel ; assistant d'installation pas à pas\n\nDemandez votre démo 👉 {lien}\n\n#Horeca #Restauration #GestionDeStock #Algérie #JawlaDev",
+    "en": "📊 Horeca · Management and roles\n\n✅ Dashboard per profile: management sees every site, each manager sees their own\n✅ 8 roles: general manager, operations director, coordinator, buyer, CFO, site manager, head chef, storekeeper\n✅ 20 reports in PDF and Excel; step-by-step setup assistant\n\nRequest your demo 👉 {lien}\n\n#Horeca #Catering #StockManagement #JawlaDev",
+    "ar": "📊 هوريكا · القيادة والأدوار\n\n✅ لوحة قيادة لكل صفة: ترى الإدارة كل المواقع ويرى كل مسؤول موقعه\n✅ 8 أدوار: المسيّر ومدير العمليات والمنسّق والمشتري والمالي ومسؤول القاعدة ورئيس المطبخ وأمين المخزن\n✅ 20 تقريراً بصيغتي PDF وExcel؛ معالج تثبيت خطوة بخطوة\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#هوريكا #الإطعام #تسيير_المخزون #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/horeca-dashboard.jpg",
+   "shotAr": "assets/img/horeca-dashboard.jpg"
+  },
+  {
+   "id": "f7",
+   "titre": {
+    "fr": "Confort",
+    "en": "Comfort",
+    "ar": "الراحة"
+   },
+   "texte": {
+    "fr": "✨ Horeca · Confort\n\n✅ Français, anglais et arabe, à vos couleurs, votre logo et votre devise\n✅ Sur ordinateur et téléphone, sans serveur ni matériel à acheter\n\nDemandez votre démo 👉 {lien}\n\n#Horeca #Restauration #GestionDeStock #Algérie #JawlaDev",
+    "en": "✨ Horeca · Comfort\n\n✅ French, English and Arabic, with your colours, logo and currency\n✅ On computer and phone, no server or hardware to buy\n\nRequest your demo 👉 {lien}\n\n#Horeca #Catering #StockManagement #JawlaDev",
+    "ar": "✨ هوريكا · الراحة\n\n✅ الفرنسية والإنجليزية والعربية، بألوانكم وشعاركم وعملتكم\n✅ على الحاسوب والهاتف، دون خادم ولا عتاد للشراء\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#هوريكا #الإطعام #تسيير_المخزون #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/horeca-langue-arabe.jpg",
+   "shotAr": "assets/img/horeca-langue-arabe.jpg"
+  }
+ ],
+ "boutika": [
+  {
+   "id": "f1",
+   "titre": {
+    "fr": "Caisse",
+    "en": "Till",
+    "ar": "الصندوق"
+   },
+   "texte": {
+    "fr": "🛍️ Boutika · Caisse\n\n✅ Vente tactile : recherche, scan de code-barres, remises, ticket imprimable\n✅ Espèces, carte, CCP ou crédit ; vente au poids (kg, g, L)\n\nDemandez votre démo 👉 {lien}\n\n#Boutika #Commerce #Caisse #Algérie #JawlaDev",
+    "en": "🛍️ Boutika · Till\n\n✅ Touch sales: search, barcode scan, discounts, printable receipt\n✅ Cash, card, CCP or credit; sales by weight (kg, g, L)\n\nRequest your demo 👉 {lien}\n\n#Boutika #Retail #POS #JawlaDev",
+    "ar": "🛍️ بوتيكا · الصندوق\n\n✅ بيع باللمس: بحث ومسح الباركود وتخفيضات وتذكرة للطباعة\n✅ نقداً أو بطاقة أو CCP أو بالدين؛ البيع بالوزن (كغ، غ، ل)\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بوتيكا #التجارة #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/boutika-2.jpg",
+   "shotAr": "assets/img/boutika-ar-2.jpg"
+  },
+  {
+   "id": "f2",
+   "titre": {
+    "fr": "Catalogue et stock",
+    "en": "Catalogue and stock",
+    "ar": "الكتالوج والمخزون"
+   },
+   "texte": {
+    "fr": "📦 Boutika · Catalogue et stock\n\n✅ Kiosque, cosmétique, alimentation ou commerce général, avec modèles prêts à l'emploi\n✅ Alertes de stock bas et de péremption, variantes (teintes, tailles), inventaire\n✅ Import des produits depuis un fichier CSV\n\nDemandez votre démo 👉 {lien}\n\n#Boutika #Commerce #Caisse #Algérie #JawlaDev",
+    "en": "📦 Boutika · Catalogue and stock\n\n✅ Kiosk, cosmetics, food or general retail, with ready-made templates\n✅ Low-stock and expiry alerts, variants (shades, sizes), inventory\n✅ Product import from a CSV file\n\nRequest your demo 👉 {lien}\n\n#Boutika #Retail #POS #JawlaDev",
+    "ar": "📦 بوتيكا · الكتالوج والمخزون\n\n✅ كشك أو مستحضرات تجميل أو مواد غذائية أو تجارة عامة، مع نماذج جاهزة\n✅ تنبيهات نقص المخزون وانتهاء الصلاحية، متغيّرات (ألوان، مقاسات)، جرد\n✅ استيراد المنتجات من ملف CSV\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بوتيكا #التجارة #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/boutika-4.jpg",
+   "shotAr": "assets/img/boutika-ar-4.jpg"
+  },
+  {
+   "id": "f3",
+   "titre": {
+    "fr": "Livraison",
+    "en": "Delivery",
+    "ar": "التوصيل"
+   },
+   "texte": {
+    "fr": "🚚 Boutika · Livraison\n\n✅ Commandes, tarifs par wilaya, affectation d'un livreur\n✅ Paiement à la livraison et remise des fonds\n\nDemandez votre démo 👉 {lien}\n\n#Boutika #Commerce #Caisse #Algérie #JawlaDev",
+    "en": "🚚 Boutika · Delivery\n\n✅ Orders, rates per wilaya, delivery driver assignment\n✅ Cash on delivery and hand-over of the money\n\nRequest your demo 👉 {lien}\n\n#Boutika #Retail #POS #JawlaDev",
+    "ar": "🚚 بوتيكا · التوصيل\n\n✅ طلبيات وتعريفة حسب الولاية وتعيين موصّل\n✅ الدفع عند الاستلام وتسليم الأموال\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بوتيكا #التجارة #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/boutika-3.jpg",
+   "shotAr": "assets/img/boutika-ar-3.jpg"
+  },
+  {
+   "id": "f4",
+   "titre": {
+    "fr": "Clients, fournisseurs, comptes",
+    "en": "Customers, suppliers, accounts",
+    "ar": "الزبائن والموردون والحسابات"
+   },
+   "texte": {
+    "fr": "👥 Boutika · Clients, fournisseurs, comptes\n\n✅ Clients à crédit avec versements, fournisseurs et achats, dépenses\n✅ Tableau de bord : chiffre d'affaires, bénéfice, alertes\n\nDemandez votre démo 👉 {lien}\n\n#Boutika #Commerce #Caisse #Algérie #JawlaDev",
+    "en": "👥 Boutika · Customers, suppliers, accounts\n\n✅ Credit customers with instalments, suppliers and purchases, expenses\n✅ Dashboard: turnover, profit, alerts\n\nRequest your demo 👉 {lien}\n\n#Boutika #Retail #POS #JawlaDev",
+    "ar": "👥 بوتيكا · الزبائن والموردون والحسابات\n\n✅ زبائن بالدين مع دفعات وموردون ومشتريات ومصاريف\n✅ لوحة القيادة: رقم الأعمال والربح والتنبيهات\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بوتيكا #التجارة #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/boutika-5.jpg",
+   "shotAr": "assets/img/boutika-ar-5.jpg"
+  },
+  {
+   "id": "f5",
+   "titre": {
+    "fr": "Équipe et multi-boutiques",
+    "en": "Team and multi-shop",
+    "ar": "الفريق وتعدد المتاجر"
+   },
+   "texte": {
+    "fr": "🏪 Boutika · Équipe et multi-boutiques\n\n✅ Gérant, responsable, vendeur, livreur : chacun voit son périmètre\n✅ Une boutique par classeur : aucune donnée mélangée\n\nDemandez votre démo 👉 {lien}\n\n#Boutika #Commerce #Caisse #Algérie #JawlaDev",
+    "en": "🏪 Boutika · Team and multi-shop\n\n✅ Manager, supervisor, seller, driver: everyone sees their own scope\n✅ One workbook per shop: no data mixed\n\nRequest your demo 👉 {lien}\n\n#Boutika #Retail #POS #JawlaDev",
+    "ar": "🏪 بوتيكا · الفريق وتعدد المتاجر\n\n✅ مسيّر ومسؤول وبائع وموصّل: كل واحد يرى مجاله\n✅ متجر لكل ملف: لا اختلاط للبيانات\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بوتيكا #التجارة #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/boutika-1.jpg",
+   "shotAr": "assets/img/boutika-ar-1.jpg"
+  },
+  {
+   "id": "f6",
+   "titre": {
+    "fr": "Confort",
+    "en": "Comfort",
+    "ar": "الراحة"
+   },
+   "texte": {
+    "fr": "✨ Boutika · Confort\n\n✅ Dinar algérien ; français, arabe (de droite à gauche) et anglais\n✅ Mode clair ou sombre, aide intégrée, installable sur le téléphone\n\nDemandez votre démo 👉 {lien}\n\n#Boutika #Commerce #Caisse #Algérie #JawlaDev",
+    "en": "✨ Boutika · Comfort\n\n✅ Algerian dinar; French, Arabic (right to left) and English\n✅ Light or dark mode, built-in help, installable on the phone\n\nRequest your demo 👉 {lien}\n\n#Boutika #Retail #POS #JawlaDev",
+    "ar": "✨ بوتيكا · الراحة\n\n✅ الدينار الجزائري؛ الفرنسية والعربية (من اليمين إلى اليسار) والإنجليزية\n✅ وضع فاتح أو داكن، مساعدة مدمجة، قابل للتثبيت على الهاتف\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بوتيكا #التجارة #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/boutika-1.jpg",
+   "shotAr": "assets/img/boutika-ar-1.jpg"
+  }
+ ],
+ "pompa": [
+  {
+   "id": "f1",
+   "titre": {
+    "fr": "Pour le pompiste",
+    "en": "For the attendant",
+    "ar": "للعامل"
+   },
+   "texte": {
+    "fr": "⛽ Pompa · Pour le pompiste\n\n✅ Ouvre son poste en saisissant l'index de chaque pistolet\n✅ Clôture : litres, recette attendue et écart calculés tout seuls\n✅ Vente de huiles et filtres reliée au poste en cours\n\nDemandez votre démo 👉 {lien}\n\n#Pompa #StationService #Algérie #JawlaDev",
+    "en": "⛽ Pompa · For the attendant\n\n✅ Opens the shift by entering each nozzle's index\n✅ Closes: litres, expected takings and discrepancy calculated automatically\n✅ Oil and filter sales linked to the current shift\n\nRequest your demo 👉 {lien}\n\n#Pompa #FuelStation #JawlaDev",
+    "ar": "⛽ بومبا · للعامل\n\n✅ يفتح مناوبته بإدخال عدّاد كل مسدس\n✅ يغلق المناوبة: اللترات والإيراد المنتظر والفرق تُحسب تلقائياً\n✅ بيع الزيوت والمرشحات مرتبط بالمناوبة الجارية\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بومبا #محطة_وقود #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/pompa-2.jpg",
+   "shotAr": "assets/img/pompa-ar-2.jpg"
+  },
+  {
+   "id": "f2",
+   "titre": {
+    "fr": "Pour le responsable et le gérant",
+    "en": "For the manager and owner",
+    "ar": "للمسؤول والمسيّر"
+   },
+   "texte": {
+    "fr": "📈 Pompa · Pour le responsable et le gérant\n\n✅ Écart par pompiste et par poste, avec alerte si un index ne se suit pas\n✅ Cuves : niveau théorique, jaugeages et écart de jauge\n✅ Livraisons de carburant : litres facturés contre litres reçus\n✅ Petit stock : huiles, filtres, consommables, inventaire et pertes\n\nDemandez votre démo 👉 {lien}\n\n#Pompa #StationService #Algérie #JawlaDev",
+    "en": "📈 Pompa · For the manager and owner\n\n✅ Discrepancy per attendant and shift, with an alert when an index does not match\n✅ Tanks: theoretical level, dips and dip discrepancy\n✅ Fuel deliveries: litres invoiced versus litres received\n✅ Small stock: oils, filters, consumables, inventory and losses\n\nRequest your demo 👉 {lien}\n\n#Pompa #FuelStation #JawlaDev",
+    "ar": "📈 بومبا · للمسؤول والمسيّر\n\n✅ الفرق لكل عامل ولكل مناوبة مع تنبيه إذا لم يتطابق العدّاد\n✅ الخزانات: المستوى النظري والقياسات وفرق القياس\n✅ شحنات الوقود: اللترات المفوترة مقابل المستلمة\n✅ مخزون صغير: زيوت ومرشحات ومستهلكات وجرد وخسائر\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بومبا #محطة_وقود #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/pompa-1.jpg",
+   "shotAr": "assets/img/pompa-ar-1.jpg"
+  },
+  {
+   "id": "f3",
+   "titre": {
+    "fr": "Confort",
+    "en": "Comfort",
+    "ar": "الراحة"
+   },
+   "texte": {
+    "fr": "✨ Pompa · Confort\n\n✅ Français, anglais et arabe ; clair ou sombre ; s'installe sur le téléphone\n\nDemandez votre démo 👉 {lien}\n\n#Pompa #StationService #Algérie #JawlaDev",
+    "en": "✨ Pompa · Comfort\n\n✅ French, English and Arabic; light or dark; installs on the phone\n\nRequest your demo 👉 {lien}\n\n#Pompa #FuelStation #JawlaDev",
+    "ar": "✨ بومبا · الراحة\n\n✅ الفرنسية والإنجليزية والعربية؛ فاتح أو داكن؛ يُثبَّت على الهاتف\n\nاطلب عرضك التجريبي 👉 {lien}\n\n#بومبا #محطة_وقود #الجزائر #JawlaDev"
+   },
+   "shot": "assets/img/pompa-5.jpg",
+   "shotAr": "assets/img/pompa-ar-5.jpg"
+  }
+ ],
+ "insaat": [
+  {
+   "id": "f1",
+   "titre": {
+    "fr": "Écouter",
+    "en": "Listen",
+    "ar": "الاستماع"
+   },
+   "texte": {
+    "fr": "🎧 Insaat · Écouter\n\n✅ Récitants, récitations et sourates classés et faciles à parcourir\n✅ Lecteur toujours visible : lecture, pause, précédent, suivant\n✅ Recherche rapide d'une sourate ou d'un récitant\n\nÉcoutez gratuitement 👉 {lien}\n\n#Insaat #Coran #Récitations #Algérie",
+    "en": "🎧 Insaat · Listen\n\n✅ Reciters, recitations and surahs organised and easy to browse\n✅ Always-visible player: play, pause, previous, next\n✅ Quick search for a surah or a reciter\n\nListen for free 👉 {lien}\n\n#Insaat #Quran #Recitations",
+    "ar": "🎧 إنصات · الاستماع\n\n✅ القرّاء والتلاوات والسور مصنّفة وسهلة التصفح\n✅ مشغّل ظاهر دائماً: تشغيل وإيقاف والسابق والتالي\n✅ بحث سريع عن سورة أو قارئ\n\nاستمع مجانًا 👉 {lien}\n\n#إنصات #القرآن_الكريم #تلاوات"
+   },
+   "shot": "assets/img/insaat-2.jpg",
+   "shotAr": "assets/img/insaat-2.jpg"
+  },
+  {
+   "id": "f2",
+   "titre": {
+    "fr": "Pour tous",
+    "en": "For everyone",
+    "ar": "للجميع"
+   },
+   "texte": {
+    "fr": "✨ Insaat · Pour tous\n\n✅ Gratuit et sans publicité\n✅ Français, arabe et anglais ; thème clair ou sombre\n✅ Application installable sur le téléphone (PWA)\n\nÉcoutez gratuitement 👉 {lien}\n\n#Insaat #Coran #Récitations #Algérie",
+    "en": "✨ Insaat · For everyone\n\n✅ Free and ad-free\n✅ French, Arabic and English; light or dark theme\n✅ Installable on your phone (PWA)\n\nListen for free 👉 {lien}\n\n#Insaat #Quran #Recitations",
+    "ar": "✨ إنصات · للجميع\n\n✅ مجاني وبلا إعلانات\n✅ الفرنسية والعربية والإنجليزية؛ مظهر فاتح أو داكن\n✅ تطبيق يُثبَّت على الهاتف (PWA)\n\nاستمع مجانًا 👉 {lien}\n\n#إنصات #القرآن_الكريم #تلاوات"
+   },
+   "shot": "assets/img/insaat-2.jpg",
+   "shotAr": "assets/img/insaat-2.jpg"
+  }
  ]
 }

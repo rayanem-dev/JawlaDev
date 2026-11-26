@@ -1,7 +1,7 @@
 <?php
 // Séries de publications : une fonctionnalité phare à la fois, à un rythme réglable (tous les N jours, à telle heure).
 declare(strict_types=1);
-const SER_PRODUITS = ['siraj', 'sijil', 'darsy'];
+const SER_PRODUITS = ['siraj', 'sijil', 'darsy', 'horeca', 'boutika', 'pompa', 'insaat'];
 
 function ser_defaut(): array { $j = json_decode((string)@file_get_contents(soc_dir() . '/series.json'), true); return is_array($j) ? $j : []; }
 function ser_conf_brute(): array { $c = store_read('series', []); return is_array($c) ? $c : []; }

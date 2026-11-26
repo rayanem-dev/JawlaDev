@@ -180,12 +180,13 @@ switch ($a) {
   case 'soc_get':
     $h = preg_replace('/[^A-Za-z0-9.:-]/', '', $_SERVER['HTTP_HOST'] ?? 'jawladev.com'); $t = tg_conf();
     $imgs = [];
-    foreach (['siraj', 'sijil', 'darsy'] as $pr) {
+    foreach (SER_PRODUITS as $pr) {
       foreach (['carre', 'story', 'paysage'] as $f) foreach (['fr', 'en', 'ar'] as $lg) if (soc_img_ok("$pr/$f-$lg.jpg")) $imgs[] = "$pr/$f-$lg.jpg";
       foreach (ser_defaut()[$pr] ?? [] as $ft) foreach (['carre', 'story'] as $f) foreach (['fr', 'en', 'ar'] as $lg) if (soc_img_ok("$pr/{$ft['id']}-$f-$lg.jpg")) $imgs[] = "$pr/{$ft['id']}-$f-$lg.jpg";
     }
     $vids = []; foreach (@scandir(__DIR__ . '/../assets/video') ?: [] as $f) if (soc_video_ok($f)) $vids[] = $f;
-    json_out(['ok' => true, 'posts' => soc_posts(), 'telegram' => ['token' => $t['token'] !== '', 'chat' => $t['chat']], 'images' => $imgs, 'videos' => $vids,
+    $cf = soc_comptes(); $ia = fn($n, $idk) => ['token' => !empty($cf[$n]['token']), 'id' => (string)($cf[$n][$idk] ?? ''), 'expire' => (string)($cf[$n]['expire'] ?? '')];
+    json_out(['ok' => true, 'posts' => soc_posts(), 'telegram' => ['token' => $t['token'] !== '', 'chat' => $t['chat']], 'facebook' => $ia('facebook', 'page_id'), 'instagram' => $ia('instagram', 'ig_id'), 'linkedin' => $ia('linkedin', 'org'), 'images' => $imgs, 'videos' => $vids,
       'cron' => ($https ? 'https' : 'http') . '://' . $h . '/api/posts-cron.php?t=' . soc_jeton_cron()]);
 
   case 'soc_compte':   // enregistre le jeton du bot Telegram (chiffré) et le canal
@@ -197,6 +198,28 @@ switch ($a) {
       store_update('comptes', fn($o) => $cur, []);
     } catch (Throwable $e) { json_out(['ok' => false, 'err' => $e->getMessage()], 500); }
     json_out(['ok' => true]);
+
+  case 'soc_reseau':   // enregistre un compte (Facebook, Instagram, LinkedIn) : jeton chiffré + identifiant
+    $net = (string)($d['net'] ?? ''); if (!in_array($net, ['facebook', 'instagram', 'linkedin'], true)) json_out(['ok' => false], 422);
+    $tok = trim((string)($d['token'] ?? '')); if ($tok !== '' && !preg_match('/^[A-Za-z0-9_\-\.\~\+\/=]{20,700}$/', $tok)) json_out(['ok' => false, 'err' => 'jeton'], 422);
+    $idn = trim((string)($d['id'] ?? '')); if (!preg_match('/^\d{5,25}$/', $idn)) json_out(['ok' => false, 'err' => 'identifiant'], 422);
+    $exp = trim((string)($d['expire'] ?? '')); if ($exp !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $exp)) json_out(['ok' => false, 'err' => 'date'], 422);
+    try { $cur = soc_comptes(); $old = $cur[$net] ?? [];
+      $cur[$net] = ['token' => $tok !== '' ? bk_chiffre($tok) : (string)($old['token'] ?? ''), ($net === 'facebook' ? 'page_id' : ($net === 'instagram' ? 'ig_id' : 'org')) => $idn, 'expire' => $exp];
+      store_update('comptes', fn($o) => $cur, []); } catch (Throwable $e2) { json_out(['ok' => false, 'err' => $e2->getMessage()], 500); }
+    json_out(['ok' => true]);
+
+  case 'soc_reseau_test':
+    $net = (string)($d['net'] ?? ''); $c = soc_compte($net === 'instagram' ? 'instagram' : $net);
+    if ($net === 'facebook') { if ($c['token'] === '') json_out(['ok' => false, 'err' => 'Facebook non configuré']); [$code, $j, $er] = http_json('GET', graph_base() . '/' . rawurlencode((string)$c['page_id']) . '?fields=name&access_token=' . rawurlencode($c['token']));
+      json_out(!empty($j['name']) ? ['ok' => true, 'nom' => $j['name']] : ['ok' => false, 'err' => $er ?: graph_erreur($j, $code)]); }
+    if ($net === 'instagram') { $tok = $c['token'] !== '' ? $c['token'] : soc_compte('facebook')['token']; if ($tok === '' || empty($c['ig_id'])) json_out(['ok' => false, 'err' => 'Instagram non configuré']);
+      [$code, $j, $er] = http_json('GET', graph_base() . '/' . rawurlencode((string)$c['ig_id']) . '?fields=username&access_token=' . rawurlencode($tok));
+      json_out(!empty($j['username']) ? ['ok' => true, 'nom' => '@' . $j['username']] : ['ok' => false, 'err' => $er ?: graph_erreur($j, $code)]); }
+    if ($net === 'linkedin') { if ($c['token'] === '') json_out(['ok' => false, 'err' => 'LinkedIn non configuré']);
+      [$code, $j, $er] = http_json('GET', li_base() . '/rest/organizations/' . preg_replace('/\D/', '', (string)$c['org']), ['Authorization: Bearer ' . $c['token'], 'LinkedIn-Version: 202405', 'X-Restli-Protocol-Version: 2.0.0']);
+      json_out($code === 200 ? ['ok' => true, 'nom' => (string)($j['localizedName'] ?? 'page LinkedIn')] : ['ok' => false, 'err' => $er ?: (string)($j['message'] ?? "erreur HTTP $code")]); }
+    json_out(['ok' => false], 422);
 
   case 'soc_test':   // vérifie le bot et le canal ; envoie un petit message si demandé
     $t = tg_conf(); if ($t['token'] === '' || $t['chat'] === '') json_out(['ok' => false, 'err' => 'Telegram non configuré'], 422);
