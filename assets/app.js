@@ -12,6 +12,7 @@
   try { lang = localStorage.getItem("lang"); } catch (e) {}
   lang = lang || (navigator.language || "fr").slice(0, 2);
   if (!P.i18n[lang]) lang = "fr";
+  const nl = {};     // versions lues automatiquement sur le site de l'appli (prioritaires sur celles écrites dans data.js)
   const cl = {};     // historique lu dans le CHANGELOG.md de l'appli (## version — AAAA-MM-JJ — titre)
   const live = {};   // versions publiées lues dans le version.json de chaque appli
   let drawer = null; // id de l'appli dont l'historique est ouvert
@@ -20,7 +21,8 @@
   const vcmp = (x, y) => { const p = vkey(y.version), q = vkey(x.version); for (let k = 0; k < Math.max(p.length, q.length); k++) { const d = (p[k] || 0) - (q[k] || 0); if (d) return d; } return 0; };
   const same = (x, y) => x === y || x.indexOf(y) === 0 || y.indexOf(x) === 0;
   const items = (a) => { // versions : textes simples écrits dans data.js d'abord, puis historique et version en ligne de l'appli
-    const L = live[a.id], list = (a.releases || []).slice();
+    const L = live[a.id], list = (nl[a.id] || []).slice();
+    (a.releases || []).forEach((r) => { if (!list.some((x) => same(x.version, r.version))) list.push(r); });
     (cl[a.id] || []).forEach((c) => { if (!list.some((r) => same(r.version, c.version))) list.push(c); });
     list.sort(vcmp);
     if (L && L.version) {
@@ -339,6 +341,7 @@
   // Versions publiées : lecture du version.json de chaque appli (page publique, sans base de données)
   function loadFeeds() {
     [].concat(P.apps, P.upcoming).forEach((x) => {
+      if (x.nouveautes) fetch(x.nouveautes, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok && Array.isArray(j.versions) && j.versions.length) { nl[x.id] = j.versions.map((v) => ({ version: String(v.version).slice(0, 40), date: v.date || "", notes: v.notes })); render(); } }).catch(() => {});
       if (x.changelog) fetch(x.changelog, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((txt) => {
         const out = [], re = /^## (\S+) — (\d{4}-\d{2}-\d{2}) — (.+)$/gm; let m;
         while ((m = re.exec(txt)) && out.length < 40) { const n = m[3].trim().slice(0, 160); out.push({ version: m[1].slice(0, 40), date: m[2], notes: { fr: n, en: n, ar: n } }); }
