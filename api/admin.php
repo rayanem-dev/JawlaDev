@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
 require __DIR__ . '/_backup.php';
+require __DIR__ . '/_pack.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -111,6 +112,48 @@ switch ($a) {
     header('Content-Length: ' . filesize($f)); header('Cache-Control: private, no-store'); header('X-Content-Type-Options: nosniff');
     readfile($f); exit;
 
+  case 'pack_apercu':   // aperçu de l'e-mail (pack ou relance) sans rien envoyer
+    $prod = (string)($d['prod'] ?? ''); $type = (string)($d['type'] ?? 'pack');
+    if (!pk_ok($prod) || !in_array($type, ['pack', 'r1', 'r2', 'r3'], true)) json_out(['ok' => false], 422);
+    [$sj, $html] = pk_construit($prod, pk_lang((string)($d['lang'] ?? 'fr')), $type, ['id' => str_repeat('0', 12), 'nom' => une_ligne((string)($d['nom'] ?? 'Madame, Monsieur'), 60)]);
+    $html = preg_replace('#<img src="[^"]*t\.php\?k=o[^>]*>#', '', $html) ?? $html;
+    json_out(['ok' => true, 'sujet' => $sj, 'html' => $html, 'docs' => pk_catalogue()[$prod]['docs'][pk_lang((string)($d['lang'] ?? 'fr'))]]);
+
+  case 'pack_envoyer':
+    $prod = (string)($d['prod'] ?? ''); $id = (string)($d['id'] ?? ''); $lg = pk_lang((string)($d['lang'] ?? 'fr'));
+    if (!pk_ok($prod)) json_out(['ok' => false], 422);
+    if (!limite('packenv', 40, 3600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    $cible = null; foreach (store_read('prospects', []) as $x) if ($x['id'] === $id) $cible = $x;
+    if (!$cible) json_out(['ok' => false, 'err' => 'introuvable'], 404);
+    [$ok, $err] = pk_envoyer($cible, $prod, $lg, 'pack');
+    json_out(['ok' => $ok, 'err' => $err ?: null, 'prospects' => store_read('prospects', [])]);
+
+  case 'seq_get':
+    $h = preg_replace('/[^A-Za-z0-9.:-]/', '', $_SERVER['HTTP_HOST'] ?? 'jawladev.com');
+    json_out(['ok' => true, 'conf' => pk_conf(), 'cron' => ($https ? 'https' : 'http') . '://' . $h . '/api/sequences-cron.php?t=' . hash_hmac('sha256', 'seq-cron', cle_liens()),
+      'catalogue' => array_map(fn($p) => ['nom' => $p['nom'], 'gratuit' => $p['gratuit'], 'docs' => $p['docs']], pk_catalogue())]);
+
+  case 'seq_save':
+    $in = $d['conf'] ?? null; if (!is_array($in)) json_out(['ok' => false], 422);
+    $out = ['seq' => []];
+    foreach (array_keys(pk_catalogue()) as $id) { $x = is_array($in[$id] ?? null) ? $in[$id] : [];
+      $out['seq'][$id] = ['actif' => ($x['actif'] ?? true) !== false, 'pack_auto' => ($x['pack_auto'] ?? true) !== false, 'delais' => array_map(fn($n) => max(1, min(60, (int)$n)), array_slice((array)($x['delais'] ?? [2, 7, 14]), 0, 3))]; }
+    store_update('commerce', fn($o) => $out, []);
+    json_out(['ok' => true, 'conf' => pk_conf()]);
+
+  case 'seq_etat':   // arrêter ou (re)lancer les relances d'un prospect
+    $id = (string)($d['id'] ?? ''); $act = (string)($d['act'] ?? ''); $prod = (string)($d['prod'] ?? '');
+    if (!in_array($act, ['stop', 'start'], true) || ($act === 'start' && !pk_ok($prod))) json_out(['ok' => false], 422);
+    store_update('prospects', function ($l) use ($id, $act, $prod) {
+      foreach ($l as &$x) if ($x['id'] === $id) {
+        if ($act === 'stop') { if (is_array($x['seq'] ?? null)) $x['seq']['stop'] = true; $x['historique'][] = ['d' => date('c'), 'type' => 'note', 'txt' => 'Relances automatiques arrêtées']; }
+        else { $x['seq'] = ['prod' => $prod, 'step' => 0, 'debut' => time(), 'stop' => false, 'fin' => false]; $x['optout'] = false; $x['historique'][] = ['d' => date('c'), 'type' => 'note', 'txt' => 'Relances automatiques lancées (' . $prod . ')']; }
+        $x['maj'] = date('c');
+      }
+      return $l;
+    }, []);
+    json_out(['ok' => true, 'prospects' => store_read('prospects', [])]);
+
   case 'doc_link':   // lien signé valable N jours vers un document commercial
     $f = (string)($d['f'] ?? ''); $j = max(1, min(90, (int)($d['jours'] ?? 30)));
     if (!doc_ok($f) || cle_liens() === '') json_out(['ok' => false, 'err' => 'doc'], 422);
@@ -137,6 +180,8 @@ switch ($a) {
     $clean = []; foreach ($ch as $k => $m) if (isset($p[$k])) $clean[$k] = une_ligne((string)$p[$k], $m);
     if (isset($p['notes'])) $clean['notes'] = propre((string)$p['notes'], 4000);
     if (isset($p['archive'])) $clean['archive'] = (bool)$p['archive'];
+    if (isset($p['optout'])) $clean['optout'] = (bool)$p['optout'];
+    if (isset($p['lang']) && in_array($p['lang'], ['fr', 'en', 'ar'], true)) $clean['lang'] = $p['lang'];
     if (isset($clean['statut']) && !in_array($clean['statut'], ['nouveau','contacte','demo','devis','client','perdu'], true)) json_out(['ok' => false, 'err' => 'statut'], 422);
     $hist = isset($p['note_hist']) ? une_ligne((string)$p['note_hist'], 300) : '';
     $id = (string)($p['id'] ?? '');
@@ -145,6 +190,7 @@ switch ($a) {
     store_update('prospects', function ($l) use ($id, $clean, $hist, &$res) {
       foreach ($l as &$x) if ($x['id'] === $id) {
         $x = array_merge($x, $clean); $x['maj'] = date('c');
+        if (!empty($clean['optout']) && is_array($x['seq'] ?? null)) $x['seq']['stop'] = true;
         if ($hist !== '') $x['historique'][] = ['d' => date('c'), 'type' => 'note', 'txt' => $hist];
         $res = $x;
       }
@@ -169,7 +215,7 @@ switch ($a) {
     $ok = envoyer_mail($adr, $to, $sujet, $txt, $adr);
     $id = (string)($d['id'] ?? '');
     if ($ok && $id !== '') store_update('prospects', function ($l) use ($id, $adr, $sujet) {
-      foreach ($l as &$x) if ($x['id'] === $id) { $x['historique'][] = ['d' => date('c'), 'type' => 'envoye', 'txt' => "E-mail envoyé depuis $adr : $sujet"]; $x['maj'] = date('c'); if ($x['statut'] === 'nouveau') $x['statut'] = 'contacte'; }
+      foreach ($l as &$x) if ($x['id'] === $id) { if (is_array($x['seq'] ?? null)) $x['seq']['stop'] = true; $x['historique'][] = ['d' => date('c'), 'type' => 'envoye', 'txt' => "E-mail envoyé depuis $adr : $sujet"]; $x['maj'] = date('c'); if ($x['statut'] === 'nouveau') $x['statut'] = 'contacte'; }
       return $l;
     }, []);
     json_out(['ok' => $ok, 'err' => $ok ? null : 'envoi']);

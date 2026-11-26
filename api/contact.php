@@ -2,6 +2,7 @@
 // Formulaire de contact de la vitrine : envoie le message à contact@jawladev.com et le classe dans les prospects.
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
+require __DIR__ . '/_pack.php';
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') json_out(['ok' => false], 405);
 if (!same_origin()) json_out(['ok' => false, 'err' => 'origine'], 403);
 $d = body_json();
@@ -21,9 +22,23 @@ if (!$r['actif']) json_out(['ok' => false, 'err' => 'ferme'], 503);
 $sujet = $r['prefix'] . ($app !== '' ? ' — ' . $app : '') . ' — ' . $nom;
 $texte = "Nom : $nom\nE-mail : $email\nTéléphone : $tel\nApplication : " . ($app ?: '(aucune)') . "\nLangue : $lang\n\n$msg\n";
 $envoye = envoyer_mail(MAILBOX_DEFAUT, $r['to'], $sujet, $texte, $email, $r['cc']);
-ajouter_prospect(['nom' => $nom, 'email' => $email, 'tel' => $tel, 'app' => $app, 'source' => 'formulaire', 'notes' => $msg,
-  'historique' => [['d' => date('c'), 'type' => 'recu', 'txt' => 'Message reçu par le formulaire' . ($envoye ? '' : ' (e-mail non envoyé : à lire ici)')]]]);
-if ($r['auto']) {   // réponse automatique au visiteur, depuis la boîte de l'application
+$origine = preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)($d['origine'] ?? ''))); $origine = substr($origine, 0, 30);
+$motif = in_array($d['motif'] ?? '', ['demo', 'info', 'soutien'], true) ? $d['motif'] : '';
+$deja = null; foreach (store_read('prospects', []) as $x) if (strcasecmp((string)($x['email'] ?? ''), $email) === 0) { $deja = $x; break; }
+$pro = ajouter_prospect(['nom' => $nom, 'email' => $email, 'tel' => $tel, 'app' => $app, 'source' => 'formulaire', 'notes' => $msg, 'lang' => $lang, 'origine' => $origine, 'optout' => (bool)($deja['optout'] ?? false),
+  'historique' => [['d' => date('c'), 'type' => 'recu', 'txt' => 'Message reçu par le formulaire' . ($origine !== '' ? ' (origine : ' . $origine . ')' : '') . ($envoye ? '' : ' (e-mail non envoyé : à lire ici)')]]]);
+// Pack automatique et relances : seulement pour Siraj, Sijil et Darsy+, sur une demande de démo ou d'information, jamais pour un prospect désinscrit.
+$packEnvoye = false;
+if (pk_ok($app) && $motif !== '' && $motif !== 'soutien' && empty($pro['optout'])) {
+  $pc = pk_conf()[$app];
+  $dejaSeq = is_array($deja['seq'] ?? null) && empty($deja['seq']['stop']) && empty($deja['seq']['fin']) && ($deja['seq']['prod'] ?? '') === $app;
+  if ($pc['actif'] && !$dejaSeq) {
+    if ($pc['pack_auto']) { [$packEnvoye] = pk_envoyer($pro, $app, $lang, 'pack'); }
+    $id = $pro['id'];
+    store_update('prospects', function ($l) use ($id, $app) { foreach ($l as &$x) if ($x['id'] === $id) $x['seq'] = ['prod' => $app, 'step' => 0, 'debut' => time(), 'stop' => false, 'fin' => false]; return $l; }, []);
+  }
+}
+if ($r['auto'] && !$packEnvoye) {   // réponse automatique au visiteur, depuis la boîte de l'application
   $def = ['fr' => "Bonjour $nom,\n\nMerci pour votre message : nous l'avons bien reçu et nous vous répondons très vite.\n\nL'équipe JawlaDev\nhttps://jawladev.com/",
           'en' => "Hello $nom,\n\nThank you for your message: we have received it and will reply very soon.\n\nThe JawlaDev team\nhttps://jawladev.com/",
           'ar' => "مرحبًا $nom،\n\nشكرًا على رسالتك: لقد استلمناها وسنرد عليك قريبًا جدًا.\n\nفريق JawlaDev\nhttps://jawladev.com/"];

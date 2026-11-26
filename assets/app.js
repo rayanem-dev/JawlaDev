@@ -165,7 +165,7 @@
         ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
       <div class="rv">${versBlock(a, t)}</div>
       <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>${soutien(a, t)}</div>` : ""}
-        <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo ? t.f_title : t.f_title2 })}</div>
+        <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo ? t.f_title : t.f_title2, motif: a.nodemo ? "info" : "demo" })}</div>
         <p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
     </article>`;
   }
@@ -266,8 +266,10 @@
       <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_send}</button><span id="fmsg" role="status"></span></div></form>`;
   }
   function contactView(t, pre) {
-    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${formHtml(t, pre)}`;
+    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${formHtml(t, Object.assign({}, pre, { motif: pre && pre.demo ? "demo" : "" }))}`;
   }
+  let origine = "";
+  try { const q = new URLSearchParams(location.search).get("s"); if (q) sessionStorage.setItem("jd-origine", q.slice(0, 30)); origine = sessionStorage.getItem("jd-origine") || ""; } catch (e) {}
   let formT = Date.now();
   document.addEventListener("submit", (e) => {
     const f = e.target.closest("#cform"); if (!f) return;
@@ -275,7 +277,7 @@
     const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => f.elements[n].value.trim();
     if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || v("message").length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
     const b = f.querySelector("button"); b.disabled = true; msg.textContent = "…"; msg.className = "";
-    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, motif: f.elements.motif ? f.elements.motif.value : "", message: v("message"), site: f.elements.site.value, t: formT }) })
+    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, origine, motif: (f.elements.motif && f.elements.motif.value) || (v("app") ? "info" : ""), message: v("message"), site: f.elements.site.value, t: formT }) })
       .then((r) => r.json().then((j) => ({ r, j }))).then(({ r, j }) => {
         if (j.ok) { f.reset(); msg.textContent = t.f_ok; msg.className = "good"; }
         else { msg.textContent = r.status === 429 ? t.f_many : t.f_fail; msg.className = "bad"; }

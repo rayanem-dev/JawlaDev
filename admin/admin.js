@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "tableau", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -52,6 +52,7 @@
     if (!r.ok) return start();
     suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
     prospects = r.prospects || [];
+    const sq = await api("seq_get"); if (sq.ok) { seqconf = sq.conf; seqcron = sq.cron; seqcat = sq.catalogue; }
     const fc = await api("form_get"); if (fc.ok && fc.conf && !Array.isArray(fc.conf)) { fconf = fc.conf; fconf.general = fconf.general || {}; fconf.apps = fconf.apps || {}; }
     draw(); verifierTout();
   }
@@ -69,13 +70,85 @@
 
   // ---------- rendu ----------
   function draw() {
-    const tabs = [["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
+    const tabs = [["commercial", "Commercial"], ["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main id="m"></main>`;
-    $("#m").innerHTML = { tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
+
+  // ---------- salle de contrôle commerciale ----------
+  const PRODS = ["siraj", "sijil", "darsy"];
+  const NOMP = { siraj: "Siraj", sijil: "Sijil", darsy: "Darsy+" };
+  const LANGS = { fr: "Français", en: "English", ar: "العربية" };
+  const jours = (iso) => (iso ? (Date.now() - Date.parse(iso)) / 864e5 : 9999);
+  const evts = (p, type) => (p.historique || []).filter((h) => h.type === type);
+  const lastEv = (p, types) => { const l = (p.historique || []).filter((h) => types.includes(h.type)); return l.length ? l[l.length - 1] : null; };
+  function vCommercial() {
+    const act = prospects.filter((p) => !p.archive), all = prospects;
+    const n7 = all.filter((p) => jours(p.cree) <= 7).length, n30 = all.filter((p) => jours(p.cree) <= 30).length;
+    const cnt = (st) => act.filter((p) => p.statut === st).length, clients = cnt("client");
+    const packs30 = all.reduce((a, p) => a + (p.packs || []).filter((k) => jours(k.date) <= 30).length, 0);
+    const ouv = all.reduce((a, p) => a + evts(p, "ouvert").filter((h) => jours(h.d) <= 30).length, 0), clic = all.reduce((a, p) => a + evts(p, "clic").filter((h) => jours(h.d) <= 30).length, 0);
+    const conv = all.length ? Math.round((clients / all.length) * 100) : 0;
+    const kpi = (v, l) => `<div class="kpi" style="cursor:default"><b>${v}</b>${l}</div>`;
+    const etapes = [["nouveau", "Nouveau"], ["contacte", "Contacté"], ["demo", "A essayé / démo"], ["devis", "Devis"], ["client", "Client"]];
+    const max = Math.max(1, ...etapes.map(([k]) => cnt(k)));
+    const funnel = etapes.map(([k, l]) => `<div class="row" style="flex-wrap:nowrap;margin:4px 0"><span style="width:130px">${l}</span><div style="flex:1;background:var(--bg);border-radius:99px;height:18px;overflow:hidden"><div style="width:${Math.round((cnt(k) / max) * 100)}%;height:100%;background:var(--accent)"></div></div><b style="width:34px;text-align:end">${cnt(k)}</b></div>`).join("");
+    const parProd = ["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa"].map((id) => { const l = all.filter((p) => p.app === id); return { id, nom: NOMP[id] || (SITES.find((s) => s.id === id) || {}).nom || id, tot: l.length, n30: l.filter((p) => jours(p.cree) <= 30).length, demo: l.filter((p) => p.statut === "demo").length, cl: l.filter((p) => p.statut === "client").length, pk: l.reduce((a, p) => a + (p.packs || []).length, 0), ou: l.reduce((a, p) => a + evts(p, "ouvert").length, 0), dl: l.reduce((a, p) => a + evts(p, "telecharge").length, 0) }; });
+    const orig = {}; all.forEach((p) => { const o = p.origine || (p.source === "formulaire" ? "site (direct)" : "saisie manuelle"); orig[o] = (orig[o] || 0) + 1; });
+    // alertes
+    const al = [];
+    act.filter((p) => p.statut === "nouveau" && jours(p.cree) > 2).forEach((p) => al.push([p, "Nouveau depuis " + Math.floor(jours(p.cree)) + " j, sans réponse"]));
+    act.filter((p) => p.statut === "contacte" && (p.packs || []).length && jours(p.packs[p.packs.length - 1].date) > 5 && !evts(p, "clic").length && !evts(p, "telecharge").length).forEach((p) => al.push([p, "Pack envoyé il y a " + Math.floor(jours(p.packs[p.packs.length - 1].date)) + " j, aucune réaction"]));
+    act.filter((p) => p.statut === "demo" && jours((lastEv(p, ["clic", "telecharge"]) || {}).d) > 3 && jours((lastEv(p, ["envoye"]) || {}).d) > 3).forEach((p) => al.push([p, "A essayé : à relancer"]));
+    SITES.forEach((s) => { const c = checks[s.id]; if (c && !c.enCours && !c.en_ligne) al.push([null, s.nom + " ne répond pas (" + (c.base || "") + ")"]); });
+    const activite = [].concat(...all.map((p) => (p.historique || []).map((h) => ({ d: h.d, nom: p.nom || p.email, t: h.txt, type: h.type, id: p.id })))).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 14);
+    const ico = { recu: "📥", envoye: "📤", ouvert: "👁", clic: "🖱", telecharge: "⬇", note: "📝" };
+    return `<h1>Salle de contrôle commerciale</h1>
+      <div class="kpis">${kpi(act.length, "Prospects actifs")}${kpi(n7, "Nouveaux (7 j)")}${kpi(n30, "Nouveaux (30 j)")}${kpi(cnt("demo"), "Ont essayé")}${kpi(clients, "Clients")}${kpi(conv + " %", "Conversion")}${kpi(packs30, "Packs envoyés (30 j)")}${kpi(ouv, "Ouvertures (30 j)")}${kpi(clic, "Clics (30 j)")}</div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
+        <section class="card"><b>Entonnoir</b><div style="margin-top:8px">${funnel}</div><p class="muted" style="margin:8px 0 0">Origine : ${Object.entries(orig).map(([k, v]) => esc(k) + " " + v).join(" · ") || "—"}</p></section>
+        <section class="card"><b>À faire maintenant ${al.length ? pill("warn", al.length) : pill("ok", "rien")}</b><ul class="tk" style="margin-top:8px">${al.slice(0, 12).map(([p, t]) => `<li><span>${p ? `<a href="#" data-opp="${esc(p.id)}"><b>${esc(p.nom || p.email)}</b></a> (${esc(p.app || "—")}) · ` : ""}${esc(t)}</span></li>`).join("") || "<li class='muted'>Aucune alerte : tout est à jour.</li>"}</ul></section>
+      </div>
+      <h2>Par produit</h2><table><tr><th>Produit</th><th>Prospects</th><th>30 j</th><th>Ont essayé</th><th>Clients</th><th>Packs envoyés</th><th>Ouverts</th><th>Téléchargés</th></tr>${parProd.map((x) => `<tr><td><b>${esc(x.nom)}</b></td><td>${x.tot}</td><td>${x.n30}</td><td>${x.demo}</td><td>${x.cl}</td><td>${x.pk}</td><td>${x.ou}</td><td>${x.dl}</td></tr>`).join("")}</table>
+      <h2>Packs commerciaux</h2><div class="grid">${PRODS.map(vPack).join("")}</div>
+      <h2>Relances automatiques</h2>${vSeq()}
+      <h2>Liens traçables (origine des prospects)</h2>${vLiens()}
+      <h2>Activité récente</h2><table>${activite.map((a) => `<tr class="clk" data-opp="${esc(a.id)}"><td style="white-space:nowrap">${esc(String(a.d).slice(0, 16).replace("T", " "))}</td><td>${ico[a.type] || "•"} <b>${esc(a.nom)}</b></td><td>${esc(a.t)}</td></tr>`).join("") || "<tr><td class='muted'>Aucune activité pour l'instant.</td></tr>"}</table>`;
+  }
+  function vPack(id) {
+    const c = seqcat[id] || { docs: {} }, nom = NOMP[id];
+    const docs = LANGS ? Object.keys(LANGS).map((l) => `${l.toUpperCase()} : ${(c.docs[l] || []).length ? c.docs[l].map((f) => esc(f)).join(", ") : "—"}`).join("<br>") : "";
+    const cibles = prospects.filter((p) => !p.archive && p.email);
+    return `<section class="card"><div class="row"><b style="font-size:1.05rem">Pack ${nom}</b>${c.gratuit ? pill("ok", "Gratuit") : ""}</div>
+      <p class="muted" style="margin:6px 0">Contenu : présentation, vidéo (FR / EN / AR), lien d'essai${id === "sijil" ? " (demo / demo)" : id === "darsy" ? " (compte gratuit)" : " (accès sur demande)"}.</p>
+      <p class="muted" style="margin:0 0 8px;font-size:.82rem">Documents :<br>${docs}</p>
+      <div class="row"><span class="muted">Aperçu :</span>${["fr", "en", "ar"].map((l) => `<button data-act="apercu" data-prod="${id}" data-lang="${l}" data-type="pack">${l.toUpperCase()}</button>`).join("")}<span class="muted">Relances :</span>${["r1", "r2", "r3"].map((t) => `<button data-act="apercu" data-prod="${id}" data-lang="fr" data-type="${t}">${t.slice(1)}</button>`).join("")}</div>
+      <div class="row" style="margin-top:8px;flex-wrap:nowrap"><select data-pkp="${id}"><option value="">Envoyer à un prospect…</option>${cibles.map((p) => `<option value="${esc(p.id)}">${esc(p.nom || p.email)}${p.app ? " · " + esc(p.app) : ""}</option>`).join("")}</select><select data-pkl="${id}" style="width:110px">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select><button class="p" data-act="packsend" data-prod="${id}">Envoyer</button></div></section>`;
+  }
+  function vSeq() {
+    if (!seqconf) return `<p class="muted">Chargement…</p>`;
+    const rows = PRODS.map((id) => { const c = seqconf[id]; return `<tr><td><b>${NOMP[id]}</b></td><td><input type="checkbox" data-sq="${id}:actif" ${c.actif ? "checked" : ""} style="width:auto"></td><td><input type="checkbox" data-sq="${id}:pack_auto" ${c.pack_auto ? "checked" : ""} style="width:auto"></td>${[0, 1, 2].map((i) => `<td><input type="number" min="1" max="60" data-sq="${id}:d${i}" value="${c.delais[i]}" style="width:70px"></td>`).join("")}</tr>`; }).join("");
+    return `<div class="card"><p style="margin:0 0 8px">Quand quelqu'un demande une démo ou des informations sur Siraj, Sijil ou Darsy+ : le <b>pack</b> part tout de suite (si activé), puis trois <b>relances</b> aux jours choisis. Elles s'arrêtent seules si le prospect devient client, devis ou perdu, est archivé, a répondu à un e-mail envoyé depuis le panneau, ou a demandé « STOP ».</p>
+      <table><tr><th>Produit</th><th>Relances</th><th>Pack immédiat</th><th>1ʳᵉ (jour)</th><th>2ᵉ (jour)</th><th>3ᵉ (jour)</th></tr>${rows}</table>
+      <div class="row" style="margin-top:8px"><button class="p" data-act="sqsave">Enregistrer</button></div>
+      <p class="muted" style="margin:10px 0 4px">Pour que les relances partent, ajoutez dans cPanel → Tâches cron une tâche <b>quotidienne</b> (ex. 9 h) avec :</p>
+      <div class="row" style="flex-wrap:nowrap"><input readonly value="curl -s &quot;${esc(seqcron)}&quot; > /dev/null" dir="ltr"><button data-copy="curl -s &quot;${esc(seqcron)}&quot; > /dev/null">Copier</button></div></div>`;
+  }
+  function vLiens() {
+    const url = "https://jawladev.com/?s=" + encodeURIComponent(lienSel.canal.toLowerCase().replace(/[^a-z0-9_-]/g, "")) + "#" + lienSel.prod;
+    const canaux = ["flyer", "facebook", "instagram", "linkedin", "tiktok", "youtube", "email", "whatsapp", "salon", "carte"];
+    return `<div class="card"><p class="muted" style="margin:0 0 8px">Un lien différent par canal : chaque prospect qui arrive par ce lien est étiqueté avec son origine dans sa fiche et dans l'entonnoir.</p>
+      <div class="row" style="flex-wrap:nowrap"><select data-lien="prod" style="width:150px">${["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa"].map((x) => `<option value="${x}" ${lienSel.prod === x ? "selected" : ""}>${NOMP[x] || x}</option>`).join("")}</select>
+      <input data-lien="canal" list="canaux" value="${esc(lienSel.canal)}" placeholder="canal" style="width:170px"><datalist id="canaux">${canaux.map((c) => `<option value="${c}">`).join("")}</datalist>
+      <input readonly value="${esc(url)}" dir="ltr" id="lienurl"><button data-copy="${esc(url)}">Copier</button></div></div>`;
+  }
+  function modalApercu() {
+    if (!apercu) return "";
+    return `<div class="modal" data-act="apclose"><div class="mbox"><div class="row"><b>${esc(apercu.sujet)}</b><span class="sp"></span><button data-act="apclose">✕</button></div><iframe sandbox="" srcdoc="${esc(apercu.html)}" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px"></iframe></div></div>`;
+  }
 
   function vTableau() {
     const ok = SITES.filter((s) => (checks[s.id] || {}).en_ligne).length;
@@ -225,6 +298,11 @@
       <label>Notes</label><textarea data-f="notes">${esc(p.notes)}</textarea>
       <div class="row" style="margin-top:8px"><button class="p" data-act="savep">Enregistrer</button>${p.tel ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(p.tel.replace(/[^0-9]/g, ""))}">WhatsApp</a><a class="btn" href="tel:${esc(p.tel.replace(/[^0-9+]/g, ""))}">Appeler</a>` : ""}
         <button data-act="arch">${p.archive ? "Désarchiver" : "Archiver"}</button><button class="d" data-act="delp">Supprimer</button></div>
+      <h2>Pack et relances</h2>
+      <p class="muted" style="margin:0 0 6px">Langue : <b>${esc((p.lang || "—").toUpperCase())}</b> · Origine : <b>${esc(p.origine || (p.source === "formulaire" ? "site (direct)" : "saisie manuelle"))}</b> · Packs envoyés : ${(p.packs || []).map((k) => esc(NOMP[k.pack] || k.pack) + " (" + esc(k.lang.toUpperCase()) + ", " + esc(k.date.slice(0, 10)) + ")").join(", ") || "aucun"}</p>
+      <p class="muted" style="margin:0 0 6px">Relances automatiques : <b>${p.optout ? "désinscrit (STOP)" : !p.seq ? "aucune" : p.seq.stop ? "arrêtées" : p.seq.fin ? "terminées" : "en cours : " + p.seq.step + "/3 (" + esc(NOMP[p.seq.prod] || p.seq.prod) + ")"}</b></p>
+      <div class="row" style="flex-wrap:nowrap"><select id="fpk"><option value="">Pack…</option>${PRODS.map((x) => `<option value="${x}" ${p.app === x ? "selected" : ""}>${NOMP[x]}</option>`).join("")}</select><select id="fpl" style="width:110px">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${(p.lang || "fr") === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="p" data-act="packsend2">Envoyer le pack</button></div>
+      <div class="row" style="margin-top:6px"><button data-act="seqstart">Lancer les relances</button><button data-act="seqstop">Arrêter les relances</button><button data-act="optout">${p.optout ? "Annuler « STOP »" : "A demandé « STOP »"}</button></div>
       <h2>Écrire au prospect</h2><div class="two"><div><label>Depuis la boîte</label><select id="de">${["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id)).map((b) => `<option value="${b}" ${b === (p.app || "contact") ? "selected" : ""}>${b}@jawladev.com</option>`).join("")}</select></div><div><label>Sujet</label><input id="sj" value="${esc(m.sujet)}"></div></div>
       <label>Insérer un document</label><select id="dk"><option value="">—</option>${DOCS.map((d, i) => `<option value="${i}">${esc(d.app)} — ${esc(d.label)}</option>`).join("")}</select>
       <label>Message</label><textarea id="tx" style="min-height:150px">${esc(m.texte)}</textarea><button class="p" data-act="send" style="margin-top:6px">Envoyer l'e-mail</button>
@@ -259,7 +337,9 @@
   document.addEventListener("click", async (e) => {
     const pk = e.target.closest("[data-bkpick]");
     if (pk) { e.preventDefault(); const [id, ...r] = pk.dataset.bkpick.split(":"); const i = document.querySelector('[data-bk="' + id + ':dossier"]'); if (i) i.value = r.join(":"); return; }
-    const t = e.target.closest("button,.kpi,tr.clk"); if (!t) return;
+    const t = e.target.closest("button,.kpi,tr.clk,a[data-opp],.modal"); if (!t) return;
+    if (t.classList.contains("modal") && e.target !== t) return;
+    if (t.tagName === "A") e.preventDefault();
     if (tab === "sauv" && bk) bkSync();
     const d = t.dataset;
     if (t.id === "out") { await api("logout", {}); csrf = null; return start(); }
@@ -267,6 +347,7 @@
     if (d.fs !== undefined) { filt.statut = d.fs; filt.archive = false; return draw(); }
     if (d.fa) { filt.archive = !filt.archive; filt.statut = ""; return draw(); }
     if (d.p) { sel = d.p; return draw(); }
+    if (d.opp) { tab = "ventes"; sel = d.opp; return draw(); }
     if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast("Copié"); } catch (x) {} return; }
     if (d.share) { const u = $("#pu").value, tx = $("#pt").value; const r = RES.find((x) => x[0] === d.share); window.open(r[2](u, tx), "_blank", "noopener"); return; }
     const p = sel ? prospects.find((x) => x.id === sel) : null;
@@ -280,6 +361,18 @@
       case "bkall": { await api("bk_save", bkLire()); await bkCharger(); for (const id of Object.keys(bk.sites)) { if (bk.sites[id].dossier) await bkRun(id, "both"); } return; }
       case "bkdel": if (confirm("Supprimer cette sauvegarde ?")) { const r = await api("bk_delete", { nom: d.nom }); if (r.ok) { bk.liste = r.liste; draw(); } } return;
       case "bkrestore": if (confirm("Restaurer ce code ?\n\nLes fichiers du site seront remplacés par ceux de la sauvegarde (une sauvegarde de sécurité de l'état actuel est faite avant).")) { const r = await api("bk_restore", { nom: d.nom, confirme: true }); if (r.ok) { bk.liste = r.liste; draw(); toast(r.r.restaures + " fichiers restaurés"); } else toast(r.err || "Restauration impossible"); } return;
+      case "apercu": { const r = await api("pack_apercu", { prod: d.prod, lang: d.lang, type: d.type }); if (r.ok) { apercu = r; draw(); } else toast("Aperçu impossible"); return; }
+      case "apclose": apercu = null; return draw();
+      case "packsend": { const pid = (document.querySelector('[data-pkp="' + d.prod + '"]') || {}).value, lg = (document.querySelector('[data-pkl="' + d.prod + '"]') || {}).value || "fr"; if (!pid) { toast("Choisissez un prospect"); return; }
+        const pr = prospects.find((x) => x.id === pid); if (!confirm("Envoyer le pack " + NOMP[d.prod] + " (" + lg.toUpperCase() + ") à " + (pr ? pr.nom || pr.email : "ce prospect") + " ?")) return;
+        const r = await api("pack_envoyer", { id: pid, prod: d.prod, lang: lg }); if (r.prospects) prospects = r.prospects; draw(); toast(r.ok ? "Pack envoyé" : "Envoi impossible (" + (r.err || "erreur") + ")"); return; }
+      case "packsend2": { if (!p) return; const prod = $("#fpk").value, lg = $("#fpl").value; if (!prod) { toast("Choisissez un pack"); return; } if (!p.email) { toast("Ce prospect n'a pas d'adresse e-mail"); return; }
+        const r = await api("pack_envoyer", { id: p.id, prod, lang: lg }); if (r.prospects) prospects = r.prospects; draw(); toast(r.ok ? "Pack envoyé" : "Envoi impossible (" + (r.err || "erreur") + ")"); return; }
+      case "sqsave": { const c = {}; document.querySelectorAll("[data-sq]").forEach((e) => { const [id, f] = e.dataset.sq.split(":"), t2 = (c[id] = c[id] || { delais: [2, 7, 14] }); if (f === "actif" || f === "pack_auto") t2[f] = e.checked; else t2.delais[+f.slice(1)] = +e.value || 1; });
+        const r = await api("seq_save", { conf: c }); if (r.ok) { seqconf = r.conf; toast("Relances enregistrées"); } else toast("Enregistrement impossible"); return; }
+      case "seqstop": { if (!p) return; const r = await api("seq_etat", { id: p.id, act: "stop" }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances arrêtées"); } return; }
+      case "seqstart": { if (!p) return; const prod = $("#fpk").value || p.app; if (!PRODS.includes(prod)) { toast("Choisissez Siraj, Sijil ou Darsy+"); return; } const r = await api("seq_etat", { id: p.id, act: "start", prod }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances lancées"); } return; }
+      case "optout": if (p) return majP({ id: p.id, optout: !p.optout }, p.optout ? "Désinscription annulée" : "Marqué « STOP » : plus de messages automatiques");
       case "all": return verifierTout();
       case "chk": return verifier(d.id);
       case "tkadd": { const i = $('[data-newtk="' + d.id + '"]'); if (i.value.trim()) { A(d.id).taches.push({ t: i.value.trim().slice(0, 200), fait: false }); save(); draw(); } return; }
@@ -302,6 +395,7 @@
     const t = e.target, d = t.dataset;
     if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value]; t.value = ""; api("doc_link", { f: x.f, jours: 30 }).then((r) => { if (r.ok) { const tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " (lien valable " + r.jours + " jours) : " + r.url + "\n"; } else toast("Lien impossible"); }); } return; }
     if (d.demo) { A(d.demo).demo = t.checked; save(); return draw(); }
+    if (d.lien) { lienSel[d.lien] = t.value; return draw(); }
     if (d.tk) { const [id, i] = d.tk.split(":"); A(id).taches[+i].fait = t.checked; save(); return draw(); }
     if (d.kit) { const [id, k] = d.kit.split(":"); A(id)[k].etat = t.value; if (t.value === "jour") A(id)[k].date = today(); save(); return draw(); }
     if (d.kd) { const [id, k] = d.kd.split(":"); A(id)[k].date = t.value; save(); return; }

@@ -42,3 +42,6 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--bg)}
 table{display:block;overflow-x:auto;max-width:100%}
 .kpis{max-width:100%}
 .card .row{flex-wrap:nowrap}.card .row b{flex:none}
+
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.55);display:grid;place-items:center;z-index:30;padding:14px}
+.mbox{background:var(--surface);border-radius:14px;padding:14px;width:min(680px,100%);max-height:92vh;overflow:auto}

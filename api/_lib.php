@@ -86,7 +86,7 @@ function ajouter_prospect(array $p): array {
   store_update('prospects', function ($l) use ($p, &$res) {
     $now = date('c');
     $res = array_merge(['id' => bin2hex(random_bytes(6)), 'nom' => '', 'societe' => '', 'email' => '', 'tel' => '', 'app' => '', 'statut' => 'nouveau',
-      'source' => 'manuel', 'notes' => '', 'cree' => $now, 'maj' => $now, 'archive' => false, 'historique' => []], $p);
+      'source' => 'manuel', 'notes' => '', 'cree' => $now, 'maj' => $now, 'archive' => false, 'historique' => [], 'lang' => '', 'origine' => '', 'seq' => null, 'packs' => [], 'optout' => false], $p);
     array_unshift($l, $res);
     return array_slice($l, 0, 5000);
   }, []);
@@ -118,3 +118,13 @@ function cle_liens(): string {
 }
 function doc_ok(string $f): bool { return (bool)preg_match('/^[A-Za-z0-9._-]{1,120}\.(pptx|pdf|docx|xlsx)$/', $f) && is_file(__DIR__ . '/../assets/docs/' . $f); }
 function doc_signe(string $f, int $exp): string { return hash_hmac('sha256', $f . '|' . $exp, cle_liens()); }
+
+function servir_doc(string $f): never {
+  $types = ['pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'pdf' => 'application/pdf',
+    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+  $path = __DIR__ . '/../assets/docs/' . $f;
+  header('Content-Type: ' . $types[strtolower(pathinfo($f, PATHINFO_EXTENSION))]);
+  header('Content-Disposition: attachment; filename="' . $f . '"');
+  header('Content-Length: ' . filesize($path)); header('Cache-Control: private, no-store'); header('X-Content-Type-Options: nosniff');
+  readfile($path); exit;
+}
