@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/_lib.php';
 require __DIR__ . '/_backup.php';
 require __DIR__ . '/_pack.php';
+require __DIR__ . '/_social.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -154,6 +155,80 @@ switch ($a) {
     }, []);
     json_out(['ok' => true, 'prospects' => store_read('prospects', [])]);
 
+  case 'soc_get':
+    $h = preg_replace('/[^A-Za-z0-9.:-]/', '', $_SERVER['HTTP_HOST'] ?? 'jawladev.com'); $t = tg_conf();
+    $imgs = []; foreach (['siraj', 'sijil', 'darsy'] as $pr) foreach (['carre', 'story', 'paysage'] as $f) foreach (['fr', 'en', 'ar'] as $lg) if (soc_img_ok("$pr/$f-$lg.jpg")) $imgs[] = "$pr/$f-$lg.jpg";
+    $vids = []; foreach (@scandir(__DIR__ . '/../assets/video') ?: [] as $f) if (soc_video_ok($f)) $vids[] = $f;
+    json_out(['ok' => true, 'posts' => soc_posts(), 'telegram' => ['token' => $t['token'] !== '', 'chat' => $t['chat']], 'images' => $imgs, 'videos' => $vids,
+      'cron' => ($https ? 'https' : 'http') . '://' . $h . '/api/posts-cron.php?t=' . soc_jeton_cron()]);
+
+  case 'soc_compte':   // enregistre le jeton du bot Telegram (chiffré) et le canal
+    $tok = trim((string)($d['token'] ?? '')); $chat = trim((string)($d['chat'] ?? ''));
+    if ($tok !== '' && !preg_match('/^\d{6,12}:[A-Za-z0-9_-]{30,}$/', $tok)) json_out(['ok' => false, 'err' => 'jeton'], 422);
+    if (!preg_match('/^(@[A-Za-z][A-Za-z0-9_]{4,}|-?\d{5,})$/', $chat)) json_out(['ok' => false, 'err' => 'canal'], 422);
+    try {
+      $cur = soc_comptes(); $cur['telegram'] = ['token' => $tok !== '' ? bk_chiffre($tok) : (string)($cur['telegram']['token'] ?? ''), 'chat' => $chat];
+      store_update('comptes', fn($o) => $cur, []);
+    } catch (Throwable $e) { json_out(['ok' => false, 'err' => $e->getMessage()], 500); }
+    json_out(['ok' => true]);
+
+  case 'soc_test':   // vérifie le bot et le canal ; envoie un petit message si demandé
+    $t = tg_conf(); if ($t['token'] === '' || $t['chat'] === '') json_out(['ok' => false, 'err' => 'Telegram non configuré'], 422);
+    [$ok, $me] = tg_api($t['token'], 'getMe'); if (!$ok) json_out(['ok' => false, 'err' => 'Jeton refusé : ' . $me]);
+    [$ok2, $ch] = tg_api($t['token'], 'getChat', ['chat_id' => $t['chat']]); if (!$ok2) json_out(['ok' => false, 'err' => 'Canal introuvable ou bot non administrateur : ' . $ch]);
+    if (!empty($d['message'])) { [$ok3, $m] = tg_api($t['token'], 'sendMessage', ['chat_id' => $t['chat'], 'text' => '✅ Connexion JawlaDev : message de test.']); if (!$ok3) json_out(['ok' => false, 'err' => 'Envoi refusé : ' . $m]); }
+    json_out(['ok' => true, 'bot' => (string)($me['username'] ?? ''), 'canal' => (string)($ch['title'] ?? $ch['username'] ?? '')]);
+
+  case 'post_save':
+    $x = $d['post'] ?? null; if (!is_array($x)) json_out(['ok' => false], 422);
+    $texte = propre((string)($x['texte'] ?? ''), 4000); if ($texte === '') json_out(['ok' => false, 'err' => 'texte'], 422);
+    $prod = in_array($x['prod'] ?? '', ['siraj', 'sijil', 'darsy', 'horeca', 'boutika', 'insaat', 'pompa'], true) ? $x['prod'] : '';
+    $media = null; $m = $x['media'] ?? null;
+    if (is_array($m) && (($m['type'] ?? '') === 'image' && soc_img_ok((string)($m['key'] ?? '')) || ($m['type'] ?? '') === 'video' && soc_video_ok((string)($m['key'] ?? '')))) $media = ['type' => $m['type'], 'key' => $m['key']];
+    $cibles = array_values(array_intersect(SOC_RESEAUX, is_array($x['cibles'] ?? null) ? $x['cibles'] : []));
+    if (!$cibles) json_out(['ok' => false, 'err' => 'cibles'], 422);
+    $quand = max(0, min((int)($x['quand'] ?? 0), time() + 366 * 86400));
+    $statut = ($x['statut'] ?? '') === 'programme' && $quand > 0 ? 'programme' : 'brouillon';
+    $id = preg_match('/^[a-f0-9]{12}$/', (string)($x['id'] ?? '')) ? (string)$x['id'] : '';
+    $res = null;
+    store_update('posts', function ($l) use ($id, $texte, $prod, $media, $cibles, $quand, $statut, &$res) {
+      if ($id !== '') foreach ($l as &$p) if ($p['id'] === $id) { $p = array_merge($p, ['texte' => $texte, 'prod' => $prod, 'media' => $media, 'cibles' => $cibles, 'quand' => $quand, 'statut' => in_array($p['statut'], ['publie', 'partiel', 'echec'], true) && $statut === 'brouillon' ? $p['statut'] : $statut]); if ($statut === 'programme') $p['etats'] = []; $res = $p; return $l; }
+      $res = ['id' => bin2hex(random_bytes(6)), 'texte' => $texte, 'prod' => $prod, 'media' => $media, 'cibles' => $cibles, 'quand' => $quand, 'statut' => $statut, 'etats' => [], 'cree' => date('c')];
+      array_unshift($l, $res); return array_slice($l, 0, 1000);
+    }, []);
+    json_out(['ok' => true, 'post' => $res, 'posts' => soc_posts()]);
+
+  case 'post_delete':
+    $id = (string)($d['id'] ?? ''); store_update('posts', fn($l) => array_values(array_filter($l, fn($p) => $p['id'] !== $id)), []);
+    json_out(['ok' => true, 'posts' => soc_posts()]);
+
+  case 'post_publish':
+    if (!limite('postpub', 60, 3600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    @set_time_limit(180); [$ok, $err] = soc_publier((string)($d['id'] ?? ''));
+    json_out(['ok' => $ok, 'err' => $err ?: null, 'posts' => soc_posts()]);
+
+  case 'post_fait':   // « publié à la main » sur un réseau non automatique
+    $id = (string)($d['id'] ?? ''); $net = (string)($d['net'] ?? ''); if (!in_array($net, SOC_RESEAUX, true)) json_out(['ok' => false], 422);
+    store_update('posts', function ($l) use ($id, $net) { foreach ($l as &$p) if ($p['id'] === $id && in_array($net, $p['cibles'], true)) {
+      $p['etats'][$net] = ['statut' => 'fait', 'date' => date('c'), 'erreur' => '']; $all = true;
+      foreach ($p['cibles'] as $n) if (!in_array($p['etats'][$n]['statut'] ?? '', ['publie', 'fait'], true)) $all = false;
+      if ($all) $p['statut'] = 'publie'; } return $l; }, []);
+    json_out(['ok' => true, 'posts' => soc_posts()]);
+
+  case 'soc_img':   // GET : aperçu d'un visuel (session requise)
+    $k = (string)($_GET['k'] ?? ''); if (!soc_img_ok($k)) { http_response_code(404); exit; }
+    header('Content-Type: image/jpeg'); header('Cache-Control: private, max-age=3600'); readfile(soc_dir() . '/' . $k); exit;
+
+  case 'soc_zip':   // GET : pack d'un produit dans une langue (visuels + vidéo)
+    $pr = (string)($_GET['prod'] ?? ''); $lg = (string)($_GET['lang'] ?? '');
+    if (!preg_match('/^(siraj|sijil|darsy)$/', $pr) || !in_array($lg, ['fr', 'en', 'ar'], true) || !class_exists('ZipArchive')) { http_response_code(404); exit; }
+    $tmp = tempnam(sys_get_temp_dir(), 'pk'); $z = new ZipArchive; $z->open($tmp, ZipArchive::OVERWRITE);
+    foreach (['carre', 'story', 'paysage'] as $f) if (soc_img_ok("$pr/$f-$lg.jpg")) $z->addFile(soc_dir() . "/$pr/$f-$lg.jpg", "$pr-$f-$lg.jpg");
+    if (soc_video_ok("$pr-$lg.mp4")) $z->addFile(__DIR__ . "/../assets/video/$pr-$lg.mp4", "$pr-$lg.mp4");
+    $z->addFromString('LISEZMOI.txt', "Pack réseaux $pr ($lg) : visuels carré (feed), story (vertical) et paysage (lien), vidéo.\nLien à partager : " . SITE_URL . "/?s=<réseau>#$pr\n");
+    $z->close(); header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="pack-reseaux-' . $pr . '-' . $lg . '.zip"'); header('Content-Length: ' . filesize($tmp)); header('Cache-Control: private, no-store');
+    readfile($tmp); @unlink($tmp); exit;
+
   case 'doc_link':   // lien signé valable N jours vers un document commercial
     $f = (string)($d['f'] ?? ''); $j = max(1, min(90, (int)($d['jours'] ?? 30)));
     if (!doc_ok($f) || cle_liens() === '') json_out(['ok' => false, 'err' => 'doc'], 422);
@@ -236,7 +311,7 @@ function http_get(string $url, bool $corps = true): array {
   if (function_exists('curl_init')) {
     $c = curl_init($url);
     curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
-      CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_USERAGENT => 'JawlaDev-Controle/1.0', CURLOPT_HTTPHEADER => ['Origin: https://jawladev.com'],
+      CURLOPT_TIMEOUT => 6, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_USERAGENT => 'JawlaDev-Controle/1.0', CURLOPT_HTTPHEADER => ['Origin: https://jawladev.com'],
       CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_MAXFILESIZE => 3000000]);
     $r = curl_exec($c);
     if ($r !== false) {

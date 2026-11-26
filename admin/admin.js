@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -52,6 +52,7 @@
     if (!r.ok) return start();
     suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
     prospects = r.prospects || [];
+    socCharger();
     const sq = await api("seq_get"); if (sq.ok) { seqconf = sq.conf; seqcron = sq.cron; seqcat = sq.catalogue; }
     const fc = await api("form_get"); if (fc.ok && fc.conf && !Array.isArray(fc.conf)) { fconf = fc.conf; fconf.general = fconf.general || {}; fconf.apps = fconf.apps || {}; }
     draw(); verifierTout();
@@ -59,7 +60,10 @@
 
   // ---------- contrôles en ligne ----------
   async function verifier(id) { checks[id] = { ...(checks[id] || {}), enCours: true }; draw(); const r = await api("verifier", { id }); checks[id] = r.ok ? r.r : { en_ligne: false, erreur: true }; draw(); }
-  const verifierTout = () => Promise.all(SITES.map((s) => verifier(s.id)));
+  const verifierTout = async () => {   // 2 contrôles à la fois : sur un hébergement modeste, on ne bloque pas les autres requêtes du panneau
+    const file = SITES.map((s) => s.id.toString());
+    await Promise.all([0, 1].map(async () => { while (file.length) await verifier(file.shift()); }));
+  };
   function tachesAuto(s) {
     const c = checks[s.id]; if (!c || c.enCours) return [];
     if (!c.en_ligne) return ["Mettre en ligne : " + (c.base || "le sous-domaine") + " ne répond pas"];
@@ -75,6 +79,7 @@
     $("#m").innerHTML = modalApercu() + { commercial: vCommercial, tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
+    if (tab === "reseaux" && !soc) socCharger();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
 
@@ -103,6 +108,8 @@
     act.filter((p) => p.statut === "nouveau" && jours(p.cree) > 2).forEach((p) => al.push([p, "Nouveau depuis " + Math.floor(jours(p.cree)) + " j, sans réponse"]));
     act.filter((p) => p.statut === "contacte" && (p.packs || []).length && jours(p.packs[p.packs.length - 1].date) > 5 && !evts(p, "clic").length && !evts(p, "telecharge").length).forEach((p) => al.push([p, "Pack envoyé il y a " + Math.floor(jours(p.packs[p.packs.length - 1].date)) + " j, aucune réaction"]));
     act.filter((p) => p.statut === "demo" && jours((lastEv(p, ["clic", "telecharge"]) || {}).d) > 3 && jours((lastEv(p, ["envoye"]) || {}).d) > 3).forEach((p) => al.push([p, "A essayé : à relancer"]));
+    if (soc) soc.posts.filter((q) => q.statut !== "brouillon" && q.quand && q.quand * 1000 <= Date.now()).forEach((q) => { const reste = q.cibles.filter((n) => !["publie", "fait"].includes(((q.etats || {})[n] || {}).statut)); const m = reste.filter((n) => n !== "telegram"), a2 = reste.includes("telegram");
+      if (m.length) al.push([null, `<a href="#" data-tabgo="reseaux">Publication à faire à la main sur ${m.map((n) => RN[n]).join(", ")}</a> : ${esc(String(q.texte).slice(0, 50))}…`, true]); if (a2 && q.statut === "programme") al.push([null, `<a href="#" data-tabgo="reseaux">Publication Telegram en retard</a> (tâche cron active ?) : ${esc(String(q.texte).slice(0, 50))}…`, true]); });
     SITES.forEach((s) => { const c = checks[s.id]; if (c && !c.enCours && !c.en_ligne) al.push([null, s.nom + " ne répond pas (" + (c.base || "") + ")"]); });
     const activite = [].concat(...all.map((p) => (p.historique || []).map((h) => ({ d: h.d, nom: p.nom || p.email, t: h.txt, type: h.type, id: p.id })))).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 14);
     const ico = { recu: "📥", envoye: "📤", ouvert: "👁", clic: "🖱", telecharge: "⬇", note: "📝" };
@@ -110,7 +117,7 @@
       <div class="kpis">${kpi(act.length, "Prospects actifs")}${kpi(n7, "Nouveaux (7 j)")}${kpi(n30, "Nouveaux (30 j)")}${kpi(cnt("demo"), "Ont essayé")}${kpi(clients, "Clients")}${kpi(conv + " %", "Conversion")}${kpi(packs30, "Packs envoyés (30 j)")}${kpi(ouv, "Ouvertures (30 j)")}${kpi(clic, "Clics (30 j)")}</div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
         <section class="card"><b>Entonnoir</b><div style="margin-top:8px">${funnel}</div><p class="muted" style="margin:8px 0 0">Origine : ${Object.entries(orig).map(([k, v]) => esc(k) + " " + v).join(" · ") || "—"}</p></section>
-        <section class="card"><b>À faire maintenant ${al.length ? pill("warn", al.length) : pill("ok", "rien")}</b><ul class="tk" style="margin-top:8px">${al.slice(0, 12).map(([p, t]) => `<li><span>${p ? `<a href="#" data-opp="${esc(p.id)}"><b>${esc(p.nom || p.email)}</b></a> (${esc(p.app || "—")}) · ` : ""}${esc(t)}</span></li>`).join("") || "<li class='muted'>Aucune alerte : tout est à jour.</li>"}</ul></section>
+        <section class="card"><b>À faire maintenant ${al.length ? pill("warn", al.length) : pill("ok", "rien")}</b><ul class="tk" style="margin-top:8px">${al.slice(0, 12).map(([p, t, html]) => `<li><span>${p ? `<a href="#" data-opp="${esc(p.id)}"><b>${esc(p.nom || p.email)}</b></a> (${esc(p.app || "—")}) · ` : ""}${html ? t : esc(t)}</span></li>`).join("") || "<li class='muted'>Aucune alerte : tout est à jour.</li>"}</ul></section>
       </div>
       <h2>Par produit</h2><table><tr><th>Produit</th><th>Prospects</th><th>30 j</th><th>Ont essayé</th><th>Clients</th><th>Packs envoyés</th><th>Ouverts</th><th>Téléchargés</th></tr>${parProd.map((x) => `<tr><td><b>${esc(x.nom)}</b></td><td>${x.tot}</td><td>${x.n30}</td><td>${x.demo}</td><td>${x.cl}</td><td>${x.pk}</td><td>${x.ou}</td><td>${x.dl}</td></tr>`).join("")}</table>
       <h2>Packs commerciaux</h2><div class="grid">${PRODS.map(vPack).join("")}</div>
@@ -319,25 +326,77 @@
   }
 
   // ---------- réseaux ----------
-  const RES = [["facebook", "Facebook", (u, t) => "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(u) + "&quote=" + encodeURIComponent(t)],
-    ["linkedin", "LinkedIn", (u) => "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(u)],
-    ["x", "X", (u, t) => "https://twitter.com/intent/tweet?text=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(u)],
-    ["whatsapp", "WhatsApp", (u, t) => "https://wa.me/?text=" + encodeURIComponent(t + " " + u)],
-    ["telegram", "Telegram", (u, t) => "https://t.me/share/url?url=" + encodeURIComponent(u) + "&text=" + encodeURIComponent(t)]];
+  // ---------- réseaux sociaux : comptes, bibliothèque de packs, composition, calendrier ----------
+  function cmpLire() {
+    const t = $("#ctx"); if (!t) return;
+    cmp.texte = t.value; cmp.prod = $("#cprod").value; cmp.media = $("#cmedia").value; cmp.quand = $("#cquand").value;
+    cmp.cibles = [...document.querySelectorAll("[data-cnet]")].filter((e) => e.checked).map((e) => e.dataset.cnet);
+  }
+  async function postSave(statut, silencieux) {
+    cmpLire();
+    if (!cmp.texte.trim()) { toast("Écrivez le texte de la publication"); return null; }
+    if (!cmp.cibles.length) { toast("Choisissez au moins un réseau"); return null; }
+    const [mt, ...mk] = cmp.media ? cmp.media.split(":") : [""], quand = cmp.quand ? Math.floor(new Date(cmp.quand).getTime() / 1000) : 0;
+    const r = await api("post_save", { post: { id: cmp.id, texte: cmp.texte, prod: cmp.prod, media: cmp.media ? { type: mt, key: mk.join(":") } : null, cibles: cmp.cibles, quand, statut } });
+    if (!r.ok) { toast("Enregistrement impossible"); return null; }
+    soc.posts = r.posts; cmp.id = r.post.id; if (!silencieux) draw(); return r.post;
+  }
+
+  const RESEAUX = [["telegram", "Telegram", true], ["facebook", "Facebook", false], ["instagram", "Instagram", false], ["linkedin", "LinkedIn", false], ["tiktok", "TikTok", false], ["youtube", "YouTube", false]];
+  const RN = Object.fromEntries(RESEAUX.map(([k, n]) => [k, n]));
+  const dtLocal = (ts) => { if (!ts) return ""; const d = new Date(ts * 1000), z = (n) => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T" + z(d.getHours()) + ":" + z(d.getMinutes()); };
+  const fdate = (ts) => (ts ? new Date(ts * 1000).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "sans date");
+  const lienPost = (p, net) => "https://jawladev.com/" + (net ? "?s=" + net : "") + (p.prod ? "#" + p.prod : "");
+  const texteFinal = (p, net) => String(p.texte || "").split("{lien}").join(lienPost(p, net));
+  const ST = { brouillon: ["", "Brouillon"], programme: ["warn", "Programmé"], publie: ["ok", "Publié"], partiel: ["warn", "À finir à la main"], echec: ["ko", "Échec"] };
+  async function socCharger() { const r = await api("soc_get"); if (r.ok) { soc = r; if (tab === "reseaux") draw(); } else toast("Réseaux indisponibles"); }
   function vReseaux() {
-    const apps = SITES.filter((s) => s.id !== "vitrine");
-    return `<h1>Publier sur les réseaux</h1><div class="card"><div class="two"><div><label>Application</label><select id="pa"><option value="">JawlaDev (général)</option>${apps.map((s) => `<option value="${s.id}">${esc(s.nom)}</option>`).join("")}</select></div><div><label>Adresse à partager</label><input id="pu" value="https://jawladev.com/"></div></div>
-      <label>Texte de la publication</label><textarea id="pt" style="min-height:120px" placeholder="Nouveau : …"></textarea>
-      <div class="row" style="margin-top:8px">${RES.map(([k, l]) => `<button data-share="${k}">${l}</button>`).join("")}<button data-act="cpt">Copier le texte</button><button class="p" data-act="plan">Enregistrer au planning</button></div>
-      <p class="muted">Chaque bouton ouvre le réseau avec le texte prêt à publier (Instagram et TikTok : copier le texte puis publier depuis l'appli, avec les visuels de <code>kit-reseau/</code>). La publication automatique sans clic demande des clés d'accès (API Meta, LinkedIn…) : à brancher plus tard.</p></div>
-      <h2>Planning et brouillons</h2><table><tr><th>Date</th><th>Texte</th><th>Statut</th><th></th></tr>${(suivi.posts || []).map((p, i) => `<tr><td>${esc(p.date)}</td><td>${esc(p.txt).slice(0, 200)}</td><td><select data-ps="${i}"><option ${p.statut === "brouillon" ? "selected" : ""}>brouillon</option><option ${p.statut === "publié" ? "selected" : ""}>publié</option></select></td><td><button data-act="pdel" data-id="${i}">✕</button></td></tr>`).join("") || `<tr><td colspan="4" class="muted">Aucune publication planifiée.</td></tr>`}</table>`;
+    if (!soc) return `<h1>Réseaux</h1><p class="muted">Chargement…</p>`;
+    const L = lib, textes = (window.TEXTES_RESEAUX[L.prod] || {})[L.lang] || [];
+    const imgs = soc.images.filter((k) => k.startsWith(L.prod + "/") && k.endsWith("-" + L.lang + ".jpg")), vid = L.prod + "-" + L.lang + ".mp4";
+    const tg = soc.telegram, c = cmp;
+    const mediaOpts = soc.images.filter((k) => !c.prod || k.startsWith(c.prod + "/")).map((k) => `<option value="image:${esc(k)}" ${c.media === "image:" + k ? "selected" : ""}>Visuel · ${esc(k.replace(".jpg", ""))}</option>`).concat(soc.videos.filter((k) => !c.prod || k.startsWith(c.prod + "-")).map((k) => `<option value="video:${esc(k)}" ${c.media === "video:" + k ? "selected" : ""}>Vidéo · ${esc(k.replace(".mp4", ""))}</option>`)).join("");
+    return `<h1>Réseaux sociaux</h1>
+      <h2 style="margin-top:0">Comptes liés</h2>
+      <div class="card"><div class="row"><b>Telegram</b>${tg.token && tg.chat ? pill("ok", "Configuré : " + tg.chat) : pill("warn", "Non configuré")}<span class="muted">publication automatique (texte, visuel, vidéo)</span></div>
+        <div class="two"><div><label>Jeton du bot ${tg.token ? "(enregistré, laissez vide pour le garder)" : ""}</label><input type="password" id="tgtok" autocomplete="new-password" placeholder="123456789:AA…" dir="ltr"></div><div><label>Canal ou groupe</label><input id="tgchat" value="${esc(tg.chat || "")}" placeholder="@mon_canal" dir="ltr"></div></div>
+        <div class="row" style="margin-top:8px"><button class="p" data-act="tgsave">Enregistrer</button><button data-act="tgtest">Tester la connexion</button><button data-act="tgtest" data-msg="1">Envoyer un message test</button></div>
+        <p class="muted" style="margin:8px 0 0">Comment faire : dans Telegram, parlez à <b>@BotFather</b> → <code>/newbot</code> → copiez le jeton ; créez un canal, ajoutez le bot comme <b>administrateur</b> (droit de publier), puis saisissez le nom du canal (@…).</p></div>
+      <p class="muted">Facebook, Instagram, LinkedIn, TikTok, YouTube : <b>publication assistée</b> (texte avec lien suivi, visuel prêt, rappel au bon moment, bouton « fait »). La connexion automatique est prévue à l'étape 3.</p>
+      <h2>Bibliothèque de packs</h2>
+      <div class="card"><div class="row"><select data-lib="prod" style="width:150px">${["siraj", "sijil", "darsy"].map((x) => `<option value="${x}" ${L.prod === x ? "selected" : ""}>${NOMP[x]}</option>`).join("")}</select><select data-lib="lang" style="width:130px">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${L.lang === k ? "selected" : ""}>${v}</option>`).join("")}</select><a class="btn p" href="../api/admin.php?a=soc_zip&prod=${L.prod}&lang=${L.lang}">Télécharger le pack (zip)</a></div>
+        <div class="row" style="margin:10px 0;align-items:flex-start">${imgs.map((k) => `<figure style="margin:0;text-align:center"><img src="../api/admin.php?a=soc_img&k=${encodeURIComponent(k)}" alt="" style="height:130px;border-radius:8px;border:1px solid var(--line)"><figcaption class="muted" style="font-size:.78rem">${esc(k.split("/")[1].replace(".jpg", ""))}<br><button data-act="usemedia" data-m="image:${esc(k)}">Utiliser</button></figcaption></figure>`).join("")}
+          <figure style="margin:0;text-align:center"><video src="../assets/video/${vid}" style="height:130px;border-radius:8px;background:#111" muted controls preload="none"></video><figcaption class="muted" style="font-size:.78rem">vidéo 30 s<br><button data-act="usemedia" data-m="video:${vid}">Utiliser</button></figcaption></figure></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">${textes.map((t, i) => `<div class="card" style="margin:0"><b>${esc(t[0])}</b><pre style="white-space:pre-wrap;font:inherit;font-size:.86rem;margin:6px 0;max-height:190px;overflow:auto" ${L.lang === "ar" ? 'dir="rtl"' : ""}>${esc(t[1])}</pre><div class="row"><button class="p" data-act="usetext" data-i="${i}">Utiliser</button><button data-act="copytext" data-i="${i}">Copier (avec lien)</button></div></div>`).join("")}</div></div>
+      <h2>${c.id ? "Modifier la publication" : "Nouvelle publication"}</h2>
+      <div class="card"><label>Texte (<code>{lien}</code> = lien suivi du réseau)</label><textarea id="ctx" style="min-height:140px" ${c.lang === "ar" ? 'dir="rtl"' : ""}>${esc(c.texte)}</textarea>
+        <div class="two"><div><label>Produit (pour le lien)</label><select id="cprod"><option value="">— général —</option>${["siraj", "sijil", "darsy"].map((x) => `<option value="${x}" ${c.prod === x ? "selected" : ""}>${NOMP[x]}</option>`).join("")}</select></div>
+          <div><label>Visuel ou vidéo</label><select id="cmedia"><option value="">— aucun —</option>${mediaOpts}</select></div></div>
+        <label>Réseaux</label><div class="row">${RESEAUX.map(([k, n, auto]) => `<label style="margin:0;display:flex;gap:5px;align-items:center"><input type="checkbox" data-cnet="${k}" ${c.cibles.includes(k) ? "checked" : ""} style="width:auto"> ${n}${auto ? " ⚡" : ""}</label>`).join("")}</div><p class="muted" style="margin:2px 0 8px;font-size:.8rem">⚡ = publication automatique ; les autres : à publier à la main avec le texte et le visuel prêts.</p>
+        <div class="two"><div><label>Date et heure (vide = brouillon / maintenant)</label><input type="datetime-local" id="cquand" value="${esc(c.quand)}"></div><div></div></div>
+        <div class="row" style="margin-top:8px"><button class="p" data-act="postnow">Publier maintenant</button><button data-act="postplan">Programmer</button><button data-act="postdraft">Enregistrer le brouillon</button><button data-act="postnew">Nouveau</button></div></div>
+      <h2>Calendrier</h2>${vCalendrier()}
+      <div class="card"><b>Planifier 4 semaines automatiquement</b><p class="muted" style="margin:4px 0 8px">Crée 3 publications par semaine (mardi, jeudi, samedi à 10 h), un produit par semaine à tour de rôle (Siraj, Sijil, Darsy+), avec le visuel carré. Vous pouvez ensuite modifier ou supprimer chaque publication.</p>
+        <div class="row"><select id="plang" style="width:130px">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>${RESEAUX.map(([k, n]) => `<label style="margin:0;display:flex;gap:5px;align-items:center"><input type="checkbox" data-pnet="${k}" ${["telegram", "facebook", "instagram", "linkedin"].includes(k) ? "checked" : ""} style="width:auto"> ${n}</label>`).join("")}<button class="p" data-act="plan4">Planifier</button></div></div>
+      <div class="card"><b>Publication automatique (tâche cron)</b><p class="muted" style="margin:4px 0 8px">Pour que les publications programmées sur Telegram partent à l'heure, ajoutez dans cPanel → Tâches cron une tâche toutes les <b>15 minutes</b> :</p>
+        <div class="row" style="flex-wrap:nowrap"><input readonly value="curl -s &quot;${esc(soc.cron)}&quot; > /dev/null" dir="ltr"><button data-copy="curl -s &quot;${esc(soc.cron)}&quot; > /dev/null">Copier</button></div></div>`;
+  }
+  function vCalendrier() {
+    const L = soc.posts.slice().sort((a, b) => (a.quand || 9e12) - (b.quand || 9e12));
+    if (!L.length) return `<p class="muted">Aucune publication pour l'instant.</p>`;
+    const carte = (p) => { const [cl, nom] = ST[p.statut] || ["", p.statut], t = p.media ? (p.media.type === "image" ? `<img src="../api/admin.php?a=soc_img&k=${encodeURIComponent(p.media.key)}" alt="" style="height:54px;border-radius:6px;float:inline-start;margin-inline-end:10px">` : "🎬 ") : "";
+      const et = p.cibles.map((n) => { const e = (p.etats || {})[n] || {}, s = e.statut; return `<span class="pill ${s === "publie" || s === "fait" ? "ok" : s === "echec" ? "ko" : s === "a_faire" ? "warn" : ""}" title="${esc(e.erreur || "")}">${esc(RN[n])}${s === "echec" ? " ✗" : s === "publie" || s === "fait" ? " ✓" : ""}</span>${s === "a_faire" ? `<button data-act="postfait" data-id="${p.id}" data-net="${n}" style="padding:1px 8px">fait</button>` : ""}`; }).join(" ");
+      return `<div class="card" style="margin:0 0 8px"><div class="row"><b>${esc(fdate(p.quand))}</b>${pill(cl, nom)}${p.prod ? `<span class="muted">${esc(NOMP[p.prod] || p.prod)}</span>` : ""}<span class="sp"></span><button data-act="postedit" data-id="${p.id}">Modifier</button>${p.statut !== "publie" ? `<button data-act="postpub" data-id="${p.id}">Publier maintenant</button>` : ""}<button class="d" data-act="postdel" data-id="${p.id}">✕</button></div>
+        <div style="margin-top:6px">${t}<span style="font-size:.9rem">${esc(String(p.texte).replace(/\s+/g, " ").slice(0, 160))}</span></div><div class="row" style="margin-top:6px">${et}</div></div>`; };
+    return L.map(carte).join("");
   }
 
   // ---------- événements ----------
   document.addEventListener("click", async (e) => {
     const pk = e.target.closest("[data-bkpick]");
     if (pk) { e.preventDefault(); const [id, ...r] = pk.dataset.bkpick.split(":"); const i = document.querySelector('[data-bk="' + id + ':dossier"]'); if (i) i.value = r.join(":"); return; }
-    const t = e.target.closest("button,.kpi,tr.clk,a[data-opp],.modal"); if (!t) return;
+    const t = e.target.closest("button,.kpi,tr.clk,a[data-opp],a[data-tabgo],.modal"); if (!t) return;
+    if (tab === "reseaux" && soc) cmpLire();
     if (t.classList.contains("modal") && e.target !== t) return;
     if (t.tagName === "A") e.preventDefault();
     if (tab === "sauv" && bk) bkSync();
@@ -347,9 +406,9 @@
     if (d.fs !== undefined) { filt.statut = d.fs; filt.archive = false; return draw(); }
     if (d.fa) { filt.archive = !filt.archive; filt.statut = ""; return draw(); }
     if (d.p) { sel = d.p; return draw(); }
+    if (d.tabgo) { tab = d.tabgo; return draw(); }
     if (d.opp) { tab = "ventes"; sel = d.opp; return draw(); }
     if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast("Copié"); } catch (x) {} return; }
-    if (d.share) { const u = $("#pu").value, tx = $("#pt").value; const r = RES.find((x) => x[0] === d.share); window.open(r[2](u, tx), "_blank", "noopener"); return; }
     const p = sel ? prospects.find((x) => x.id === sel) : null;
     switch (d.act) {
       case "doclink": { const r = await api("doc_link", { f: d.f, jours: 30 }); if (r.ok) { try { await navigator.clipboard.writeText(r.url); toast("Lien copié (valable " + r.jours + " jours)"); } catch (x) { prompt("Copiez ce lien :", r.url); } } else toast("Lien impossible"); return; }
@@ -373,6 +432,24 @@
       case "seqstop": { if (!p) return; const r = await api("seq_etat", { id: p.id, act: "stop" }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances arrêtées"); } return; }
       case "seqstart": { if (!p) return; const prod = $("#fpk").value || p.app; if (!PRODS.includes(prod)) { toast("Choisissez Siraj, Sijil ou Darsy+"); return; } const r = await api("seq_etat", { id: p.id, act: "start", prod }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances lancées"); } return; }
       case "optout": if (p) return majP({ id: p.id, optout: !p.optout }, p.optout ? "Désinscription annulée" : "Marqué « STOP » : plus de messages automatiques");
+      case "tgsave": { const r = await api("soc_compte", { token: $("#tgtok").value.trim(), chat: $("#tgchat").value.trim() }); if (r.ok) { toast("Telegram enregistré"); await socCharger(); } else toast(r.err === "jeton" ? "Jeton invalide (format 123456789:AA…)" : r.err === "canal" ? "Canal invalide (@nom_du_canal)" : "Enregistrement impossible"); return; }
+      case "tgtest": { toast("Test en cours…"); const r = await api("soc_test", { message: !!d.msg }); toast(r.ok ? "Connexion OK : bot @" + r.bot + " → " + r.canal : r.err || "Échec du test"); return; }
+      case "usemedia": cmp.media = d.m; cmp.prod = cmp.prod || lib.prod; return draw();
+      case "usetext": { const tx = ((window.TEXTES_RESEAUX[lib.prod] || {})[lib.lang] || [])[+d.i]; if (!tx) return; cmp.texte = tx[1]; cmp.prod = lib.prod; cmp.lang = lib.lang; cmp.id = ""; if (!cmp.media) cmp.media = "image:" + lib.prod + "/carre-" + lib.lang + ".jpg"; draw(); const el = $("#ctx"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      case "copytext": { const tx = ((window.TEXTES_RESEAUX[lib.prod] || {})[lib.lang] || [])[+d.i]; if (!tx) return; try { await navigator.clipboard.writeText(texteFinal({ texte: tx[1], prod: lib.prod }, "social")); toast("Texte copié"); } catch (x) {} return; }
+      case "postnew": cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }; return draw();
+      case "postedit": { const q = soc.posts.find((x) => x.id === d.id); if (!q) return; cmp = { id: q.id, texte: q.texte, prod: q.prod || "", media: q.media ? q.media.type + ":" + q.media.key : "", cibles: q.cibles.slice(), quand: dtLocal(q.quand), lang: "fr" }; draw(); const el = $("#ctx"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      case "postdraft": { const q = await postSave("brouillon"); if (q) toast("Brouillon enregistré"); return; }
+      case "postplan": { if (!cmp.quand) { toast("Choisissez la date et l'heure"); return; } const q = await postSave("programme"); if (q) toast("Publication programmée"); return; }
+      case "postnow": { const q = await postSave("brouillon", true); if (!q) return; toast("Publication en cours…"); const r = await api("post_publish", { id: q.id }); if (r.posts) soc.posts = r.posts; draw(); toast(r.ok ? "Publié" : "Problème : " + (r.err || "voir le détail du calendrier")); return; }
+      case "postpub": { if (!confirm("Publier maintenant ?")) return; toast("Publication en cours…"); const r = await api("post_publish", { id: d.id }); if (r.posts) soc.posts = r.posts; draw(); toast(r.ok ? "Publié" : "Problème : " + (r.err || "voir le détail")); return; }
+      case "postdel": { if (!confirm("Supprimer cette publication ?")) return; const r = await api("post_delete", { id: d.id }); if (r.posts) { soc.posts = r.posts; draw(); } return; }
+      case "postfait": { const r = await api("post_fait", { id: d.id, net: d.net }); if (r.posts) { soc.posts = r.posts; draw(); toast("Marqué comme publié"); } return; }
+      case "plan4": { const lg = $("#plang").value, nets = [...document.querySelectorAll("[data-pnet]")].filter((e) => e.checked).map((e) => e.dataset.pnet); if (!nets.length) { toast("Choisissez au moins un réseau"); return; }
+        const dt = new Date(); dt.setHours(10, 0, 0, 0); dt.setDate(dt.getDate() + 1); while (dt.getDay() !== 2) dt.setDate(dt.getDate() + 1); let n = 0;
+        for (let w = 0; w < 4; w++) { const prod = PRODS[w % 3], tx = (window.TEXTES_RESEAUX[prod] || {})[lg] || []; for (let k = 0; k < 3; k++) { const day = new Date(dt); day.setDate(dt.getDate() + w * 7 + k * 2);
+          const r = await api("post_save", { post: { texte: (tx[k] || tx[0])[1], prod, media: { type: "image", key: prod + "/carre-" + lg + ".jpg" }, cibles: nets, quand: Math.floor(day.getTime() / 1000), statut: "programme" } }); if (r.ok) { soc.posts = r.posts; n++; } } }
+        draw(); toast(n + " publications planifiées"); return; }
       case "all": return verifierTout();
       case "chk": return verifier(d.id);
       case "tkadd": { const i = $('[data-newtk="' + d.id + '"]'); if (i.value.trim()) { A(d.id).taches.push({ t: i.value.trim().slice(0, 200), fait: false }); save(); draw(); } return; }
@@ -385,9 +462,6 @@
       case "delp": if (p && confirm("Supprimer définitivement cette fiche ?")) { await api("prospect_delete", { id: p.id }); prospects = prospects.filter((x) => x.id !== p.id); sel = null; draw(); } return;
       case "addh": { const n = $("#nh").value.trim(); if (n) return majP({ id: sel, note_hist: n }, "Note ajoutée"); return; }
       case "send": { const r = await api("envoyer", { id: sel, de: $("#de").value, a: (lire().email || "").trim(), sujet: $("#sj").value, texte: $("#tx").value }); toast(r.ok ? "E-mail envoyé" : "Envoi impossible (" + (r.err || "erreur") + ")"); if (r.ok) charger2(); return; }
-      case "cpt": try { await navigator.clipboard.writeText($("#pt").value); toast("Texte copié"); } catch (x) {} return;
-      case "plan": { const tx = $("#pt").value.trim(); if (!tx) return; (suivi.posts = suivi.posts || []).unshift({ id: Date.now(), txt: tx.slice(0, 2000), date: today(), statut: "brouillon" }); save(); return draw(); }
-      case "pdel": suivi.posts.splice(+d.id, 1); save(); return draw();
     }
   });
   async function charger2() { const r = await api("etat"); if (r.ok) { prospects = r.prospects || []; draw(); } }
@@ -395,11 +469,12 @@
     const t = e.target, d = t.dataset;
     if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value]; t.value = ""; api("doc_link", { f: x.f, jours: 30 }).then((r) => { if (r.ok) { const tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " (lien valable " + r.jours + " jours) : " + r.url + "\n"; } else toast("Lien impossible"); }); } return; }
     if (d.demo) { A(d.demo).demo = t.checked; save(); return draw(); }
+    if (d.lib) { lib[d.lib] = t.value; return draw(); }
+    if (t.id === "cprod") { cmpLire(); return draw(); }
     if (d.lien) { lienSel[d.lien] = t.value; return draw(); }
     if (d.tk) { const [id, i] = d.tk.split(":"); A(id).taches[+i].fait = t.checked; save(); return draw(); }
     if (d.kit) { const [id, k] = d.kit.split(":"); A(id)[k].etat = t.value; if (t.value === "jour") A(id)[k].date = today(); save(); return draw(); }
     if (d.kd) { const [id, k] = d.kd.split(":"); A(id)[k].date = t.value; save(); return; }
-    if (d.ps) { suivi.posts[+d.ps].statut = t.value; save(); }
   });
   start();
 })();
