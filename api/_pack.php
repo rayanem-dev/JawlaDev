@@ -13,7 +13,7 @@ function pk_catalogue(): array {
       'en' => ['tag' => 'Manage your tutoring school simply', 'pts' => ['Students, groups, a shared calendar and attendance in seconds', 'Payments, numbered receipts and clear accounting (collected, spent, result)', 'A parent space: payments and session follow-up']],
       'ar' => ['tag' => 'سيّر مدرسة الدعم بكل بساطة', 'pts' => ['التلاميذ والأفواج وتقويم مشترك وتسجيل الحضور في ثوانٍ', 'المدفوعات ووصولات مرقّمة ومحاسبة واضحة (المحصَّل والمصاريف والنتيجة)', 'فضاء للأولياء لمتابعة المدفوعات والحصص']]],
     'sijil' => ['nom' => 'Sijil', 'color' => '#2A6FDB', 'logo' => 'logo-sijil.png', 'boite' => 'sijil', 'gratuit' => false,
-      'essai' => ['url' => 'https://jawladev.com/sijil/?c=DEMO', 'mode' => 'demo'],
+      'essai' => ['url' => 'https://sijil.jawladev.com/?c=DEMO', 'mode' => 'demo'],
       'docs' => ['fr' => ['Sijil-Presentation.pptx'], 'ar' => ['Sijil-Presentation.pptx'], 'en' => ['Sijil-Presentation.pptx']],
       'fr' => ['tag' => 'La gestion du temps de travail du personnel en rotation', 'pts' => ['Pointage en un clic, calendrier et rotation travail / repos', 'Demandes (congés, attestations…) et documents au même endroit', 'Attachement validé puis facture, avec exports PDF et Excel']],
       'en' => ['tag' => 'Working time management for rotating staff', 'pts' => ['One-click attendance, calendar and work / rest rotation', 'Requests (leave, certificates…) and documents in one place', 'Validated statement then invoice, with PDF and Excel exports']],

@@ -30,7 +30,7 @@ Serveur local (`python3 -m http.server`), puis, avec Playwright (Chromium) : les
 ## À faire (suite de la migration)
 1. **Darsy+** : quand `https://darsy.jawladev.com/` répond (session Darsy+), passer `url`, `feed` et `liveLogo` de `rayanem-dev.github.io/darsy/` à `https://darsy.jawladev.com/` (dernière référence GitHub de la vitrine).
 2. **Siraj** : activée dans `apps` (bêta, `https://siraj.jawladev.com/`). Siraj Pro est retiré de la vitrine pour le moment (à recréer dans `upcoming` quand le projet démarre).
-3. **Sijil** : le bouton « Demander une démo » ouvre `https://jawladev.com/sijil/` ; l'essai étant immédiat (`demo` / `demo`), le renommer « Essayer la démo » ; adresse à passer en `https://sijil.jawladev.com/` quand la session Sijil la bascule.
+3. **Sijil** : adresse passée en `https://sijil.jawladev.com/` (26/11).
 4. **Pompa, Boutika, Horeca, Insaat** : ajouter `feed` / `liveLogo` (Pompa, Insaat), retirer `enLigne: false` (Boutika ; Horeca activée le 24/11) et ouvrir leur fiche seulement après l'annonce de leur session ; remplacer le bouton WhatsApp de Pompa par la démo quand elle existe.
 5. **Insaat** : la capture de l'accueil montre des photos de récitants (droit à l'image) : la remplacer par une capture sans portrait ou obtenir l'autorisation.
 6. Passer le dépôt en privé (le propriétaire le fait ; `pages.yml` est déjà retiré).
@@ -81,3 +81,6 @@ Fait : historique des versions lu sur `nouveautes.json`, **dernières récitatio
 1. **Annonce automatique** de chaque nouvelle récitation (« Nouvelle récitation : … ») sur Telegram, Facebook, LinkedIn avec lien suivi : `posts-cron.php` compare la liste des albums au dernier identifiant vu (à stocker dans `_data/`), crée un post par nouvel album (texte FR / EN / AR, visuel Insaat sans portrait, réseaux réglables, modifiable dans le calendrier).
 2. Reprendre le même principe pour les autres applications dès qu'elles publient `nouveautes.json` (Sijil, Siraj, Darsy+ : à demander à leurs sessions) : ajouter leur adresse dans `SOURCES` de `api/nouveautes.php`.
 3. Récitations : un lien par sourate (au lieu de l'album du récitant) si Insaat expose une liste publique des sourates récentes.
+
+### Étiquettes alpha / bêta (26/11)
+Retirées (produit terminé, en ligne, contrat vérifié) pour **Siraj, Sijil, Horeca, Boutika, Insaat**. Restent : **Darsy+ (alpha)** (session Darsy+ à terminer : démo en un clic, kit) et **Pompa (bêta)** (le `version.json` de `pompa.jawladev.com` n'a pas l'en-tête CORS `Access-Control-Allow-Origin: https://jawladev.com` : sa session doit l'ajouter ; ensuite retirer `stage`). Un produit sans `stage` dans `data.js` n'affiche que « Terminé ».
