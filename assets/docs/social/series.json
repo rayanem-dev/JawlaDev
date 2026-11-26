@@ -312,9 +312,9 @@
     "ar": "التذكيرات والعائلة"
    },
    "texte": {
-    "fr": "🔔 Darsy+ · Rappels et famille\n\n✅ Rappels automatiques dans Google Agenda\n✅ Inviter jusqu'à 5 personnes de la famille par e-mail\n✅ Case « Rester connecté » pendant 30 jours\n\n100 % gratuit pour toute la famille 👉 {lien}\n\n#DarsyPlus #CoursParticuliers #Parents #JawlaDev",
-    "en": "🔔 Darsy+ · Reminders and family\n\n✅ Automatic reminders in Google Calendar\n✅ Invite up to 5 family members by e-mail\n✅ “Stay signed in” option for 30 days\n\n100% free for the whole family 👉 {lien}\n\n#DarsyPlus #PrivateLessons #Parents #JawlaDev",
-    "ar": "🔔 درسي+ · التذكيرات والعائلة\n\n✅ تذكيرات تلقائية في تقويم جوجل\n✅ دعوة حتى 5 أفراد من العائلة عبر البريد\n✅ خيار «البقاء متصلاً» لمدة 30 يوماً\n\nمجاني تمامًا لكل العائلة 👉 {lien}\n\n#درسي_بلس #دروس_خصوصية #الأولياء #JawlaDev"
+    "fr": "🔔 Darsy+ · Rappels et famille\n\n✅ Rappels par e-mail la veille et le matin, et abonnement à l'agenda du téléphone\n✅ Inviter jusqu'à 5 personnes de la famille par e-mail\n✅ Case « Rester connecté » pendant 30 jours\n\n100 % gratuit pour toute la famille 👉 {lien}\n\n#DarsyPlus #CoursParticuliers #Parents #JawlaDev",
+    "en": "🔔 Darsy+ · Reminders and family\n\n✅ E-mail reminders the evening before and in the morning, plus a subscription to your phone's calendar\n✅ Invite up to 5 family members by e-mail\n✅ “Stay signed in” option for 30 days\n\n100% free for the whole family 👉 {lien}\n\n#DarsyPlus #PrivateLessons #Parents #JawlaDev",
+    "ar": "🔔 درسي+ · التذكيرات والعائلة\n\n✅ تذكيرات بالبريد في اليوم السابق وفي الصباح، واشتراك في تقويم الهاتف\n✅ دعوة حتى 5 أفراد من العائلة عبر البريد\n✅ خيار «البقاء متصلاً» لمدة 30 يوماً\n\nمجاني تمامًا لكل العائلة 👉 {lien}\n\n#درسي_بلس #دروس_خصوصية #الأولياء #JawlaDev"
    },
    "shot": "assets/img/darsy-3.jpg",
    "shotAr": "assets/img/darsy-ar-3.jpg"
@@ -327,9 +327,9 @@
     "ar": "البيانات والراحة"
    },
    "texte": {
-    "fr": "☁️ Darsy+ · Données et confort\n\n✅ Sauvegarde : exporter, importer ou vider ses données\n✅ Un fichier Google Sheets par compte : rien n'est mélangé avec d'autres familles\n✅ Français, arabe, anglais ; mode clair ou sombre ; thème de couleurs au choix\n✅ S'installe sur le téléphone comme une vraie application\n\n100 % gratuit pour toute la famille 👉 {lien}\n\n#DarsyPlus #CoursParticuliers #Parents #JawlaDev",
-    "en": "☁️ Darsy+ · Data and comfort\n\n✅ Backup: export, import or clear your data\n✅ One Google Sheets file per account: nothing mixed with other families\n✅ French, Arabic, English; light or dark mode; colour theme of your choice\n✅ Installs on your phone like a real app\n\n100% free for the whole family 👉 {lien}\n\n#DarsyPlus #PrivateLessons #Parents #JawlaDev",
-    "ar": "☁️ درسي+ · البيانات والراحة\n\n✅ نسخ احتياطي: تصدير البيانات أو استيرادها أو مسحها\n✅ ملف Google Sheets لكل حساب: لا اختلاط مع عائلات أخرى\n✅ العربية والفرنسية والإنجليزية؛ وضع فاتح أو داكن؛ ألوان على اختيارك\n✅ يُثبَّت على الهاتف كتطبيق حقيقي\n\nمجاني تمامًا لكل العائلة 👉 {lien}\n\n#درسي_بلس #دروس_خصوصية #الأولياء #JawlaDev"
+    "fr": "☁️ Darsy+ · Données et confort\n\n✅ Sauvegarde : exporter, importer ou vider ses données\n✅ Un espace privé par famille : rien n'est mélangé avec d'autres familles\n✅ Français, arabe, anglais ; mode clair ou sombre ; thème de couleurs au choix\n✅ S'installe sur le téléphone comme une vraie application\n\n100 % gratuit pour toute la famille 👉 {lien}\n\n#DarsyPlus #CoursParticuliers #Parents #JawlaDev",
+    "en": "☁️ Darsy+ · Data and comfort\n\n✅ Backup: export, import or clear your data\n✅ A private space per family: nothing mixed with other families\n✅ French, Arabic, English; light or dark mode; colour theme of your choice\n✅ Installs on your phone like a real app\n\n100% free for the whole family 👉 {lien}\n\n#DarsyPlus #PrivateLessons #Parents #JawlaDev",
+    "ar": "☁️ درسي+ · البيانات والراحة\n\n✅ نسخ احتياطي: تصدير البيانات أو استيرادها أو مسحها\n✅ فضاء خاص لكل عائلة: لا اختلاط مع عائلات أخرى\n✅ العربية والفرنسية والإنجليزية؛ وضع فاتح أو داكن؛ ألوان على اختيارك\n✅ يُثبَّت على الهاتف كتطبيق حقيقي\n\nمجاني تمامًا لكل العائلة 👉 {lien}\n\n#درسي_بلس #دروس_خصوصية #الأولياء #JawlaDev"
    },
    "shot": "assets/img/darsy-1.jpg",
    "shotAr": "assets/img/darsy-ar-1.jpg"
