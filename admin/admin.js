@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -52,7 +52,7 @@
     if (!r.ok) return start();
     suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
     prospects = r.prospects || [];
-    socCharger();
+    comCharger(); socCharger();
     const sq = await api("seq_get"); if (sq.ok) { seqconf = sq.conf; seqcron = sq.cron; seqcat = sq.catalogue; }
     const fc = await api("form_get"); if (fc.ok && fc.conf && !Array.isArray(fc.conf)) { fconf = fc.conf; fconf.general = fconf.general || {}; fconf.apps = fconf.apps || {}; }
     draw(); verifierTout();
@@ -75,9 +75,9 @@
 
   // ---------- rendu ----------
   function draw() {
-    const tabs = [["commercial", "Commercial"], ["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
+    const tabs = [["commercial", "Commercial"], ["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["devis", "Devis"], ["licences", "Clients & licences"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main id="m"></main>`;
-    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
     if (tab === "reseaux" && !soc) socCharger();
@@ -112,6 +112,8 @@
     if (soc) soc.posts.filter((q) => q.statut !== "brouillon" && q.quand && q.quand * 1000 <= Date.now()).forEach((q) => { const reste = q.cibles.filter((n) => !["publie", "fait"].includes(((q.etats || {})[n] || {}).statut)); const m = reste.filter((n) => n !== "telegram"), a2 = reste.includes("telegram");
       if (m.length) al.push([null, `<a href="#" data-tabgo="reseaux">Publication à faire à la main sur ${m.map((n) => RN[n]).join(", ")}</a> : ${esc(String(q.texte).slice(0, 50))}…`, true]); if (a2 && q.statut === "programme") al.push([null, `<a href="#" data-tabgo="reseaux">Publication Telegram en retard</a> (tâche cron active ?) : ${esc(String(q.texte).slice(0, 50))}…`, true]); });
     if (soc) ["facebook", "instagram", "linkedin"].forEach((n) => { const a = soc[n]; if (a && a.expire && (Date.parse(a.expire) - Date.now()) / 864e5 < 10) al.push([null, `<a href="#" data-tabgo="reseaux">Jeton ${RN[n]} à renouveler</a> avant le ${esc(a.expire)}`, true]); });
+    if (com) { com.licences.filter((x) => x.statut === "actif" && x.fin).forEach((x) => { const r = jRest(x.fin); if (r !== null && r <= 14) al.push([null, `<a href="#" data-tabgo="licences">${esc(x.client)}</a> : ${esc(NOMP[x.prod] || x.prod)} ${r < 0 ? "expiré depuis " + -r + " j" : "se termine dans " + r + " j"}`, true]); });
+      com.devis.filter((x) => x.statut === "envoye" && jours(x.envoye) > 7).forEach((x) => al.push([null, `<a href="#" data-tabgo="devis">Devis ${esc(x.num)}</a> envoyé il y a ${Math.floor(jours(x.envoye))} j, sans réponse (${esc(x.client)})`, true])); }
     SITES.forEach((s) => { const c = checks[s.id]; if (c && !c.enCours && !c.en_ligne) al.push([null, s.nom + " ne répond pas (" + (c.base || "") + ")"]); });
     const activite = [].concat(...all.map((p) => (p.historique || []).map((h) => ({ d: h.d, nom: p.nom || p.email, t: h.txt, type: h.type, id: p.id })))).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 14);
     const ico = { recu: "📥", envoye: "📤", ouvert: "👁", clic: "🖱", telecharge: "⬇", note: "📝" };
@@ -122,10 +124,64 @@
         <section class="card"><b>À faire maintenant ${al.length ? pill("warn", al.length) : pill("ok", "rien")}</b><ul class="tk" style="margin-top:8px">${al.slice(0, 12).map(([p, t, html]) => `<li><span>${p ? `<a href="#" data-opp="${esc(p.id)}"><b>${esc(p.nom || p.email)}</b></a> (${esc(p.app || "—")}) · ` : ""}${html ? t : esc(t)}</span></li>`).join("") || "<li class='muted'>Aucune alerte : tout est à jour.</li>"}</ul></section>
       </div>
       <h2>Par produit</h2><table><tr><th>Produit</th><th>Prospects</th><th>30 j</th><th>Ont essayé</th><th>Clients</th><th>Packs envoyés</th><th>Ouverts</th><th>Téléchargés</th></tr>${parProd.map((x) => `<tr><td><b>${esc(x.nom)}</b></td><td>${x.tot}</td><td>${x.n30}</td><td>${x.demo}</td><td>${x.cl}</td><td>${x.pk}</td><td>${x.ou}</td><td>${x.dl}</td></tr>`).join("")}</table>
+      ${vVisites()}
       <h2>Packs commerciaux</h2><div class="grid">${PRODS.map(vPack).join("")}</div>
       <h2>Relances automatiques</h2>${vSeq()}
       <h2>Liens traçables (origine des prospects)</h2>${vLiens()}
       <h2>Activité récente</h2><table>${activite.map((a) => `<tr class="clk" data-opp="${esc(a.id)}"><td style="white-space:nowrap">${esc(String(a.d).slice(0, 16).replace("T", " "))}</td><td>${ico[a.type] || "•"} <b>${esc(a.nom)}</b></td><td>${esc(a.t)}</td></tr>`).join("") || "<tr><td class='muted'>Aucune activité pour l'instant.</td></tr>"}</table>`;
+  }
+  // ---------- devis, licences et visites ----------
+  async function comCharger() { const r = await api("com_get"); if (r.ok) { com = r; if (["commercial", "devis", "licences"].includes(tab)) draw(); } }
+  const DA = (n) => Number(n || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " DA";
+  const SDV = { brouillon: ["", "Brouillon"], envoye: ["warn", "Envoyé"], accepte: ["ok", "Accepté"], refuse: ["ko", "Refusé"] };
+  const nouveauDevis = (pro) => ({ id: "", pid: pro ? pro.id : "", client: pro ? pro.nom || "" : "", societe: pro ? pro.societe || "" : "", email: pro ? pro.email || "" : "", prod: pro ? pro.app || "" : "", langue: pro && pro.lang ? pro.lang : "fr", validite: 30, remise: 0, tva: 0, notes: "", lignes: [{ d: "", q: 1, pu: 0 }] });
+  function dvTotal(x) { const ht = x.lignes.reduce((a, l) => a + (+l.q || 0) * (+l.pu || 0), 0), net = ht * (1 - Math.min(100, Math.max(0, +x.remise || 0)) / 100); return { ht, net, ttc: net * (1 + Math.min(100, Math.max(0, +x.tva || 0)) / 100) }; }
+  function dvLire() {
+    if (!dvEd || !$("#dvclient")) return;
+    Object.assign(dvEd, { client: $("#dvclient").value, societe: $("#dvsoc").value, email: $("#dvmail").value, prod: $("#dvprod").value, langue: $("#dvlang").value, validite: +$("#dvval").value || 30, remise: +$("#dvrem").value || 0, tva: +$("#dvtva").value || 0, notes: $("#dvnotes").value });
+    dvEd.lignes = [...document.querySelectorAll("[data-dvl]")].map((e) => e.dataset.dvl).filter((v, i, a) => a.indexOf(v) === i).map((i) => ({ d: $('[data-dvd="' + i + '"]').value, q: +$('[data-dvq="' + i + '"]').value || 0, pu: +$('[data-dvp="' + i + '"]').value || 0 }));
+  }
+  function vDevis() {
+    if (!com) return `<h1>Devis</h1><p class="muted">Chargement…</p>`;
+    const S = com.societe;
+    const soc = `<details class="card"><summary style="cursor:pointer"><b>Mon entreprise et mes offres</b> <span class="muted">(en-tête des devis)</span></summary><div class="two">${[["nom", "Nom"], ["adresse", "Adresse"], ["ville", "Ville"], ["nif", "NIF"], ["rc", "RC / NIS"], ["email", "E-mail"], ["tel", "Téléphone (facultatif)"]].map(([k, l]) => `<div><label>${l}</label><input data-soc="${k}" value="${esc(S[k] || "")}"></div>`).join("")}</div>
+      <label>Offres (prix à renseigner par vos soins : aucune valeur n'est inventée)</label><div id="offres">${com.offres.concat([{ nom: "", prod: "", prix: 0 }]).map((o, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:4px"><input data-of="${i}:nom" value="${esc(o.nom)}" placeholder="Nom de l'offre (ex. Siraj — abonnement annuel)"><select data-of="${i}:prod" style="width:130px"><option value=""></option>${Object.keys(NOMP).map((k) => `<option value="${k}" ${o.prod === k ? "selected" : ""}>${NOMP[k]}</option>`).join("")}</select><input type="number" min="0" data-of="${i}:prix" value="${o.prix || ""}" placeholder="Prix DA" style="width:130px"></div>`).join("")}</div>
+      <button class="p" data-act="socsave" style="margin-top:6px">Enregistrer</button></details>`;
+    if (dvEd) { const t = dvTotal(dvEd); return `<h1>${dvEd.id ? "Modifier le devis" : "Nouveau devis"}</h1>${soc}<div class="card"><div class="two"><div><label>Client</label><input id="dvclient" value="${esc(dvEd.client)}"></div><div><label>Société du client</label><input id="dvsoc" value="${esc(dvEd.societe)}"></div><div><label>E-mail du client</label><input id="dvmail" type="email" value="${esc(dvEd.email)}" dir="ltr"></div>
+      <div><label>Produit</label><select id="dvprod"><option value=""></option>${Object.keys(NOMP).map((k) => `<option value="${k}" ${dvEd.prod === k ? "selected" : ""}>${NOMP[k]}</option>`).join("")}</select></div><div><label>Langue du devis</label><select id="dvlang">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${dvEd.langue === k ? "selected" : ""}>${v}</option>`).join("")}</select></div><div><label>Validité (jours)</label><input id="dvval" type="number" min="1" value="${dvEd.validite}"></div></div>
+      <label>Lignes</label>${dvEd.lignes.map((l, i) => `<div class="row" style="flex-wrap:nowrap;margin-bottom:4px"><input data-dvl="${i}" data-dvd="${i}" value="${esc(l.d)}" placeholder="Désignation"><input data-dvq="${i}" type="number" step="any" value="${l.q}" style="width:80px" title="Quantité"><input data-dvp="${i}" type="number" step="any" value="${l.pu}" style="width:130px" title="Prix unitaire DA"><button class="d" data-act="dvrm" data-i="${i}">✕</button></div>`).join("")}
+      <div class="row"><button data-act="dvadd">+ Ligne</button>${com.offres.length ? `<select id="dvoffre" style="width:240px"><option value="">+ Ajouter une offre…</option>${com.offres.map((o, i) => `<option value="${i}">${esc(o.nom)} (${DA(o.prix)})</option>`).join("")}</select>` : ""}</div>
+      <div class="two" style="margin-top:8px"><div><label>Remise %</label><input id="dvrem" type="number" min="0" max="100" value="${dvEd.remise}"></div><div><label>TVA % (0 = sans TVA)</label><input id="dvtva" type="number" min="0" max="100" value="${dvEd.tva}"></div></div>
+      <p style="margin:10px 0"><b>Total : ${DA(t.ttc)}</b> <span class="muted">(HT ${DA(t.ht)}${dvEd.remise ? ", après remise " + DA(t.net) : ""})</span></p><label>Conditions / notes</label><textarea id="dvnotes">${esc(dvEd.notes)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="p" data-act="dvsave">Enregistrer</button><button data-act="dvsend">Enregistrer et envoyer au client</button><button data-act="dvcancel">Fermer</button></div></div>`; }
+    const L = com.devis;
+    return `<h1>Devis</h1>${soc}<div class="row" style="margin:10px 0"><button class="p" data-act="dvnew">+ Nouveau devis</button><span class="muted">${L.filter((x) => x.statut === "accepte").length} accepté(s) · ${L.filter((x) => x.statut === "envoye").length} en attente</span></div>
+      <table><tr><th>N°</th><th>Client</th><th>Produit</th><th>Total</th><th>Statut</th><th></th></tr>${L.map((x) => `<tr><td><b>${esc(x.num)}</b><div class="muted">${esc(String(x.cree).slice(0, 10))}</div></td><td>${esc(x.client)}<div class="muted">${esc(x.email)}</div></td><td>${esc(NOMP[x.prod] || x.prod)}</td><td>${DA(x.total.ttc)}</td><td>${pill(...(SDV[x.statut] || ["", x.statut]))}${x.vu ? '<div class="muted">consulté</div>' : ""}</td>
+        <td><button data-act="dvedit" data-id="${x.id}">Modifier</button> ${x.statut !== "brouillon" ? `<a class="btn" href="${esc(x.lien)}" target="_blank" rel="noopener">Voir</a> ` : ""}${x.email ? `<button data-act="dvsend2" data-id="${x.id}">${x.statut === "brouillon" ? "Envoyer" : "Renvoyer"}</button> ` : ""}<select data-dvs="${x.id}" style="width:105px">${Object.entries(SDV).map(([k, v]) => `<option value="${k}" ${x.statut === k ? "selected" : ""}>${v[1]}</option>`).join("")}</select> <button class="d" data-act="dvdel" data-id="${x.id}">✕</button></td></tr>`).join("") || `<tr><td colspan="6" class="muted">Aucun devis.</td></tr>`}</table>`;
+  }
+  const jRest = (iso) => (iso ? Math.round((Date.parse(iso) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5) : null);
+  function vLicences() {
+    if (!com) return `<h1>Clients & licences</h1><p class="muted">Chargement…</p>`;
+    const L = com.licences.slice().sort((a, b) => (a.fin || "9999").localeCompare(b.fin || "9999")), act = L.filter((x) => x.statut === "actif");
+    const exp30 = act.filter((x) => { const r = jRest(x.fin); return r !== null && r >= 0 && r <= 30; }).length, expires = act.filter((x) => { const r = jRest(x.fin); return r !== null && r < 0; }).length;
+    const mens = act.reduce((a, x) => a + (x.type === "mensuel" ? x.montant : x.type === "annuel" ? x.montant / 12 : 0), 0);
+    const kpi = (v, l) => `<div class="kpi" style="cursor:default"><b>${v}</b>${l}</div>`;
+    const ed = lcEd ? `<div class="card"><b>${lcEd.id ? "Modifier" : "Nouveau client / licence"}</b><div class="two"><div><label>Client</label><input id="lcclient" value="${esc(lcEd.client)}"></div><div><label>E-mail</label><input id="lcmail" type="email" dir="ltr" value="${esc(lcEd.email)}"></div>
+      <div><label>Produit</label><select id="lcprod">${Object.keys(NOMP).map((k) => `<option value="${k}" ${lcEd.prod === k ? "selected" : ""}>${NOMP[k]}</option>`).join("")}</select></div><div><label>Type</label><select id="lctype">${["essai", "mensuel", "annuel", "gratuit", "autre"].map((k) => `<option ${lcEd.type === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+      <div><label>Début</label><input id="lcdebut" type="date" value="${esc(lcEd.debut)}"></div><div><label>Fin</label><input id="lcfin" type="date" value="${esc(lcEd.fin)}"></div><div><label>Montant (DA)</label><input id="lcmont" type="number" min="0" value="${lcEd.montant || ""}"></div>
+      <div><label>Langue du rappel</label><select id="lclang">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${lcEd.langue === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
+      <label style="display:flex;gap:6px;align-items:center"><input id="lcrap" type="checkbox" ${lcEd.rappel ? "checked" : ""} style="width:auto"> Prévenir le client par e-mail 7 jours avant la fin</label><label>Notes</label><textarea id="lcnotes" style="min-height:60px">${esc(lcEd.notes)}</textarea>
+      <div class="row" style="margin-top:8px"><button class="p" data-act="lcsave">Enregistrer</button><button data-act="lccancel">Fermer</button></div></div>` : "";
+    return `<h1>Clients & licences</h1><div class="kpis">${kpi(act.length, "Actifs")}${kpi(exp30, "Se terminent (30 j)")}${kpi(expires, "Expirés")}${kpi(DA(Math.round(mens)), "Revenu mensuel estimé")}</div><div class="row" style="margin-bottom:10px"><button class="p" data-act="lcnew">+ Client / licence</button></div>${ed}
+      <table><tr><th>Client</th><th>Produit</th><th>Type</th><th>Fin</th><th>Montant</th><th>Statut</th><th></th></tr>${L.map((x) => { const r = jRest(x.fin), c = x.statut !== "actif" ? "" : r === null ? "" : r < 0 ? "ko" : r <= 14 ? "warn" : "ok"; return `<tr><td><b>${esc(x.client)}</b><div class="muted">${esc(x.email)}</div></td><td>${esc(NOMP[x.prod] || x.prod)}</td><td>${esc(x.type)}</td><td>${esc(x.fin || "—")} ${r !== null && x.statut === "actif" ? pill(c, r < 0 ? "expiré" : r + " j") : ""}</td><td>${x.montant ? DA(x.montant) : "—"}</td><td>${esc(x.statut)}${x.rappel_envoye ? '<div class="muted">rappel envoyé</div>' : ""}</td><td><button data-act="lcedit" data-id="${x.id}">Modifier</button> <button class="d" data-act="lcdel" data-id="${x.id}">✕</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="muted">Aucun client enregistré.</td></tr>`}</table>`;
+  }
+  function vVisites() {
+    if (!com) return "";
+    const v = com.visites, pages = Object.entries(v.pages).sort((a, b) => (b[1].n30 || 0) - (a[1].n30 || 0)), tot7 = pages.reduce((a, [, x]) => a + (x.n7 || 0), 0), tot30 = pages.reduce((a, [, x]) => a + (x.n30 || 0), 0);
+    const jours = []; for (let i = 13; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); jours.push([d, v.jours[d] || 0]); }
+    const mx = Math.max(1, ...jours.map((j) => j[1]));
+    return `<h2>Visites de la vitrine</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))"><section class="card"><b>${tot7}</b> visites sur 7 jours · <b>${tot30}</b> sur 30 jours<div style="display:flex;gap:3px;align-items:flex-end;height:60px;margin-top:10px">${jours.map(([d, n]) => `<i title="${d} : ${n}" style="flex:1;background:var(--accent);height:${Math.max(3, Math.round((n / mx) * 60))}px;border-radius:3px 3px 0 0;opacity:${n ? 1 : .25}"></i>`).join("")}</div><p class="muted" style="margin:6px 0 0">Compteur sans cookie ni adresse IP, qui respecte « ne pas me suivre ».</p></section>
+      <section class="card"><table style="border:0"><tr><th>Page</th><th>7 j</th><th>30 j</th></tr>${pages.slice(0, 10).map(([k, x]) => `<tr><td>${esc(NOMP[k] || k)}</td><td>${x.n7 || 0}</td><td>${x.n30 || 0}</td></tr>`).join("") || "<tr><td colspan='3' class='muted'>Pas encore de visite.</td></tr>"}</table><p class="muted" style="margin:6px 0 0">Origines : ${Object.entries(v.sources).map(([k, n]) => esc(k) + " " + n).join(" · ") || "—"}</p></section></div>`;
   }
   function vPack(id) {
     const c = seqcat[id] || { docs: {} }, nom = NOMP[id];
@@ -146,13 +202,23 @@
       <p class="muted" style="margin:10px 0 4px">Pour que les relances partent, ajoutez dans cPanel → Tâches cron une tâche <b>quotidienne</b> (ex. 9 h) avec :</p>
       <div class="row" style="flex-wrap:nowrap"><input readonly value="curl -s &quot;${esc(seqcron)}&quot; > /dev/null" dir="ltr"><button data-copy="curl -s &quot;${esc(seqcron)}&quot; > /dev/null">Copier</button></div></div>`;
   }
+  function qrSvg(texte) { try { const q = qrcode(0, "M"); q.addData(texte); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } }
+  function qrTelecharge(url, fmt) {
+    const q = qrcode(0, "H"); q.addData(url); q.make(); const n = q.getModuleCount(), cell = 20, marge = 4 * cell, px = n * cell + 2 * marge;
+    if (fmt === "svg") { let d = ""; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + (marge + c * cell) + "," + (marge + r * cell) + "h" + cell + "v" + cell + "h-" + cell + "z"; const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + px + " " + px + '" width="' + px + '" height="' + px + '"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>'; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); a.download = "qr-jawladev.svg"; a.click(); return; }
+    const cv = document.createElement("canvas"); cv.width = cv.height = px; const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, px, px); g.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(marge + c * cell, marge + r * cell, cell, cell);
+    cv.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "qr-jawladev.png"; a.click(); });
+  }
   function vLiens() {
     const url = "https://jawladev.com/?s=" + encodeURIComponent(lienSel.canal.toLowerCase().replace(/[^a-z0-9_-]/g, "")) + "#" + lienSel.prod;
     const canaux = ["flyer", "facebook", "instagram", "linkedin", "tiktok", "youtube", "email", "whatsapp", "salon", "carte"];
     return `<div class="card"><p class="muted" style="margin:0 0 8px">Un lien différent par canal : chaque prospect qui arrive par ce lien est étiqueté avec son origine dans sa fiche et dans l'entonnoir.</p>
       <div class="row" style="flex-wrap:nowrap"><select data-lien="prod" style="width:150px">${["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa"].map((x) => `<option value="${x}" ${lienSel.prod === x ? "selected" : ""}>${NOMP[x] || x}</option>`).join("")}</select>
       <input data-lien="canal" list="canaux" value="${esc(lienSel.canal)}" placeholder="canal" style="width:170px"><datalist id="canaux">${canaux.map((c) => `<option value="${c}">`).join("")}</datalist>
-      <input readonly value="${esc(url)}" dir="ltr" id="lienurl"><button data-copy="${esc(url)}">Copier</button></div></div>`;
+      <input readonly value="${esc(url)}" dir="ltr" id="lienurl"><button data-copy="${esc(url)}">Copier</button></div>
+      <div class="row" style="margin-top:10px;align-items:center"><span id="qrbox" style="display:inline-block;width:132px;height:132px;background:#fff;padding:6px;border-radius:8px;border:1px solid var(--line)">${qrSvg(url)}</span>
+        <button data-act="qrpng" data-url="${esc(url)}">Télécharger le QR (PNG)</button><button data-act="qrsvg" data-url="${esc(url)}">QR (SVG)</button><span class="muted">À mettre sur le flyer, la carte de visite, les affiches.</span></div></div>`;
   }
   function modalApercu() {
     if (!apercu) return "";
@@ -311,7 +377,7 @@
       <p class="muted" style="margin:0 0 6px">Langue : <b>${esc((p.lang || "—").toUpperCase())}</b> · Origine : <b>${esc(p.origine || (p.source === "formulaire" ? "site (direct)" : "saisie manuelle"))}</b> · Packs envoyés : ${(p.packs || []).map((k) => esc(NOMP[k.pack] || k.pack) + " (" + esc(k.lang.toUpperCase()) + ", " + esc(k.date.slice(0, 10)) + ")").join(", ") || "aucun"}</p>
       <p class="muted" style="margin:0 0 6px">Relances automatiques : <b>${p.optout ? "désinscrit (STOP)" : !p.seq ? "aucune" : p.seq.stop ? "arrêtées" : p.seq.fin ? "terminées" : "en cours : " + p.seq.step + "/3 (" + esc(NOMP[p.seq.prod] || p.seq.prod) + ")"}</b></p>
       <div class="row" style="flex-wrap:nowrap"><select id="fpk"><option value="">Pack…</option>${PRODS.map((x) => `<option value="${x}" ${p.app === x ? "selected" : ""}>${NOMP[x]}</option>`).join("")}</select><select id="fpl" style="width:110px">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${(p.lang || "fr") === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="p" data-act="packsend2">Envoyer le pack</button></div>
-      <div class="row" style="margin-top:6px"><button data-act="seqstart">Lancer les relances</button><button data-act="seqstop">Arrêter les relances</button><button data-act="optout">${p.optout ? "Annuler « STOP »" : "A demandé « STOP »"}</button></div>
+      <div class="row" style="margin-top:6px"><button data-act="seqstart">Lancer les relances</button><button data-act="seqstop">Arrêter les relances</button><button data-act="devisfiche">Créer un devis</button><button data-act="optout">${p.optout ? "Annuler « STOP »" : "A demandé « STOP »"}</button></div>
       <h2>Écrire au prospect</h2><div class="two"><div><label>Depuis la boîte</label><select id="de">${["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id)).map((b) => `<option value="${b}" ${b === (p.app || "contact") ? "selected" : ""}>${b}@jawladev.com</option>`).join("")}</select></div><div><label>Sujet</label><input id="sj" value="${esc(m.sujet)}"></div></div>
       <label>Insérer un document</label><select id="dk"><option value="">—</option>${DOCS.map((d, i) => `<option value="${i}">${esc(d.app)} — ${esc(d.label)}</option>`).join("")}</select>
       <label>Message</label><textarea id="tx" style="min-height:150px">${esc(m.texte)}</textarea><button class="p" data-act="send" style="margin-top:6px">Envoyer l'e-mail</button>
@@ -481,6 +547,24 @@
       case "srreset": { const f = ser[d.pr].items.find((x) => x.id === d.id); if (f) { f.texte[ser[d.pr].conf.langue] = f.defaut[ser[d.pr].conf.langue]; draw(); } return; }
       case "rssave": { const n = d.net, g = (f) => (document.querySelector('[data-rs="' + n + ':' + f + '"]') || {}).value || ""; const r = await api("soc_reseau", { net: n, id: g("id").trim(), token: g("token").trim(), expire: g("expire") }); if (r.ok) { toast("Enregistré"); await socCharger(); } else toast(r.err === "jeton" ? "Jeton invalide" : r.err === "identifiant" ? "Identifiant invalide (chiffres)" : r.err === "date" ? "Date invalide" : "Enregistrement impossible"); return; }
       case "rstest": { toast("Test en cours…"); const r = await api("soc_reseau_test", { net: d.net }); toast(r.ok ? "Connexion OK : " + r.nom : r.err || "Échec du test"); return; }
+      case "socsave": { const S = {}; document.querySelectorAll("[data-soc]").forEach((e) => { S[e.dataset.soc] = e.value; }); const of = {}; document.querySelectorAll("[data-of]").forEach((e) => { const [i, f] = e.dataset.of.split(":"); (of[i] = of[i] || {})[f] = e.value; });
+        const r = await api("societe_save", { societe: S, offres: Object.values(of).filter((o) => (o.nom || "").trim()).map((o) => ({ nom: o.nom, prod: o.prod, prix: +o.prix || 0 })) }); if (r.ok) { com.societe = r.societe; com.offres = r.offres; draw(); toast("Enregistré"); } else toast("Enregistrement impossible"); return; }
+      case "dvnew": dvEd = nouveauDevis(null); return draw();
+      case "dvedit": { const x = com.devis.find((y) => y.id === d.id); if (x) { dvEd = JSON.parse(JSON.stringify(x)); draw(); } return; }
+      case "dvcancel": dvEd = null; return draw();
+      case "dvadd": dvLire(); dvEd.lignes.push({ d: "", q: 1, pu: 0 }); return draw();
+      case "dvrm": dvLire(); dvEd.lignes.splice(+d.i, 1); if (!dvEd.lignes.length) dvEd.lignes.push({ d: "", q: 1, pu: 0 }); return draw();
+      case "dvsave": case "dvsend": { dvLire(); const r = await api("devis_save", { devis: dvEd }); if (!r.ok) { toast("Enregistrement impossible"); return; } com.devis = r.devis; const sauve = com.devis.find((y) => y.num && (dvEd.id ? y.id === dvEd.id : y.client === dvEd.client && y.email === dvEd.email)) || com.devis[0];
+        if (d.act === "dvsend") { const r2 = await api("devis_envoyer", { id: sauve.id }); if (r2.devis) com.devis = r2.devis; if (r2.prospects) prospects = r2.prospects; toast(r2.ok ? "Devis envoyé" : "Envoi impossible : " + (r2.err || "erreur")); } else toast("Devis enregistré"); dvEd = null; return draw(); }
+      case "dvsend2": { if (!confirm("Envoyer ce devis au client ?")) return; const r = await api("devis_envoyer", { id: d.id }); if (r.devis) com.devis = r.devis; if (r.prospects) prospects = r.prospects; draw(); toast(r.ok ? "Devis envoyé" : "Envoi impossible : " + (r.err || "erreur")); return; }
+      case "dvdel": { if (!confirm("Supprimer ce devis ?")) return; const r = await api("devis_delete", { id: d.id }); if (r.devis) { com.devis = r.devis; draw(); } return; }
+      case "devisfiche": if (p) { dvEd = nouveauDevis(p); tab = "devis"; return draw(); } return;
+      case "lcnew": lcEd = { id: "", client: "", email: "", prod: "siraj", type: "essai", debut: new Date().toISOString().slice(0, 10), fin: "", montant: 0, langue: "fr", rappel: true, notes: "" }; return draw();
+      case "lcedit": { const x = com.licences.find((y) => y.id === d.id); if (x) { lcEd = Object.assign({}, x); draw(); } return; }
+      case "lccancel": lcEd = null; return draw();
+      case "lcsave": { const o = { id: lcEd.id, client: $("#lcclient").value, email: $("#lcmail").value, prod: $("#lcprod").value, type: $("#lctype").value, debut: $("#lcdebut").value, fin: $("#lcfin").value, montant: +$("#lcmont").value || 0, langue: $("#lclang").value, rappel: $("#lcrap").checked, notes: $("#lcnotes").value, statut: "actif" };
+        if (!o.client.trim()) { toast("Indiquez le client"); return; } const r = await api("lic_save", { lic: o }); if (r.ok) { com.licences = r.licences; lcEd = null; draw(); toast("Enregistré"); } else toast("Enregistrement impossible"); return; }
+      case "lcdel": { if (!confirm("Supprimer cette ligne ?")) return; const r = await api("lic_delete", { id: d.id }); if (r.licences) { com.licences = r.licences; draw(); } return; }
       case "tgsave": { const r = await api("soc_compte", { token: $("#tgtok").value.trim(), chat: $("#tgchat").value.trim() }); if (r.ok) { toast("Telegram enregistré"); await socCharger(); } else toast(r.err === "jeton" ? "Jeton invalide (format 123456789:AA…)" : r.err === "canal" ? "Canal invalide (@nom_du_canal)" : "Enregistrement impossible"); return; }
       case "tgtest": { toast("Test en cours…"); const r = await api("soc_test", { message: !!d.msg }); toast(r.ok ? "Connexion OK : bot @" + r.bot + " → " + r.canal : r.err || "Échec du test"); return; }
       case "usemedia": cmp.media = d.m; cmp.prod = cmp.prod || lib.prod; return draw();
@@ -499,6 +583,8 @@
         for (let w = 0; w < 4; w++) { const prod = PRODS[w % 3], tx = (window.TEXTES_RESEAUX[prod] || {})[lg] || []; for (let k = 0; k < 3; k++) { const day = new Date(dt); day.setDate(dt.getDate() + w * 7 + k * 2);
           const r = await api("post_save", { post: { texte: (tx[k] || tx[0])[1], prod, media: { type: "image", key: prod + "/carre-" + lg + ".jpg" }, cibles: nets, quand: Math.floor(day.getTime() / 1000), statut: "programme" } }); if (r.ok) { soc.posts = r.posts; n++; } } }
         draw(); toast(n + " publications planifiées"); return; }
+      case "qrpng": return qrTelecharge(d.url, "png");
+      case "qrsvg": return qrTelecharge(d.url, "svg");
       case "all": return verifierTout();
       case "chk": return verifier(d.id);
       case "tkadd": { const i = $('[data-newtk="' + d.id + '"]'); if (i.value.trim()) { A(d.id).taches.push({ t: i.value.trim().slice(0, 200), fait: false }); save(); draw(); } return; }
@@ -520,6 +606,8 @@
     if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value]; t.value = ""; api("doc_link", { f: x.f, jours: 30 }).then((r) => { if (r.ok) { const tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " (lien valable " + r.jours + " jours) : " + r.url + "\n"; } else toast("Lien impossible"); }); } return; }
     if (d.demo) { A(d.demo).demo = t.checked; save(); return draw(); }
     if (d.sr && d.sr.endsWith(":langue")) return draw();
+    if (d.dvs) { api("devis_statut", { id: d.dvs, statut: t.value }).then((r) => { if (r.devis) { com.devis = r.devis; draw(); } }); return; }
+    if (t.id === "dvoffre" && t.value !== "") { dvLire(); const o = com.offres[+t.value]; dvEd.lignes = dvEd.lignes.filter((l) => l.d.trim() || l.pu); dvEd.lignes.push({ d: o.nom, q: 1, pu: o.prix }); if (!dvEd.prod && o.prod) dvEd.prod = o.prod; return draw(); }
     if (d.lib) { lib[d.lib] = t.value; return draw(); }
     if (t.id === "cprod") { cmpLire(); return draw(); }
     if (d.lien) { lienSel[d.lien] = t.value; return draw(); }

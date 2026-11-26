@@ -268,7 +268,7 @@
   function contactView(t, pre) {
     return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${formHtml(t, Object.assign({}, pre, { motif: pre && pre.demo ? "demo" : "" }))}`;
   }
-  let origine = "";
+  let origine = "", lastVisite = "";
   try { const q = new URLSearchParams(location.search).get("s"); if (q) sessionStorage.setItem("jd-origine", q.slice(0, 30)); origine = sessionStorage.getItem("jd-origine") || ""; } catch (e) {}
   let formT = Date.now();
   document.addEventListener("submit", (e) => {
@@ -315,6 +315,10 @@
     $("#view").innerHTML = html;
     drawRender();
     goReveal(); startSlides();
+    try { // compteur de visites sans cookie ni adresse IP : page, origine (?s=) et langue ; respecte « ne pas me suivre »
+      const pg = r === "" ? "accueil" : r.split("/")[0], cle = pg + "|" + lang;
+      if (navigator.doNotTrack !== "1" && pg !== lastVisite && /^[a-z0-9\-]{1,30}$/.test(pg)) { lastVisite = pg; fetch("api/v.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p: pg, s: origine, l: lang }), keepalive: true }).catch(() => {}); }
+    } catch (e) {}
     if (window.BoutonInstaller) BoutonInstaller.maj({ langue: lang });
   }
 

@@ -4,6 +4,7 @@
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
 require __DIR__ . '/_pack.php';
+require __DIR__ . '/_commerce.php';
 header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
 if (PHP_SAPI !== 'cli') {
   if (cle_liens() === '' || !hash_equals(seq_jeton(), (string)($_GET['t'] ?? ''))) { http_response_code(403); echo '{"ok":false}'; exit; }
@@ -23,4 +24,5 @@ foreach (store_read('prospects', []) as $p) {
   if ($ok) { $id = $p['id']; $envoyes[] = [$p['email'], $prod, 'r' . ($step + 1)];
     store_update('prospects', function ($l) use ($id, $step) { foreach ($l as &$x) if ($x['id'] === $id && is_array($x['seq'])) { $x['seq']['step'] = $step + 1; if ($step + 1 >= 3) $x['seq']['fin'] = true; } return $l; }, []); }
 }
-echo json_encode(['ok' => true, 'date' => date('c'), 'envoyes' => count($envoyes)], JSON_UNESCAPED_UNICODE);
+$rappels = lc_rappels();   // licences et essais qui se terminent dans 7 jours ou moins
+echo json_encode(['ok' => true, 'date' => date('c'), 'envoyes' => count($envoyes), 'rappels_licences' => $rappels], JSON_UNESCAPED_UNICODE);

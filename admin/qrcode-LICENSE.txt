@@ -1,0 +1,1 @@
+qrcode-generator 1.4.4 — MIT License — Copyright (c) 2009 Kazuhiko Arase (http://www.d-project.com/). QR Code is a registered trademark of DENSO WAVE INCORPORATED.

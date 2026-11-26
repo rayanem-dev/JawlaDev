@@ -6,6 +6,7 @@ require __DIR__ . '/_backup.php';
 require __DIR__ . '/_pack.php';
 require __DIR__ . '/_social.php';
 require __DIR__ . '/_series.php';
+require __DIR__ . '/_commerce.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -277,6 +278,64 @@ switch ($a) {
     $z->addFromString('LISEZMOI.txt', "Pack réseaux $pr ($lg) : visuels carré (feed), story (vertical) et paysage (lien), vidéo.\nLien à partager : " . SITE_URL . "/?s=<réseau>#$pr\n");
     $z->close(); header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="pack-reseaux-' . $pr . '-' . $lg . '.zip"'); header('Content-Length: ' . filesize($tmp)); header('Cache-Control: private, no-store');
     readfile($tmp); @unlink($tmp); exit;
+
+  case 'com_get':
+    $vis = store_read('visites', []); $tot = []; $src = []; $jours = []; $lim7 = date('Y-m-d', strtotime('-7 days')); $lim30 = date('Y-m-d', strtotime('-30 days'));
+    foreach ($vis as $j => $pages) { if ($j < $lim30) continue; foreach ($pages as $pg => $x) { $tot[$pg]['n30'] = ($tot[$pg]['n30'] ?? 0) + $x['n']; if ($j >= $lim7) $tot[$pg]['n7'] = ($tot[$pg]['n7'] ?? 0) + $x['n']; foreach (($x['s'] ?? []) as $k => $n) $src[$k] = ($src[$k] ?? 0) + $n; $jours[$j] = ($jours[$j] ?? 0) + $x['n']; } }
+    ksort($jours); arsort($src);
+    $dv = array_map(fn($x) => $x + ['total' => dv_total($x), 'lien' => dv_lien($x['id'])], dv_liste());
+    json_out(['ok' => true, 'societe' => cm_societe(), 'offres' => cm_offres(), 'devis' => $dv, 'licences' => lc_liste(), 'visites' => ['pages' => $tot, 'sources' => array_slice($src, 0, 10, true), 'jours' => $jours]]);
+
+  case 'societe_save':
+    $in = is_array($d['societe'] ?? null) ? $d['societe'] : []; $of = is_array($d['offres'] ?? null) ? $d['offres'] : [];
+    $c = cm_conf(); $c['societe'] = $in; $c['offres'] = array_slice(array_values(array_filter($of, fn($x) => is_array($x))), 0, 60);
+    store_update('commerce', fn($o) => array_merge($o, ['societe' => $c['societe'], 'offres' => $c['offres']]), []);
+    json_out(['ok' => true, 'societe' => cm_societe(), 'offres' => cm_offres()]);
+
+  case 'devis_save':
+    $x = $d['devis'] ?? null; if (!is_array($x)) json_out(['ok' => false], 422);
+    $id = preg_match('/^[a-f0-9]{12}$/', (string)($x['id'] ?? '')) ? (string)$x['id'] : ''; $res = null;
+    store_update('devis', function ($l) use ($x, $id, &$res) {
+      $old = null; foreach ($l as $y) if ($id !== '' && $y['id'] === $id) $old = $y;
+      $n = dv_nettoie($x, $old);
+      if ($n['num'] === '') { $an = date('Y'); $k = 0; foreach ($l as $y) if (strpos((string)$y['num'], "DEV-$an-") === 0) $k = max($k, (int)substr($y['num'], -3)); $n['num'] = sprintf('DEV-%s-%03d', $an, $k + 1); }
+      if ($old) { foreach ($l as &$y) if ($y['id'] === $id) $y = $n; } else array_unshift($l, $n);
+      $res = $n; return array_slice($l, 0, 1000);
+    }, []);
+    json_out(['ok' => true, 'devis' => array_map(fn($z) => $z + ['total' => dv_total($z), 'lien' => dv_lien($z['id'])], dv_liste())]);
+
+  case 'devis_envoyer':
+    $id = (string)($d['id'] ?? ''); $dv = null; foreach (dv_liste() as $z) if ($z['id'] === $id) $dv = $z;
+    if (!$dv || !email_ok($dv['email']) || !$dv['lignes']) json_out(['ok' => false, 'err' => 'Adresse e-mail ou lignes manquantes'], 422);
+    if (!limite('devisenv', 40, 3600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    $T = dv_texte($dv['langue']); $S = cm_societe(); $lien = dv_lien($id);
+    $corps = ['fr' => "Bonjour {$dv['client']},\n\nVoici votre devis {$dv['num']} : $lien\n\nVous pouvez le consulter, l'imprimer en PDF et l'accepter directement depuis cette page. Il est valable {$dv['validite']} jours.\n\nCordialement,\n{$S['nom']}\n", 'en' => "Hello {$dv['client']},\n\nHere is your quote {$dv['num']}: $lien\n\nYou can view it, print it as a PDF and accept it directly from that page. It is valid for {$dv['validite']} days.\n\nBest regards,\n{$S['nom']}\n", 'ar' => "مرحبًا {$dv['client']}،\n\nإليكم عرض السعر {$dv['num']}: $lien\n\nيمكنكم الاطلاع عليه وطباعته بصيغة PDF وقبوله مباشرة من هذه الصفحة. وهو صالح لمدة {$dv['validite']} يومًا.\n\nمع أطيب التحيات،\n{$S['nom']}\n"][$dv['langue']];
+    $from = in_array($dv['prod'], BOITES, true) ? $dv['prod'] . '@jawladev.com' : MAILBOX_DEFAUT;
+    $ok = envoyer_mail($from, $dv['email'], $T['titre'] . ' ' . $dv['num'], $corps, $from, MAILBOX_DEFAUT);
+    if ($ok) { store_update('devis', function ($l) use ($id) { foreach ($l as &$y) if ($y['id'] === $id) { $y['statut'] = 'envoye'; $y['envoye'] = date('c'); } return $l; }, []);
+      if ($dv['pid'] !== '') store_update('prospects', function ($l) use ($dv) { foreach ($l as &$x) if ($x['id'] === $dv['pid']) { $x['historique'][] = ['d' => date('c'), 'type' => 'envoye', 'txt' => 'Devis ' . $dv['num'] . ' envoyé']; $x['maj'] = date('c'); if (in_array($x['statut'], ['nouveau', 'contacte', 'demo'], true)) $x['statut'] = 'devis'; if (is_array($x['seq'] ?? null)) $x['seq']['stop'] = true; } return $l; }, []); }
+    json_out(['ok' => $ok, 'err' => $ok ? null : 'envoi', 'lien' => $lien, 'devis' => array_map(fn($z) => $z + ['total' => dv_total($z), 'lien' => dv_lien($z['id'])], dv_liste()), 'prospects' => store_read('prospects', [])]);
+
+  case 'devis_statut':
+    $id = (string)($d['id'] ?? ''); $st = (string)($d['statut'] ?? ''); if (!in_array($st, ['brouillon', 'envoye', 'accepte', 'refuse'], true)) json_out(['ok' => false], 422);
+    store_update('devis', function ($l) use ($id, $st) { foreach ($l as &$y) if ($y['id'] === $id) $y['statut'] = $st; return $l; }, []);
+    json_out(['ok' => true, 'devis' => array_map(fn($z) => $z + ['total' => dv_total($z), 'lien' => dv_lien($z['id'])], dv_liste())]);
+
+  case 'devis_delete':
+    $id = (string)($d['id'] ?? ''); store_update('devis', fn($l) => array_values(array_filter($l, fn($y) => $y['id'] !== $id)), []);
+    json_out(['ok' => true, 'devis' => array_map(fn($z) => $z + ['total' => dv_total($z), 'lien' => dv_lien($z['id'])], dv_liste())]);
+
+  case 'lic_save':
+    $x = $d['lic'] ?? null; if (!is_array($x)) json_out(['ok' => false], 422);
+    $id = preg_match('/^[a-f0-9]{12}$/', (string)($x['id'] ?? '')) ? (string)$x['id'] : '';
+    store_update('licences', function ($l) use ($x, $id) { $old = null; foreach ($l as $y) if ($id !== '' && $y['id'] === $id) $old = $y; $n = lc_nettoie($x, $old);
+      if ($old && $old['fin'] !== $n['fin']) $n['rappel_envoye'] = '';
+      if ($old) { foreach ($l as &$y) if ($y['id'] === $id) $y = $n; } else array_unshift($l, $n); return array_slice($l, 0, 2000); }, []);
+    json_out(['ok' => true, 'licences' => lc_liste()]);
+
+  case 'lic_delete':
+    $id = (string)($d['id'] ?? ''); store_update('licences', fn($l) => array_values(array_filter($l, fn($y) => $y['id'] !== $id)), []);
+    json_out(['ok' => true, 'licences' => lc_liste()]);
 
   case 'doc_link':   // lien signé valable N jours vers un document commercial
     $f = (string)($d['f'] ?? ''); $j = max(1, min(90, (int)($d['jours'] ?? 30)));
