@@ -12,6 +12,7 @@
   try { lang = localStorage.getItem("lang"); } catch (e) {}
   lang = lang || (navigator.language || "fr").slice(0, 2);
   if (!P.i18n[lang]) lang = "fr";
+  const recit = {};  // dernières récitations ajoutées (Insaat), lues automatiquement
   const nl = {};     // versions lues automatiquement sur le site de l'appli (prioritaires sur celles écrites dans data.js)
   const cl = {};     // historique lu dans le CHANGELOG.md de l'appli (## version — AAAA-MM-JJ — titre)
   const live = {};   // versions publiées lues dans le version.json de chaque appli
@@ -165,6 +166,7 @@
       ${pg ? `<section class="why rv"><p class="lead">${esc(T(pg.intro, lang))}</p></section>
       <section class="feat rv"><h2>${t.features}</h2><div class="fts" role="tablist">${tabs}</div><div class="fp" id="fp">${featPanel(a)}</div>
         ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
+      ${recit[a.id] ? `<section class="vers rv"><h2>${t.newRecit}</h2><ul>${recit[a.id].slice(0, 8).map((r) => `<li dir="auto">${esc(r.nom)}${r.date ? ` <span class="muted">· ${esc(r.date)}</span>` : ""}</li>`).join("")}</ul></section>` : ""}
       <div class="rv">${versBlock(a, t)}</div>
       <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>${soutien(a, t)}</div>` : ""}
         <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo ? t.f_title : t.f_title2, motif: a.nodemo ? "info" : "demo" })}</div>
@@ -341,6 +343,7 @@
   // Versions publiées : lecture du version.json de chaque appli (page publique, sans base de données)
   function loadFeeds() {
     [].concat(P.apps, P.upcoming).forEach((x) => {
+      if (x.recitations) fetch(x.recitations, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok && Array.isArray(j.liste) && j.liste.length) { recit[x.id] = j.liste; render(); } }).catch(() => {});
       if (x.nouveautes) fetch(x.nouveautes, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok && Array.isArray(j.versions) && j.versions.length) { nl[x.id] = j.versions.map((v) => ({ version: String(v.version).slice(0, 40), date: v.date || "", notes: v.notes })); render(); } }).catch(() => {});
       if (x.changelog) fetch(x.changelog, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((txt) => {
         const out = [], re = /^## (\S+) — (\d{4}-\d{2}-\d{2}) — (.+)$/gm; let m;
