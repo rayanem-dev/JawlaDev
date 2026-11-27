@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir _site
           git archive HEAD | tar -x -C _site
-          rm -rf _site/.github _site/README.md _site/CLAUDE.md _site/.gitignore _site/kit-reseau/LISEZMOI.md
+          rm -rf _site/.github _site/README.md _site/CLAUDE.md _site/.gitignore _site/docs _site/kit-reseau/LISEZMOI.md
           node -e "global.window={};require('./assets/data.js');require('fs').writeFileSync('_site/version.json',JSON.stringify({version:window.PORTAL.version}))"
           sed -i -E "s#(assets/[A-Za-z0-9._-]+\.(js|css))#\1?v=${GITHUB_SHA::7}#g" _site/index.html
       - name: Mot de passe du panneau d'administration (secret ADMIN_PASSWORD, jamais écrit dans le dépôt)
