@@ -1,3 +1,5 @@
+Lire d'abord docs/PASSATION.md (état, consignes du propriétaire, reste à faire).
+
 # JawlaDev : la vitrine (jawladev.com)
 
 Répondre et écrire les commits en français. Interface en trois langues : français (source), anglais, arabe (de droite à gauche).
