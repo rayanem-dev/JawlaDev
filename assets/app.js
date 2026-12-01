@@ -254,7 +254,7 @@
       <div class="formwrap solo">${formHtml(t, { fixed: true, app: u.id })}</div>`;
   }
 
-  const mailOf = (a) => a.id + "@jawladev.com";
+  const mailOf = (a) => a.mail || a.id + "@jawladev.com";
   // Formulaire de contact : sur la page Contact (avec sélecteur d'application) et au bas de chaque fiche (application fixée)
   function formHtml(t, o) {
     o = o || {};

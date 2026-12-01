@@ -232,7 +232,7 @@ switch ($a) {
   case 'post_save':
     $x = $d['post'] ?? null; if (!is_array($x)) json_out(['ok' => false], 422);
     $texte = propre((string)($x['texte'] ?? ''), 4000); if ($texte === '') json_out(['ok' => false, 'err' => 'texte'], 422);
-    $prod = in_array($x['prod'] ?? '', ['siraj', 'sijil', 'darsy', 'horeca', 'boutika', 'insaat', 'pompa'], true) ? $x['prod'] : '';
+    $prod = in_array($x['prod'] ?? '', ['siraj', 'sijil', 'darsy', 'horeca', 'boutika', 'insaat', 'pompa', 'mahd'], true) ? $x['prod'] : '';
     $media = null; $m = $x['media'] ?? null;
     if (is_array($m) && (($m['type'] ?? '') === 'image' && soc_img_ok((string)($m['key'] ?? '')) || ($m['type'] ?? '') === 'video' && soc_video_ok((string)($m['key'] ?? '')))) $media = ['type' => $m['type'], 'key' => $m['key']];
     $cibles = array_values(array_intersect(SOC_RESEAUX, is_array($x['cibles'] ?? null) ? $x['cibles'] : []));
@@ -406,7 +406,7 @@ switch ($a) {
   case 'verifier':   // contrôle d'une application en ligne (adresses fixes, aucune adresse saisie par l'utilisateur)
     $SITES = ['vitrine' => ['https://jawladev.com/'], 'darsy' => ['https://darsy.jawladev.com/'], 'horeca' => ['https://horeca.jawladev.com/'],
       'sijil' => ['https://sijil.jawladev.com/', 'https://jawladev.com/sijil/'], 'boutika' => ['https://boutika.jawladev.com/'],
-      'insaat' => ['https://insaat.jawladev.com/'], 'pompa' => ['https://pompa.jawladev.com/'], 'siraj' => ['https://siraj.jawladev.com/']];
+      'insaat' => ['https://insaat.jawladev.com/'], 'pompa' => ['https://pompa.jawladev.com/'], 'siraj' => ['https://siraj.jawladev.com/'], 'mahd' => ['https://mahd.jawladev.com/']];
     $id = (string)($d['id'] ?? '');
     if (!isset($SITES[$id])) json_out(['ok' => false, 'err' => 'inconnu'], 422);
     if (!limite('verif', 120, 600)) json_out(['ok' => false, 'err' => 'limite'], 429);

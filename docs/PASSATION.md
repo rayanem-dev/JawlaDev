@@ -6,7 +6,7 @@ Rédigée le 27/11/2026 pour qu'une autre session Claude (autre compte, ou aprè
 Vitrine commerciale de JawlaDev : page d'accueil en tuiles d'applications (Siraj, Sijil, Darsy+, Horeca, Boutika, Pompa, Insaat), une fiche par application (FR / EN / AR, arabe de droite à gauche), services, contact, plus un **panneau d'administration** (`/admin/`) et une petite API PHP à fichiers JSON. Technologie : site statique en JavaScript sans framework (`assets/data.js` = tout le contenu, `assets/app.js`, `assets/style.css`) + PHP (`api/*.php`) sans base de données (données dans `_data/`, hors dépôt). En ligne : **https://jawladev.com/** (dépôt GitHub `rayanem-dev/RayaNet`, dossier local `/home/user/RayaNet`). Chaque application tourne sur son sous-domaine `https://<nom>.jawladev.com/` et se règle dans **sa propre session** : cette session ne fait que la vitrine.
 
 ## 2. Où on en est (27/11/2026)
-Version publiée : **2026.11.27.3** (`assets/data.js` → `version`, identique à `version.json`). Dernier commit : fiche Darsy+ (démo en un clic, kit, étiquette alpha retirée), venu d'une autre session via la PR #4.
+Version publiée : **2026.12.01.1** (voir « Mahd » plus bas ; l'état détaillé ci-dessous date du 27/11) (`assets/data.js` → `version`, identique à `version.json`). Dernier commit : fiche Darsy+ (démo en un clic, kit, étiquette alpha retirée), venu d'une autre session via la PR #4.
 
 **Fait et vérifié (en direct le 26/11)**
 - Déploiement FTPS réussi ; `_data/`, `assets/docs/`, `CLAUDE.md` renvoient 403 en ligne ; les sous-sites répondent 200 ; en-têtes de sécurité (`.htaccess`, limités à l'hôte de la vitrine) testés sur un vrai Apache local.
@@ -43,6 +43,9 @@ Version publiée : **2026.11.27.3** (`assets/data.js` → `version`, identique �
 - **Pied de page, langue, thème, bouton Installer** : briques `basdepage` / `boutoninstaller` de `rayanem-dev/lib`, copiées telles quelles ; design validé, ne pas le modifier.
 - Jamais de `innerHTML` avec des données (tout passe par `esc()` et `T()`).
 - Kits : seules les sessions des applications régénèrent leurs documents ; la vitrine ne fait que copier leurs fichiers après contrôle.
+
+## Mahd (01/12/2026)
+Application de gestion de crèches (`rayanem-dev/mahd`, `https://mahd.jawladev.com/`), annoncée « prête pour la vitrine » le 01/12. Fiche ajoutée en **bêta** (retirer `stage` quand le propriétaire le décide) : 6 captures de la démo, pitch de `kit/pitch.json`, 12 documents (présentation, manuel, flyer, dépliant × FR/EN/AR) dans `assets/docs/`. Adresse non vérifiable depuis la session (le proxy bloque jawladev.com) : preuve indirecte = l'étape de déploiement de Mahd appelle `https://mahd.jawladev.com/deploy-migrate.php` et exige un 200 (réussi le 30/11). Champ facultatif `mail` dans `data.js` (sinon `<id>@jawladev.com`) : Mahd utilise `contact@jawladev.com` (la boîte `mahd@` n'existe pas). **Pas encore fait** : kit réseaux (`kit/social/` de Mahd : visuels, vidéos, textes → `assets/docs/social/mahd/`, `reseaux-data.js`, `series.json`, `SER_PRODUITS`), sauvegardes (`SITES_BK`), e-mails de prospection (signés d'un prénom réel dans le kit : à trancher), pack e-mail (`pk_catalogue`).
 
 ## 4. Reste à faire (par priorité)
 0. **Avant tout nouveau déploiement** : empêcher la publication de `docs/` (voir §5, « Déployer »).
