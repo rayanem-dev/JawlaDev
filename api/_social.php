@@ -5,7 +5,7 @@ const SOC_RESEAUX = ['telegram', 'facebook', 'instagram', 'linkedin', 'tiktok', 
 const SOC_AUTO = ['telegram', 'facebook', 'instagram', 'linkedin'];   // réseaux publiés automatiquement ; les autres sont préparés (texte, visuel, rappel) puis marqués « fait » à la main
 
 function soc_dir(): string { return __DIR__ . '/../assets/docs/social'; }
-function soc_img_ok(string $k): bool { return (bool)preg_match('#^(siraj|sijil|darsy|horeca|boutika|pompa|insaat)/((f\d{1,2}-)?(carre|story|paysage))-(fr|en|ar)\.jpg$#', $k) && is_file(soc_dir() . '/' . $k); }
+function soc_img_ok(string $k): bool { return (bool)preg_match('#^(siraj|sijil|darsy|horeca|boutika|pompa|insaat|mahd)/((f\d{1,2}-)?(carre|story|paysage))-(fr|en|ar)\.jpg$#', $k) && is_file(soc_dir() . '/' . $k); }
 function soc_video_ok(string $k): bool { return (bool)preg_match('#^[a-z]{3,10}-(fr|en|ar)\.mp4$#', $k) && is_file(__DIR__ . '/../assets/video/' . $k); }
 function soc_media_chemin(?array $m): ?string {
   if (!$m) return null;
