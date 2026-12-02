@@ -271,3 +271,12 @@ a[href="admin/"]:hover{opacity:.8}
 html[lang=ar] .sp,html[lang=ar] .sp input,html[lang=ar] .sp textarea,html[lang=ar] .sp select,html[lang=ar] .sp .btn,html[lang=ar] .sp .cta{font-family:"Amiri","Noto Naskh Arabic",serif}
 html[lang=ar] .sp p,html[lang=ar] .sp .muted{font-size:1.12em;line-height:1.9}
 html[lang=ar] .sp .spgh,html[lang=ar] .sp .spgh span,html[lang=ar] .sp .spgh b{font-family:"Amiri",serif}
+
+/* Domino (jeu gratuit) : tuile mise en évidence, en tête de l'accueil, anneau doré qui pulse doucement */
+.tile.star{max-width:136px;position:relative}
+.tile.star .ic{box-shadow:0 0 0 3px #E9B44C,0 0 0 7px rgb(233 180 76/.28),0 14px 30px rgb(122 75 31/.45);animation:starPulse 2.8s ease-in-out infinite}
+.tile.star .tn{font-size:1.08rem}
+.st.game{background:linear-gradient(135deg,#7A4B1F,#C98A2B);color:#fff;font-weight:700}
+@keyframes starPulse{0%,100%{box-shadow:0 0 0 3px #E9B44C,0 0 0 7px rgb(233 180 76/.28),0 14px 30px rgb(122 75 31/.45)}50%{box-shadow:0 0 0 3px #E9B44C,0 0 0 12px rgb(233 180 76/.12),0 18px 36px rgb(122 75 31/.55)}}
+@media (prefers-reduced-motion:reduce){.tile.star .ic{animation:none}}
+@media (max-width:520px){.tile.star{max-width:none}}

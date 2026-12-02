@@ -86,3 +86,6 @@ Fait : historique des versions lu sur `nouveautes.json`, **dernières récitatio
 
 ### Étiquettes alpha / bêta (26/11)
 Retirées (produit terminé, en ligne, contrat vérifié) pour **Siraj, Sijil, Horeca, Boutika, Insaat**. Restent : **Darsy+ (alpha)** (session Darsy+ à terminer : démo en un clic, kit) et **Pompa (bêta)** (le `version.json` de `pompa.jawladev.com` n'a pas l'en-tête CORS `Access-Control-Allow-Origin: https://jawladev.com` : sa session doit l'ajouter ; ensuite retirer `stage`). Un produit sans `stage` dans `data.js` n'affiche que « Terminé ».
+
+### Domino, jeu gratuit en vedette (02/12)
+`https://domino.jawladev.com/` : fiche `domino` dans `apps` avec `vedette: true` (tuile en tête de l'accueil, anneau doré, pastille « Jeu » ; pour mettre un autre produit en avant, mettre le même drapeau), `gratuit`, `nodemo` (le jeu a sa propre démo « Jouer sans compte »), boîte `domino@jawladev.com`. Kit dans `assets/docs/` ; visuels réseaux dans `assets/docs/social/domino/` (pas encore de série).
