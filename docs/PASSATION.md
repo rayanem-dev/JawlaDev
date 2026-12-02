@@ -80,3 +80,6 @@ Application de gestion de crèches (`rayanem-dev/mahd`, `https://mahd.jawladev.c
 - **Boucle de listage des images de séries** (`soc_get`) : l'instruction était sortie de la boucle principale ; garder l'accolade sur `SER_PRODUITS`.
 - `rm -rf` avec joker refusé par l'environnement : créer de nouveaux dossiers plutôt que supprimer par motif.
 - Le workflow déploie sur **tout** push de la branche : un push de documentation sans `[skip ci]` redéploie le site.
+
+## Démo ou évaluation (02/12)
+Voir « Démo ou évaluation » dans `CLAUDE.md`. Fait : bouton et motif `evaluation` (vitrine, `api/contact.php`), bouton « Accorder une évaluation » + alerte (panneau). À faire par le propriétaire : accorder les comptes d'essai dans chaque application (création du compte côté application, hors vitrine).

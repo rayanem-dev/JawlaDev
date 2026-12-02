@@ -18,18 +18,19 @@ if ($nom === '' || !email_ok($email) || mb_strlen($msg) < 5) json_out(['ok' => f
 $lang = in_array($d['lang'] ?? '', ['fr', 'en', 'ar'], true) ? $d['lang'] : 'fr';
 $r = form_regle(form_conf(), $app);
 if (($d['motif'] ?? '') === 'soutien') $r['prefix'] = 'Soutien au projet';
+if (($d['motif'] ?? '') === 'evaluation') $r['prefix'] = "Demande d'évaluation";
 if (!$r['actif']) json_out(['ok' => false, 'err' => 'ferme'], 503);
 $sujet = $r['prefix'] . ($app !== '' ? ' — ' . $app : '') . ' — ' . $nom;
 $texte = "Nom : $nom\nE-mail : $email\nTéléphone : $tel\nApplication : " . ($app ?: '(aucune)') . "\nLangue : $lang\n\n$msg\n";
 $envoye = envoyer_mail(MAILBOX_DEFAUT, $r['to'], $sujet, $texte, $email, $r['cc']);
 $origine = preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)($d['origine'] ?? ''))); $origine = substr($origine, 0, 30);
-$motif = in_array($d['motif'] ?? '', ['demo', 'info', 'soutien'], true) ? $d['motif'] : '';
+$motif = in_array($d['motif'] ?? '', ['demo', 'info', 'soutien', 'evaluation'], true) ? $d['motif'] : '';
 $deja = null; foreach (store_read('prospects', []) as $x) if (strcasecmp((string)($x['email'] ?? ''), $email) === 0) { $deja = $x; break; }
-$pro = ajouter_prospect(['nom' => $nom, 'email' => $email, 'tel' => $tel, 'app' => $app, 'source' => 'formulaire', 'notes' => $msg, 'lang' => $lang, 'origine' => $origine, 'optout' => (bool)($deja['optout'] ?? false),
-  'historique' => [['d' => date('c'), 'type' => 'recu', 'txt' => 'Message reçu par le formulaire' . ($origine !== '' ? ' (origine : ' . $origine . ')' : '') . ($envoye ? '' : ' (e-mail non envoyé : à lire ici)')]]]);
+$pro = ajouter_prospect(['nom' => $nom, 'email' => $email, 'tel' => $tel, 'app' => $app, 'source' => 'formulaire', 'notes' => $msg, 'lang' => $lang, 'origine' => $origine, 'motif' => $motif, 'optout' => (bool)($deja['optout'] ?? false),
+  'historique' => [['d' => date('c'), 'type' => 'recu', 'txt' => ($motif === 'evaluation' ? 'Demande d\'évaluation reçue par le formulaire' : 'Message reçu par le formulaire') . ($origine !== '' ? ' (origine : ' . $origine . ')' : '') . ($envoye ? '' : ' (e-mail non envoyé : à lire ici)')]]]);
 // Pack automatique et relances : seulement pour Siraj, Sijil et Darsy+, sur une demande de démo ou d'information, jamais pour un prospect désinscrit.
 $packEnvoye = false;
-if (pk_ok($app) && $motif !== '' && $motif !== 'soutien' && empty($pro['optout'])) {
+if (pk_ok($app) && $motif !== '' && $motif !== 'soutien' && $motif !== 'evaluation' && empty($pro['optout'])) {
   $pc = pk_conf()[$app];
   $dejaSeq = is_array($deja['seq'] ?? null) && empty($deja['seq']['stop']) && empty($deja['seq']['fin']) && ($deja['seq']['prod'] ?? '') === $app;
   if ($pc['actif'] && !$dejaSeq) {
@@ -39,7 +40,10 @@ if (pk_ok($app) && $motif !== '' && $motif !== 'soutien' && empty($pro['optout']
   }
 }
 if ($r['auto'] && !$packEnvoye) {   // réponse automatique au visiteur, depuis la boîte de l'application
-  $def = ['fr' => "Bonjour $nom,\n\nMerci pour votre message : nous l'avons bien reçu et nous vous répondons très vite.\n\nL'équipe JawlaDev\nhttps://jawladev.com/",
+  if ($motif === 'evaluation') $def = ['fr' => "Bonjour $nom,\n\nMerci pour votre demande d'évaluation : nous préparons votre compte d'essai gratuit (durée à convenir) et revenons vers vous très vite avec vos accès.\n\nL'équipe JawlaDev\nhttps://jawladev.com/",
+          'en' => "Hello $nom,\n\nThank you for your trial request: we are preparing your free trial account (duration to be agreed) and will get back to you very soon with your access.\n\nThe JawlaDev team\nhttps://jawladev.com/",
+          'ar' => "مرحبًا $nom،\n\nشكرًا على طلب التقييم: نجهّز حسابك التجريبي المجاني (المدة حسب الاتفاق) وسنوافيك بالبيانات قريبًا جدًا.\n\nفريق JawlaDev\nhttps://jawladev.com/"];
+  else $def = ['fr' => "Bonjour $nom,\n\nMerci pour votre message : nous l'avons bien reçu et nous vous répondons très vite.\n\nL'équipe JawlaDev\nhttps://jawladev.com/",
           'en' => "Hello $nom,\n\nThank you for your message: we have received it and will reply very soon.\n\nThe JawlaDev team\nhttps://jawladev.com/",
           'ar' => "مرحبًا $nom،\n\nشكرًا على رسالتك: لقد استلمناها وسنرد عليك قريبًا جدًا.\n\nفريق JawlaDev\nhttps://jawladev.com/"];
   $from = in_array($app, BOITES, true) ? $app . '@jawladev.com' : MAILBOX_DEFAUT;

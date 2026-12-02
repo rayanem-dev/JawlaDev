@@ -280,3 +280,6 @@ html[lang=ar] .sp .spgh,html[lang=ar] .sp .spgh span,html[lang=ar] .sp .spgh b{f
 @keyframes starPulse{0%,100%{box-shadow:0 0 0 3px #E9B44C,0 0 0 7px rgb(233 180 76/.28),0 14px 30px rgb(122 75 31/.45)}50%{box-shadow:0 0 0 3px #E9B44C,0 0 0 12px rgb(233 180 76/.12),0 18px 36px rgb(122 75 31/.55)}}
 @media (prefers-reduced-motion:reduce){.tile.star .ic{animation:none}}
 @media (max-width:520px){.tile.star{max-width:none}}
+
+/* Démo / évaluation : phrase d'explication au-dessus du formulaire de fin de fiche */
+.evalnote{max-width:640px;margin:0 auto 14px;text-align:center;color:var(--mut,#5b6478);font-size:.95rem;line-height:1.5}
