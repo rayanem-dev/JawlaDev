@@ -424,7 +424,7 @@ function http_get(string $url, bool $corps = true): array {
     $r = curl_exec($c);
     if ($r !== false) {
       $hs = curl_getinfo($c, CURLINFO_HEADER_SIZE);
-      $h = ['code' => (int)curl_getinfo($c, CURLINFO_HTTP_CODE), 'url' => (string)curl_getinfo($c, CURLINFO_EFFECTIVE_URL), 'headers' => substr($r, 0, $hs), 'body' => $corps ? substr($r, $hs, 400000) : ''];
+      $h = ['code' => (int)curl_getinfo($c, CURLINFO_HTTP_CODE), 'url' => (string)curl_getinfo($c, CURLINFO_EFFECTIVE_URL), 'headers' => substr($r, 0, $hs), 'body' => $corps ? substr($r, $hs, 2000000) : ''];
     }
     curl_close($c);
   }
