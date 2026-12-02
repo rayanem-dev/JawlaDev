@@ -16,7 +16,7 @@
     vitrine: ["Retirer pages.yml (GitHub Pages) quand confirmé", "Relecture de l'arabe par un locuteur", "Passer le dépôt en privé"],
     darsy: ["Relecture de l'arabe du manuel et de la présentation par un locuteur", "Planifier cron.php (rappels e-mail) sur l'hébergement", "Régénérer les visuels réseaux (f5/f6 mentionnent encore Google Agenda / Sheets)"],
     horeca: ["Créer le sous-domaine + workflow FTPS", "Démo avec société fictive", "Retirer les noms de clients du kit", "Parcours de test de tous les rôles"],
-    sijil: ["Passer sur sijil.jawladev.com (redirection de /sijil/)", "Remplacer les adresses github.io (mails, kit)", "Renommer le bouton « Essayer la démo »"],
+    sijil: ["Passer sur sijil.jawladev.com (redirection de /sijil/)", "Remplacer les anciennes adresses GitHub (mails, kit)", "Renommer le bouton « Essayer la démo »"],
     boutika: ["Remplacer site.yml (Pages) par FTPS", "Choisir Apps Script ou PHP/MySQL", "Créer la démo demo/demo", "Parcours de test complet"],
     insaat: ["Publier version.json + icon-512.png avec CORS", "Remplacer la capture avec portraits (droit à l'image)", "Vérifier le formulaire Soutenir → insaat@jawladev.com"],
     pompa: ["Supprimer site.yml (Pages)", "Créer la démo (remplace WhatsApp)", "Resynchroniser basdepage depuis lib"],
