@@ -95,3 +95,6 @@ Retirées (produit terminé, en ligne, contrat vérifié) pour **Siraj, Sijil, H
 
 ### Icône « Développement » (03/12)
 Tuile de l'accueil (SVG aux couleurs du logo : chevrons, circuit, nœuds animés) → page `#developpement` (logiciel / souci de gestion / idée) avec formulaire : type de besoin, `app = sur-mesure`, `motif = projet`, objet « Demande de développement », envoyé à `contact@jawladev.com` (réglable dans l'onglet « Formulaires »), fiche prospect créée, aucun pack ni relance automatique. Textes FR / EN / AR dans `data.js` (clés `dev`, `dv…`).
+
+### Menu des fiches : « Essayer la démo » ou « Demander une démo » (03/12)
+Champ `demoUrl` d'une fiche (`data.js`) = lien direct vers la démo en un clic : le bouton devient **« Essayer la démo »** (nouvel onglet) et le formulaire de fin de fiche ne propose plus « démo » (évaluation / information). Sans `demoUrl`, le bouton reste « Demander une démo » (formulaire). `demoUrl` posé pour Sijil (`?c=DEMO`), Siraj (`essai.html`), Horeca ; **à poser pour Boutika, Pompa, Mahd, Darsy+ dès que leur session confirme l'adresse de la démo** (vérifiée en ligne avant d'ajouter). Dans tous les cas, « Demander une évaluation » reste affiché pour les applications payantes.

@@ -120,7 +120,7 @@
   const evalOk = (a) => !a.nodemo && !a.gratuit;   // démo = voir les fonctions ; évaluation = compte gratuit limité dans le temps (applications payantes)
   const ctas = (a, t, cls) => {
     const open = off(a) ? `<span class="cta off" aria-disabled="true">${t.soon}</span>` : a.url ? `<a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>` : "";
-    return `<div class="ctas ${cls || ""}">${open}${a.nodemo ? "" : `<a class="cta alt" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.demo}</a>`}${evalOk(a) ? `<a class="cta alt" href="#contact/${esc(a.id)}/evaluation" data-goform="evaluation">${t.evalReq}</a>` : ""}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a>${soutien(a, t)}</div>`;
+    return `<div class="ctas ${cls || ""}">${open}${a.nodemo ? "" : a.demoUrl ? `<a class="cta alt" href="${esc(a.demoUrl)}" target="_blank" rel="noopener">${t.tryDemo} <i aria-hidden="true">↗</i></a>` : `<a class="cta alt" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.demo}</a>`}${evalOk(a) ? `<a class="cta alt" href="#contact/${esc(a.id)}/evaluation" data-goform="evaluation">${t.evalReq}</a>` : ""}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a>${soutien(a, t)}</div>`;
   };
   function stageView(a, t) {
     const sl = a.shots || [];
@@ -182,7 +182,7 @@
       <div class="rv">${versBlock(a, t)}</div>
       <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>${soutien(a, t)}</div>` : ""}
         ${evalOk(a) ? `<p class="evalnote">${esc(t.evalNote)}</p>` : ""}
-        <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo ? t.f_title : evalOk(a) ? t.f_title3 : t.f_title2, motif: a.nodemo ? "info" : "demo", motifs: a.nodemo ? ["info"] : evalOk(a) ? ["demo", "evaluation", "info"] : ["demo", "info"] })}</div>
+        <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo || a.demoUrl ? t.f_title : evalOk(a) ? t.f_title3 : t.f_title2, motif: a.nodemo ? "info" : a.demoUrl ? "evaluation" : "demo", motifs: a.nodemo ? ["info"] : a.demoUrl ? ["evaluation", "info"] : evalOk(a) ? ["demo", "evaluation", "info"] : ["demo", "info"] })}</div>
         <p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
     </article>`;
   }
