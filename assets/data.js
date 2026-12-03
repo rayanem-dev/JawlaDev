@@ -1,7 +1,7 @@
 // ====== TOUT SE MODIFIE ICI : marque, applis, projets en cours, textes ======
 window.PORTAL = {
   brand: "JawlaDev",
-  version: "2026.12.03.2",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
+  version: "2026.12.03.3",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
   contactEmail: "contact@jawladev.com",   // e-mail public (formulaire de la vitrine). Chaque appli a sa boîte : <id>@jawladev.com
 
 
@@ -351,9 +351,9 @@ Object.assign(window.PORTAL.i18n.ar, { ctaTitle: "هل تريد تجربته؟",
 Object.assign(window.PORTAL.i18n.fr, { free: "Gratuit", game: "🎲 Jeu" });
 Object.assign(window.PORTAL.i18n.en, { free: "Free", game: "🎲 Game" });
 Object.assign(window.PORTAL.i18n.ar, { free: "مجاني", game: "🎲 لعبة" });
-Object.assign(window.PORTAL.i18n.fr, { evalReq: "Demander une évaluation", f_motif: "Votre demande", m_info: "Une information", m_demo: "Une démonstration", m_eval: "Une période d'évaluation", f_title3: "Demandez votre démo ou votre évaluation", evalMsg: "Bonjour, je souhaite une période d'évaluation de {app} avec mon propre compte (durée à convenir).", evalNote: "Démo : découvrez les fonctions avec des données fictives, tout de suite. Évaluation : un compte à vous, gratuit pendant quelques jours, pour essayer avec vos propres données ; ensuite, vous choisissez de continuer ou non." });
-Object.assign(window.PORTAL.i18n.en, { evalReq: "Request a trial", f_motif: "Your request", m_info: "Information", m_demo: "A demo", m_eval: "A trial period", f_title3: "Request your demo or your trial", evalMsg: "Hello, I would like a trial period of {app} with my own account (duration to be agreed).", evalNote: "Demo: explore the features with sample data, right away. Trial: your own account, free for a few days, to try with your own data; then you choose whether to continue." });
-Object.assign(window.PORTAL.i18n.ar, { evalReq: "اطلب فترة تقييم", f_motif: "طلبك", m_info: "معلومات", m_demo: "عرض تجريبي", m_eval: "فترة تقييم", f_title3: "اطلب عرضك التجريبي أو فترة التقييم", evalMsg: "مرحبًا، أرغب في فترة تقييم لتطبيق {app} بحسابي الخاص (المدة حسب الاتفاق).", evalNote: "العرض التجريبي: اكتشف الميزات ببيانات تجريبية فورًا. التقييم: حساب خاص بك مجاني لبضعة أيام لتجربة التطبيق ببياناتك، ثم تقرر المتابعة أو لا." });
+Object.assign(window.PORTAL.i18n.fr, { evalReq: "Demander une évaluation gratuite", f_motif: "Votre demande", m_info: "Une information", m_demo: "Une démonstration", m_eval: "Une évaluation gratuite", f_title3: "Demandez votre démo ou votre évaluation", evalMsg: "Bonjour, je souhaite une période d'évaluation de {app} avec mon propre compte (durée à convenir).", evalNote: "Démo : découvrez les fonctions avec des données fictives, tout de suite. Évaluation : un compte à vous, gratuit pendant quelques jours, pour essayer avec vos propres données ; ensuite, vous choisissez de continuer ou non." });
+Object.assign(window.PORTAL.i18n.en, { evalReq: "Request a free trial", f_motif: "Your request", m_info: "Information", m_demo: "A demo", m_eval: "A free trial", f_title3: "Request your demo or your trial", evalMsg: "Hello, I would like a trial period of {app} with my own account (duration to be agreed).", evalNote: "Demo: explore the features with sample data, right away. Trial: your own account, free for a few days, to try with your own data; then you choose whether to continue." });
+Object.assign(window.PORTAL.i18n.ar, { evalReq: "اطلب فترة تقييم مجانية", f_motif: "طلبك", m_info: "معلومات", m_demo: "عرض تجريبي", m_eval: "فترة تقييم مجانية", f_title3: "اطلب عرضك التجريبي أو فترة التقييم", evalMsg: "مرحبًا، أرغب في فترة تقييم لتطبيق {app} بحسابي الخاص (المدة حسب الاتفاق).", evalNote: "العرض التجريبي: اكتشف الميزات ببيانات تجريبية فورًا. التقييم: حساب خاص بك مجاني لبضعة أيام لتجربة التطبيق ببياناتك، ثم تقرر المتابعة أو لا." });
 Object.assign(window.PORTAL.i18n.fr, { ctaFree: "100 % gratuit pour toute la famille" });
 Object.assign(window.PORTAL.i18n.en, { ctaFree: "100% free for the whole family" });
 Object.assign(window.PORTAL.i18n.ar, { ctaFree: "مجاني تمامًا لكل العائلة" });
