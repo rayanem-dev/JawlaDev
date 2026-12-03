@@ -68,6 +68,14 @@
   const bg = (a) => (a.logo ? (a.logoFill ? "transparent" : "#FFFFFF") : a.color);
   const pill = (cls, text) => `<span class="st ${cls}">${cls === "done" ? "✓ " : ""}${esc(text)}</span>`;
 
+  const DEVSVG = `<svg class="devsvg" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 20 10 32l12 12" stroke="#fff" stroke-width="4"/><path d="M42 20l12 12-12 12" stroke="#FF7E2C" stroke-width="4"/><path d="M36 17 28 47" stroke="#7CC4F2" stroke-width="3.5"/></g><g class="dn"><circle cx="9" cy="12" r="3.2" fill="#FF7E2C"/><circle cx="55" cy="10" r="3.2" fill="#7CC4F2"/><circle cx="52" cy="54" r="3.2" fill="#FF7E2C"/><circle cx="12" cy="54" r="3.2" fill="#7CC4F2"/></g><g stroke="#ffffff55" stroke-width="1.4" fill="none"><path d="M9 12l9 4M55 10l-9 6M52 54l-8-6M12 54l8-6"/></g></svg>`;
+  function devView(t) {
+    const pts = [["💡", t.dv1t, t.dv1], ["🧩", t.dv2t, t.dv2], ["🚀", t.dv3t, t.dv3]];
+    return `<div class="page-h"><span class="ic devic" style="--c:linear-gradient(150deg,#0B2545 0%,#0D5E8C 60%,#FF7E2C 140%)">${DEVSVG}</span><div><h1>${t.dev}</h1><p>${esc(t.devSub)}</p></div></div>
+      <p class="lead devlead">${esc(t.devText)}</p>
+      <div class="pg-grid devgrid">${pts.map((x) => `<section class="pgc"><h3>${x[0]} ${esc(x[1])}</h3><p>${esc(x[2])}</p></section>`).join("")}</div>
+      <div class="formwrap solo">${formHtml(t, { fixed: true, app: "sur-mesure", title: t.dev_form, motif: "projet", besoin: true })}</div>`;
+  }
   function home(t) {
     return `<div class="lockup"><img src="assets/img/jawladev-logo.png" alt="${esc(P.brand)} — Development Solutions"></div>
       <p class="tag">${esc(t.homeTag)}</p>
@@ -76,6 +84,7 @@
         ${P.apps.slice().sort((x, y) => (y.vedette ? 1 : 0) - (x.vedette ? 1 : 0)).map((a) => tile(a.id, bg(a), icon(a), a.name, (a.vedette ? pill("game", t.game) : "") + (off(a) ? pill("soon", t.soon) : pill("done", t.done) + (a.stage ? pill(a.stage, t[a.stage]) : "") + (a.gratuit ? pill("free", t.free) : "") + statsPill(a, t) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : "")), a.tagline, (off(a) ? " off" : "") + (a.vedette ? " star" : ""))).join("")}
         ${P.upcoming.map((u) => tile(u.id, upBg(u), upIcon(u), T(u.name, lang), pill("dev", t.inprog + (u.progress == null ? "" : " · " + u.progress + "%")) + (live[u.id] && live[u.id].version ? `<span class="st ver">v${esc(live[u.id].version.replace(/^v/i, ""))}</span>` : ""), upTip(u))).join("")}
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
+        ${tile("developpement", "linear-gradient(150deg,#0B2545 0%,#0D5E8C 60%,#FF7E2C 140%)", DEVSVG, t.dev, "", i18nTip("tipDev"), " dev")}
         ${tile("services", "#F59E0B", "💼", t.services, "", i18nTip("tipServices"))}
         ${tile("contact", "#E5584F", "✉️", t.contact, "", i18nTip("tipContact"))}
       </div>`;
@@ -260,7 +269,7 @@
   // Formulaire de contact : sur la page Contact (avec sélecteur d'application) et au bas de chaque fiche (application fixée)
   // Type de demande : information / démonstration / évaluation (choisi par le visiteur ; « soutien » reste fixe)
   function motifField(t, o) {
-    const L = { info: t.m_info, demo: t.m_demo, evaluation: t.m_eval }, ms = o.motifs || (o.motif === "soutien" ? [] : ["info", "demo", "evaluation"]);
+    const L = { info: t.m_info, demo: t.m_demo, evaluation: t.m_eval }, ms = o.motifs || (["soutien", "projet"].includes(o.motif) ? [] : ["info", "demo", "evaluation"]);
     if (ms.length < 2) return o.motif ? `<input type="hidden" name="motif" value="${esc(o.motif)}">` : "";
     const cur = ms.includes(o.motif) ? o.motif : o.fixed ? ms[0] : "info";
     return `<label>${t.f_motif}<select name="motif">${ms.map((m) => `<option value="${m}"${m === cur ? " selected" : ""}>${esc(L[m])}</option>`).join("")}</select></label>`;
@@ -275,6 +284,7 @@
       <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
       <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
       <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>${pick}</div>
+      ${o.besoin ? `<label>${t.dv_type}<select name="besoin">${["dv_t1", "dv_t2", "dv_t3", "dv_t4", "dv_t5"].map((k) => `<option value="${esc(t[k])}">${esc(t[k])}</option>`).join("")}</select></label>` : ""}
       <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${o.demo ? esc(t.demoMsg.replace("{app}", o.name)) : o.evalu ? esc(t.evalMsg.replace("{app}", o.name)) : ""}</textarea></label>
       <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
       ${motifField(t, o)}
@@ -298,7 +308,7 @@
     const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => f.elements[n].value.trim();
     if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || v("message").length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
     const b = f.querySelector("button"); b.disabled = true; msg.textContent = "…"; msg.className = "";
-    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, origine, motif: (f.elements.motif && f.elements.motif.value) || (v("app") ? "info" : ""), message: v("message"), site: f.elements.site.value, t: formT }) })
+    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, origine, motif: (f.elements.motif && f.elements.motif.value) || (v("app") ? "info" : ""), message: (f.elements.besoin ? "[" + f.elements.besoin.value + "]\n" : "") + v("message"), site: f.elements.site.value, t: formT }) })
       .then((r) => r.json().then((j) => ({ r, j }))).then(({ r, j }) => {
         if (j.ok) { f.reset(); msg.textContent = t.f_ok; msg.className = "good"; }
         else { msg.textContent = r.status === 429 ? t.f_many : t.f_fail; msg.className = "bad"; }
@@ -324,6 +334,7 @@
     else if (wk) { html = workView(wk, t); name = T(wk.title, lang); }
     else if (r === "insaat/soutenir") { html = soutenirView(t); name = t.sp_title; loadSoutien(); }
     else if (r === "works") { html = worksView(t); name = t.works; }
+    else if (r === "developpement") { html = devView(t); name = t.dev; }
     else if (r === "services") { html = servicesView(t); name = t.services; }
     else if (r.split("/")[0] === "contact") {
       const seg = r.split("/"), ca = P.apps.find((x) => x.id === seg[1]);
