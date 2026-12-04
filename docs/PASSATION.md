@@ -83,3 +83,6 @@ Application de gestion de crèches (`rayanem-dev/mahd`, `https://mahd.jawladev.c
 
 ## Démo ou évaluation (02/12)
 Voir « Démo ou évaluation » dans `CLAUDE.md`. Fait : bouton et motif `evaluation` (vitrine, `api/contact.php`), bouton « Accorder une évaluation » + alerte (panneau). À faire par le propriétaire : accorder les comptes d'essai dans chaque application (création du compte côté application, hors vitrine).
+
+## Console centrale (04/12)
+Étape 1 faite (lecture seule, voir `CLAUDE.md`). Reste : prompt unique à envoyer aux sessions des applications (publier `/jawla-admin/v1/clients` selon `docs/API-ADMIN-APPS.md`, en commençant par Sijil) ; le propriétaire colle la clé de chaque application dans le panneau ; double authentification du panneau et journal visible avant toute action (v2). Le super admin de chaque application est conservé.

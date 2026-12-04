@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -52,7 +52,7 @@
     if (!r.ok) return start();
     suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
     prospects = r.prospects || [];
-    comCharger(); socCharger();
+    comCharger(); socCharger(); appsCharger();
     const sq = await api("seq_get"); if (sq.ok) { seqconf = sq.conf; seqcron = sq.cron; seqcat = sq.catalogue; }
     const fc = await api("form_get"); if (fc.ok && fc.conf && !Array.isArray(fc.conf)) { fconf = fc.conf; fconf.general = fconf.general || {}; fconf.apps = fconf.apps || {}; }
     draw(); verifierTout();
@@ -132,7 +132,34 @@
       <h2>Activité récente</h2><table>${activite.map((a) => `<tr class="clk" data-opp="${esc(a.id)}"><td style="white-space:nowrap">${esc(String(a.d).slice(0, 16).replace("T", " "))}</td><td>${ico[a.type] || "•"} <b>${esc(a.nom)}</b></td><td>${esc(a.t)}</td></tr>`).join("") || "<tr><td class='muted'>Aucune activité pour l'instant.</td></tr>"}</table>`;
   }
   // ---------- devis, licences et visites ----------
-  async function comCharger() { const r = await api("com_get"); if (r.ok) { com = r; if (["commercial", "devis", "licences"].includes(tab)) draw(); } }
+  // ---------- console centrale : clients et licences lus dans chaque application (lecture seule) ----------
+  const saisie = () => /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") || !!appsCle;   // jamais de redessin pendant une saisie
+  async function appsCharger(refresh) { const r = await api("apps_get", { refresh: refresh || "" }); if (r.ok) { apps = r; if (tab === "licences" && !saisie()) draw(); } return r; }
+  const APS_ERR = { non_configure: "Non connectée", refuse: "Clé refusée", injoignable: "Injoignable", absent: "API absente", format: "Réponse invalide", curl: "Serveur sans cURL" };
+  const APS_ST = { actif: ["Actif", "ok"], essai: ["Évaluation", "warn"], grace: ["Grâce", "warn"], lecture_seule: ["Lecture seule", "warn"], suspendu: ["Suspendu", "ko"], expire: ["Expiré", "ko"], archive: ["Archivé", ""], inconnu: ["?", ""] };
+  function vApps() {
+    if (!apps) return `<div class="card"><b>Applications connectées</b><p class="muted">Chargement…</p></div>`;
+    const ids = Object.keys(apps.apps), tous = [];
+    ids.forEach((id) => { const e = apps.etat[id]; if (e && e.ok) e.clients.forEach((c) => tous.push(Object.assign({ app: id }, c))); });
+    const L = tous.filter((c) => (!appsF.app || c.app === appsF.app) && (!appsF.etat || c.statut === appsF.etat)).sort((a, b) => (a.fin || "9999").localeCompare(b.fin || "9999"));
+    const n = (f) => tous.filter(f).length, k = (v, l) => `<div class="kpi" style="cursor:default"><b>${v}</b>${l}</div>`;
+    const cartes = ids.map((id) => { const e = apps.etat[id] || {}, ok = e.ok, p = ok ? `<span class="pill ok">Connectée · ${e.clients.length}</span>` : `<span class="pill ${e.conf ? "ko" : ""}">${esc(APS_ERR[e.err] || e.err || "?")}</span>`;
+      return `<div class="card" style="padding:10px"><div class="row" style="justify-content:space-between"><b>${esc(apps.apps[id])}</b>${p}</div>
+        <div class="muted" style="margin:4px 0 8px">${ok ? "Version " + esc(e.version || "?") + " · lu " + esc(new Date(e.maj * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : e.conf ? "Vérifiez la clé et l'adresse" : "Aucune clé enregistrée"}</div>
+        <div class="row">${e.conf ? `<button data-act="apref" data-id="${id}">Actualiser</button>` : ""}<button data-act="apcle" data-id="${id}">${e.conf ? "Clé" : "Connecter"}</button></div>
+        ${appsCle === id ? `<div style="margin-top:8px"><label>Clé secrète de l'API d'administration de ${esc(apps.apps[id])}</label><input id="apkey" type="password" autocomplete="off" dir="ltr" placeholder="${e.conf ? "Une clé est enregistrée : saisir pour la remplacer" : "Coller la clé (32 caractères ou plus)"}">
+          <div class="muted" style="margin:4px 0">Adresse lue : <span dir="ltr">https://${esc(id)}.jawladev.com/jawla-admin/v1/clients</span>. La clé est chiffrée ; elle n'est jamais réaffichée.</div>
+          <div class="row"><button class="p" data-act="apcleok" data-id="${id}">Enregistrer</button>${e.conf ? `<button data-act="apclerm" data-id="${id}">Retirer la clé</button>` : ""}<button data-act="apcle" data-id="">Fermer</button></div></div>` : ""}</div>`; }).join("");
+    return `<h1>Clients & licences</h1><h2>Applications connectées <span class="muted" style="font-weight:400">(lecture seule : l'application reste la source de vérité)</span></h2>
+      <div class="kpis">${k(n((c) => c.statut === "actif"), "Actifs")}${k(n((c) => c.statut === "essai"), "En évaluation")}${k(n((c) => { const r = jRest(c.fin); return ["actif", "essai"].includes(c.statut) && r !== null && r >= 0 && r <= 30; }), "Se terminent (30 j)")}${k(n((c) => ["expire", "suspendu", "lecture_seule", "grace"].includes(c.statut)), "Expirés / suspendus")}</div>
+      <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:12px;align-items:start">${cartes}</div>
+      <div class="row" style="margin-bottom:8px"><select id="apfa" style="width:auto"><option value="">Toutes les applications</option>${ids.filter((i) => apps.etat[i] && apps.etat[i].ok).map((i) => `<option value="${i}" ${appsF.app === i ? "selected" : ""}>${esc(apps.apps[i])}</option>`).join("")}</select>
+        <select id="apfe" style="width:auto"><option value="">Tous les états</option>${Object.entries(APS_ST).filter(([x]) => x !== "inconnu").map(([x, v]) => `<option value="${x}" ${appsF.etat === x ? "selected" : ""}>${v[0]}</option>`).join("")}</select><button data-act="apref" data-id="all">Tout actualiser</button></div>
+      ${L.length ? `<div style="overflow-x:auto"><table><tr><th>Application</th><th>Client</th><th>Type</th><th>Statut</th><th>Fin</th><th>Utilisateurs</th></tr>${L.map((c) => { const r = jRest(c.fin), st = APS_ST[c.statut] || APS_ST.inconnu; return `<tr><td>${esc(apps.apps[c.app])}</td><td><b>${esc(c.nom)}</b>${c.email ? `<div class="muted">${esc(c.email)}</div>` : ""}</td><td>${esc(c.type)}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${c.fin ? esc(c.fin) + (r === null ? "" : `<div class="muted">${r < 0 ? "il y a " + -r + " j" : "dans " + r + " j"}</div>`) : "—"}</td><td>${c.utilisateurs === null ? "—" : c.utilisateurs + (c.limite ? " / " + c.limite : "")}</td></tr>`; }).join("")}</table></div>`
+        : `<p class="muted">${tous.length ? "Aucun client pour ce filtre." : "Aucune application connectée pour l'instant : cliquez sur « Connecter » sur une carte, une fois l'API d'administration publiée par l'application."}</p>`}
+      <h2 style="margin-top:22px">Cahier commercial <span class="muted" style="font-weight:400">(notes tenues à la main : évaluations accordées, montants, renouvellements)</span></h2>`;
+  }
+  async function comCharger() { const r = await api("com_get"); if (r.ok) { com = r; if (["commercial", "devis", "licences"].includes(tab) && !saisie()) draw(); } }
   const DA = (n) => Number(n || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " DA";
   const SDV = { brouillon: ["", "Brouillon"], envoye: ["warn", "Envoyé"], accepte: ["ok", "Accepté"], refuse: ["ko", "Refusé"] };
   const nouveauDevis = (pro) => ({ id: "", pid: pro ? pro.id : "", client: pro ? pro.nom || "" : "", societe: pro ? pro.societe || "" : "", email: pro ? pro.email || "" : "", prod: pro ? pro.app || "" : "", langue: pro && pro.lang ? pro.lang : "fr", validite: 30, remise: 0, tva: 0, notes: "", lignes: [{ d: "", q: 1, pu: 0 }] });
@@ -173,7 +200,7 @@
       <div><label>Langue du rappel</label><select id="lclang">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${lcEd.langue === k ? "selected" : ""}>${v}</option>`).join("")}</select></div></div>
       <label style="display:flex;gap:6px;align-items:center"><input id="lcrap" type="checkbox" ${lcEd.rappel ? "checked" : ""} style="width:auto"> Prévenir le client par e-mail 7 jours avant la fin</label><label>Notes</label><textarea id="lcnotes" style="min-height:60px">${esc(lcEd.notes)}</textarea>
       <div class="row" style="margin-top:8px"><button class="p" data-act="lcsave">Enregistrer</button><button data-act="lccancel">Fermer</button></div></div>` : "";
-    return `<h1>Clients & licences</h1><div class="kpis">${kpi(act.length, "Actifs")}${kpi(exp30, "Se terminent (30 j)")}${kpi(expires, "Expirés")}${kpi(DA(Math.round(mens)), "Revenu mensuel estimé")}</div><div class="row" style="margin-bottom:10px"><button class="p" data-act="lcnew">+ Client / licence</button></div>${ed}
+    return `${vApps()}<div class="kpis">${kpi(act.length, "Actifs")}${kpi(exp30, "Se terminent (30 j)")}${kpi(expires, "Expirés")}${kpi(DA(Math.round(mens)), "Revenu mensuel estimé")}</div><div class="row" style="margin-bottom:10px"><button class="p" data-act="lcnew">+ Client / licence</button></div>${ed}
       <table><tr><th>Client</th><th>Produit</th><th>Type</th><th>Fin</th><th>Montant</th><th>Statut</th><th></th></tr>${L.map((x) => { const r = jRest(x.fin), c = x.statut !== "actif" ? "" : r === null ? "" : r < 0 ? "ko" : r <= 14 ? "warn" : "ok"; return `<tr><td><b>${esc(x.client)}</b><div class="muted">${esc(x.email)}</div></td><td>${esc(NOMP[x.prod] || x.prod)}</td><td>${esc(x.type)}</td><td>${esc(x.fin || "—")} ${r !== null && x.statut === "actif" ? pill(c, r < 0 ? "expiré" : r + " j") : ""}</td><td>${x.montant ? DA(x.montant) : "—"}</td><td>${esc(x.statut)}${x.rappel_envoye ? '<div class="muted">rappel envoyé</div>' : ""}</td><td><button data-act="lcedit" data-id="${x.id}">Modifier</button> <button class="d" data-act="lcdel" data-id="${x.id}">✕</button></td></tr>`; }).join("") || `<tr><td colspan="7" class="muted">Aucun client enregistré.</td></tr>`}</table>`;
   }
   function vVisites() {
@@ -564,6 +591,10 @@
         lcEd = { id: "", client: p.nom || p.email, email: p.email || "", prod: PRODS.concat(Object.keys(NOMP)).includes(p.app) ? p.app : "siraj", type: "essai", debut: iso(d0), fin: iso(d1), montant: 0, langue: p.lang || "fr", rappel: true, notes: "Évaluation de " + n + " jours (demandée par le formulaire). Pour passer en payant : changer le type en mensuel ou annuel, la date de fin et le montant." };
         tab = "licences"; toast("Vérifiez la fiche puis enregistrez : le client sera rappelé 7 jours avant la fin"); return draw(); }
       case "devisfiche": if (p) { dvEd = nouveauDevis(p); tab = "devis"; return draw(); } return;
+      case "apref": { toast("Lecture en cours…"); const r = await appsCharger(d.id || "all"); draw(); toast(r.ok ? "Actualisé" : "Échec de la lecture"); return; }
+      case "apcle": appsCle = d.id || ""; return draw();
+      case "apcleok": { const v = ($("#apkey").value || "").trim(); if (v.length < 32) { toast("Clé trop courte (32 caractères minimum)"); return; } const r = await api("apps_cle", { app: d.id, cle: v }); if (r.ok) { appsCle = ""; await appsCharger(); draw(); toast(r.etat[d.id] && r.etat[d.id].ok ? "Connectée" : "Clé enregistrée : " + (APS_ERR[(r.etat[d.id] || {}).err] || "vérifiez l'API de l'application")); } else toast("Clé invalide"); return; }
+      case "apclerm": { if (!confirm("Retirer la clé de cette application ?")) return; const r = await api("apps_cle", { app: d.id, cle: "" }); if (r.ok) { appsCle = ""; await appsCharger(); draw(); toast("Clé retirée"); } return; }
       case "lcnew": lcEd = { id: "", client: "", email: "", prod: "siraj", type: "essai", debut: new Date().toISOString().slice(0, 10), fin: "", montant: 0, langue: "fr", rappel: true, notes: "" }; return draw();
       case "lcedit": { const x = com.licences.find((y) => y.id === d.id); if (x) { lcEd = Object.assign({}, x); draw(); } return; }
       case "lccancel": lcEd = null; return draw();
@@ -608,6 +639,8 @@
   document.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset;
     if (tab === "reseaux" && soc && t.id !== "cprod") { cmpLire(); serSync(); }
+    if (t.id === "apfa") { appsF.app = t.value; return draw(); }
+    if (t.id === "apfe") { appsF.etat = t.value; return draw(); }
     if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value]; t.value = ""; api("doc_link", { f: x.f, jours: 30 }).then((r) => { if (r.ok) { const tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " (lien valable " + r.jours + " jours) : " + r.url + "\n"; } else toast("Lien impossible"); }); } return; }
     if (d.demo) { A(d.demo).demo = t.checked; save(); return draw(); }
     if (d.sr && d.sr.endsWith(":langue")) return draw();

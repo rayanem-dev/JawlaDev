@@ -7,6 +7,7 @@ require __DIR__ . '/_pack.php';
 require __DIR__ . '/_social.php';
 require __DIR__ . '/_series.php';
 require __DIR__ . '/_commerce.php';
+require __DIR__ . '/_apps.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -285,6 +286,18 @@ switch ($a) {
     ksort($jours); arsort($src);
     $dv = array_map(fn($x) => $x + ['total' => dv_total($x), 'lien' => dv_lien($x['id'])], dv_liste());
     json_out(['ok' => true, 'societe' => cm_societe(), 'offres' => cm_offres(), 'devis' => $dv, 'licences' => lc_liste(), 'visites' => ['pages' => $tot, 'sources' => array_slice($src, 0, 10, true), 'jours' => $jours]]);
+
+  case 'apps_get':   // console centrale : clients et licences lus dans chaque application (lecture seule)
+    $f = (string)($d['refresh'] ?? ''); if ($f !== '' && $f !== 'all' && !isset(AP_APPS[$f])) $f = '';
+    if ($f !== '') ap_journal('actualiser', $f);
+    json_out(['ok' => true, 'apps' => AP_APPS, 'etat' => ap_etat($f)]);
+
+  case 'apps_cle':   // enregistre (ou retire) la clé secrète de l'API d'administration d'une application ; jamais renvoyée
+    $app = (string)($d['app'] ?? ''); $cle = trim((string)($d['cle'] ?? ''));
+    if (!isset(AP_APPS[$app])) json_out(['ok' => false, 'err' => 'app'], 422);
+    if ($cle !== '' && (strlen($cle) < 32 || strlen($cle) > 200 || !preg_match('/^[A-Za-z0-9+\/=_\-.]+$/', $cle))) json_out(['ok' => false, 'err' => 'cle'], 422);
+    ap_cle_enregistre($app, $cle); ap_journal($cle === '' ? 'cle_retiree' : 'cle_enregistree', $app);
+    json_out(['ok' => true, 'etat' => ap_etat($app)]);
 
   case 'societe_save':
     $in = is_array($d['societe'] ?? null) ? $d['societe'] : []; $of = is_array($d['offres'] ?? null) ? $d['offres'] : [];
