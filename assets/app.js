@@ -290,8 +290,22 @@
       ${motifField(t, o)}
       <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_send}</button><span id="fmsg" role="status"></span></div></form>`;
   }
+  // ----- WhatsApp : bouton réglé dans le panneau (Réglages → WhatsApp) ; absent tant qu'il est désactivé -----
+  let WA = null;
+  const WASVG = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+  function waInfo() { const r = route(), a = P.apps.find((x) => x.id === r.split("/")[0] && r.split("/")[0] !== "contact") || P.apps.find((x) => x.id === r.split("/")[1]); return { id: a ? a.id : "accueil", nom: a ? String(T(a.name, lang)).split(" / ")[0] : P.brand }; }
+  function waHref() { const i = waInfo(); return "https://wa.me/" + WA.numero + "?text=" + encodeURIComponent((WA.msg[lang] || WA.msg.fr).replace("{app}", i.nom)); }
+  function waDraw() {
+    const old = document.getElementById("wa"); if (old) old.remove();
+    if (!WA || !WA.flottant) return;
+    const a = document.createElement("a"); a.id = "wa"; a.className = "wa"; a.dataset.wa = "1"; a.href = waHref(); a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.setAttribute("aria-label", P.i18n[lang].waLabel); a.title = P.i18n[lang].waLabel; a.innerHTML = WASVG; document.body.appendChild(a);
+  }
+  fetch("api/wa.php", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.ok && j.actif && /^\d{8,15}$/.test(j.numero)) { WA = j; waDraw(); if (route().split("/")[0] === "contact") render(); } }).catch(() => {});
+  document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("a[data-wa]"); if (!a) return; if (a.id === "wa" || a.dataset.wa === "1") a.href = waHref(); try { fetch("api/wa.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: waInfo().id, l: lang }), keepalive: true }); } catch (x) {} });
   function contactView(t, pre) {
-    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p></div></div>${formHtml(t, Object.assign({}, pre, { motif: pre && pre.demo ? "demo" : pre && pre.evalu ? "evaluation" : "" }))}`;
+    const waBtn = WA ? `<p><a class="btn" data-wa="1" href="${esc(waHref())}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;gap:8px;align-items:center"><span style="color:#25D366;display:inline-flex">${WASVG}</span>${esc(t.waLabel)}</a></p>` : "";
+    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p>${waBtn}</div></div>${formHtml(t, Object.assign({}, pre, { motif: pre && pre.demo ? "demo" : pre && pre.evalu ? "evaluation" : "" }))}`;
   }
   let origine = "", lastVisite = "";
   try { const q = new URLSearchParams(location.search).get("s"); if (q) sessionStorage.setItem("jd-origine", q.slice(0, 30)); origine = sessionStorage.getItem("jd-origine") || ""; } catch (e) {}
@@ -346,6 +360,7 @@
     hideTip();
     $("#view").innerHTML = html;
     drawRender();
+    waDraw();
     goReveal(); startSlides();
     try { // compteur de visites sans cookie ni adresse IP : page, origine (?s=) et langue ; respecte « ne pas me suivre »
       const pg = r === "" ? "accueil" : r.split("/")[0], cle = pg + "|" + lang;

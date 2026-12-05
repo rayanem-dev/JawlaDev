@@ -128,3 +128,12 @@ function servir_doc(string $f): never {
   header('Content-Length: ' . filesize($path)); header('Cache-Control: private, no-store'); header('X-Content-Type-Options: nosniff');
   readfile($path); exit;
 }
+
+// Réglage du bouton WhatsApp de la vitrine (api/wa.php, panneau → Réglages → WhatsApp).
+function wa_conf(): array {
+  $c = store_read('whatsapp', []); $c = is_array($c) ? $c : [];
+  $num = preg_replace('/\D/', '', (string)($c['numero'] ?? ''));
+  $def = ['fr' => 'Bonjour, je souhaite des informations sur {app}.', 'en' => 'Hello, I would like information about {app}.', 'ar' => 'مرحبًا، أودّ الحصول على معلومات حول {app}.'];
+  $m = []; foreach ($def as $l => $d) { $t = trim((string)($c['msg'][$l] ?? '')); $m[$l] = $t !== '' ? mb_substr($t, 0, 200) : $d; }
+  return ['actif' => !empty($c['actif']) && strlen($num) >= 8 && strlen($num) <= 15, 'numero' => $num, 'flottant' => !array_key_exists('flottant', $c) || !empty($c['flottant']), 'msg' => $m];
+}

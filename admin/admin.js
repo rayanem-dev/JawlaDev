@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -85,15 +85,16 @@
   function draw() {
     const GR = [["commercial", "Commercial", [["commercial", "Tableau de bord"]]], ["outils", "Boîte à outils", [["outils", "Boîte à outils"]]], ["ventes", "Prospects & devis", [["ventes", "Prospects"], ["devis", "Devis"]]],
       ["licences", "Clients & licences", [["licences", "Clients & licences"]]], ["reseaux", "Réseaux", [["reseaux", "Réseaux"]]], ["tableau", "Applications", [["tableau", "État des applications"]]],
-      ["reglages", "Réglages", [["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["secu", "Sécurité et journal"]]]];
+      ["reglages", "Réglages", [["forms", "Formulaires"], ["wa", "WhatsApp"], ["sauv", "Sauvegardes"], ["secu", "Sécurité et journal"]]]];
     const gr = GR.find((g) => g[2].some((v) => v[0] === tab)) || GR[0];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${GR.map(([k, l, v]) => `<button data-tab="${v[0][0]}" class="${gr[0] === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main><div id="sub"></div><div id="m"></div></main>`;
     $("#sub").innerHTML = gr[2].length > 1 ? `<div class="row" style="margin-bottom:12px">${gr[2].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "p" : ""}">${l}</button>`).join("")}</div>` : "";
-    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, secu: vSecu, outils: vKit, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, reseaux: vReseaux }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, secu: vSecu, outils: vKit, wa: vWa, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, reseaux: vReseaux }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
     if (tab === "secu" && !secu) secuCharger();
     if (tab === "outils" && !kit) kitCharger();
+    if (tab === "wa" && !wa) waCharger();
     if (tab === "reseaux" && !soc) socCharger();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
@@ -173,6 +174,21 @@
       <h2>E-mails prêts — ${esc(kit.apps[A_])}</h2>${ml}
       <h2>Documents</h2>${dd}${kitJoint.length ? `<p class="muted">${kitJoint.length} document(s) seront joints à l'envoi. <button data-act="kjoinclr">Tout retirer</button></p>` : ""}
       <h2>Liens et réseaux</h2><div class="row" style="flex-wrap:wrap">${liens.map(([l, u]) => `<button data-act="kurl" data-u="${esc(u)}">🔗 ${esc(l)}</button>`).join("")}<button data-act="kreseaux">📣 Publications réseaux de ${esc(kit.apps[A_])}</button></div>`;
+  }
+  // ---------- WhatsApp de la vitrine : activer / désactiver ----------
+  async function waCharger() { const r = await api("wa_get"); if (r.ok) { wa = r; if (tab === "wa" && !saisie()) draw(); } }
+  function vWa() {
+    if (!wa) return `<h1>WhatsApp</h1><p class="muted">Chargement…</p>`;
+    const c = wa.conf, ph = wa.defauts, k = wa.clics;
+    return `<h1>WhatsApp de la vitrine</h1><p class="muted">Un bouton vert apparaît sur jawladev.com (en bas à gauche) et un lien sur la page Contact. Il ouvre WhatsApp avec un message déjà écrit qui mentionne l'application consultée. Désactivé : il disparaît aussitôt. Rien n'est ajouté dans les applications.</p>
+      <div class="card"><div class="row"><label style="margin:0;display:flex;gap:8px;align-items:center;font-size:1.05rem"><input type="checkbox" id="waact" ${c.actif ? "checked" : ""} style="width:auto"> <b>Bouton WhatsApp actif sur la vitrine</b></label></div>
+        <div class="two"><div><label>Numéro (format international, sans + ni espaces)</label><input id="wanum" dir="ltr" inputmode="numeric" value="${esc(c.numero)}" placeholder="213796087902"></div>
+          <div><label style="margin-top:28px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="wafl" ${c.flottant ? "checked" : ""} style="width:auto"> Bouton rond flottant (sinon : lien de la page Contact seulement)</label></div></div>
+        <label>Message prérempli en français (vide = texte standard ; <code>{app}</code> = nom de l'application)</label><input id="wafr" value="${esc(c.msg.fr)}" placeholder="${esc(ph.fr)}">
+        <label>Message en anglais</label><input id="waen" dir="ltr" value="${esc(c.msg.en)}" placeholder="${esc(ph.en)}">
+        <label>Message en arabe</label><input id="waar" dir="rtl" value="${esc(c.msg.ar)}" placeholder="${esc(ph.ar)}">
+        <div class="row" style="margin-top:10px"><button class="p" data-act="wasave">Enregistrer</button><span class="muted" id="wast"></span>${c.numero ? `<a href="https://wa.me/${esc(c.numero)}" target="_blank" rel="noopener">Tester le lien</a>` : ""}</div></div>
+      <h2>Clics des 30 derniers jours : ${k.total}</h2>${Object.keys(k.apps).length ? `<table><tr><th>Page / application</th><th>Clics</th></tr>${Object.entries(k.apps).map(([a, n]) => `<tr><td>${esc(a)}</td><td>${n}</td></tr>`).join("")}</table>` : `<p class="muted">Aucun clic pour l'instant.</p>`}`;
   }
   // ---------- sécurité : double authentification et journal ----------
   async function secuCharger() { const r = await api("secu_get"); if (r.ok) { secu = r; if (tab === "secu" && !saisie()) draw(); } }
@@ -664,6 +680,8 @@
       case "ksend": { if (!/^\S+@\S+\.\S+$/.test(kitDest.a)) return toast("Saisissez d'abord l'adresse e-mail du destinataire");
         const m = kit.emails.find((x) => x.f === d.f) || {}; if (!confirm("Envoyer « " + (m.sujet || d.f) + " » à " + kitDest.a + " depuis " + m.app + "@jawladev.com" + (kitJoint.length ? " (avec " + kitJoint.length + " document(s)) ?" : " ?"))) return;
         const r = await api("kit_envoyer", { f: d.f, a: kitDest.a, prenom: kitDest.prenom, commerce: kitDest.commerce, id: kitDest.id, docs: kitJoint }); toast(r.ok ? "E-mail envoyé à " + kitDest.a : r.err === "limite" ? "Trop d'envois : patientez" : "Envoi impossible"); if (r.ok) { charger(); } return; }
+      case "wasave": { const conf = { actif: $("#waact").checked, numero: $("#wanum").value, flottant: $("#wafl").checked, msg: { fr: $("#wafr").value, en: $("#waen").value, ar: $("#waar").value } };
+        const r = await api("wa_save", { conf }); if (r.ok) { toast(conf.actif ? "WhatsApp activé sur la vitrine" : "WhatsApp désactivé"); wa = null; waCharger(); } else toast(r.err === "numero" ? "Numéro invalide (8 à 15 chiffres)" : "Enregistrement impossible"); return; }
       case "apeval": { const id = d.id, nom = prompt("Nom de l'entreprise ou de l'école ?"); if (!nom) return; const email = prompt("E-mail du responsable (il recevra l'invitation) ?"); if (!email) return; const j = parseInt(prompt("Durée de l'évaluation en jours (1 à 60) ?", "14"), 10); if (!j) return;
         return appsAgir(id, { type: "evaluation", nom, email, jours: j }, "Évaluation de " + j + " j pour " + nom + " (" + apps.apps[id] + ")"); }
       case "apact": { const c = ((apps.etat[d.app] || {}).clients || []).find((x) => x.id === d.id); if (!c) return; const t = d.t, base = { type: t, id: c.id }, nom = c.nom + " (" + apps.apps[d.app] + ")";
