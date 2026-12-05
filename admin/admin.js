@@ -85,7 +85,7 @@
   function draw() {
     const GR = [["commercial", "Commercial", [["commercial", "Tableau de bord"]]], ["outils", "Boîte à outils", [["outils", "Boîte à outils"]]], ["ventes", "Prospects & devis", [["ventes", "Prospects"], ["devis", "Devis"]]],
       ["licences", "Clients & licences", [["licences", "Clients & licences"]]], ["reseaux", "Réseaux", [["reseaux", "Réseaux"]]], ["tableau", "Applications", [["tableau", "État des applications"]]],
-      ["reglages", "Réglages", [["forms", "Formulaires et boîtes e-mail"], ["sauv", "Sauvegardes"], ["secu", "Sécurité et journal"]]]];
+      ["reglages", "Réglages", [["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["secu", "Sécurité et journal"]]]];
     const gr = GR.find((g) => g[2].some((v) => v[0] === tab)) || GR[0];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${GR.map(([k, l, v]) => `<button data-tab="${v[0][0]}" class="${gr[0] === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main><div id="sub"></div><div id="m"></div></main>`;
     $("#sub").innerHTML = gr[2].length > 1 ? `<div class="row" style="margin-bottom:12px">${gr[2].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "p" : ""}">${l}</button>`).join("")}</div>` : "";
@@ -340,9 +340,7 @@
       <div class="muted">${c.en_ligne ? `<a href="${esc(c.base)}" target="_blank" rel="noopener">${esc(c.base)}</a> · version <b>${esc(k.version || "?")}</b>` : esc(c.base || "")}</div>
       <div class="norms">${NORMES.map(([n, l]) => `<span class="${!c.en_ligne ? "na" : k[n] === false || (n === "version" && !k.version) ? "no" : ""}">${esc(l)}</span>`).join("")}
         <span class="${x.demo ? "" : "no"}"><label style="display:inline;margin:0"><input type="checkbox" data-demo="${s.id}" ${x.demo ? "checked" : ""} style="width:auto"> Démo installée</label></span>
-        <span class="${x.kitcom.etat === "jour" ? "" : "no"}">Kit com : ${esc(Object.fromEntries(ETAT)[x.kitcom.etat])}</span>
-        <span class="${x.kitres.etat === "jour" ? "" : "no"}">Kit réseau : ${esc(Object.fromEntries(ETAT)[x.kitres.etat])}</span>
-        <span><a href="mailto:${s.boite}@jawladev.com">${s.boite}@jawladev.com</a></span></div>
+        <span>✉ Boîte e-mail : <a href="mailto:${s.boite}@jawladev.com">${s.boite}@jawladev.com</a> <span class="muted">(à créer chez l'hébergeur si absente)</span></span></div>
       <b class="muted">Tâches</b><ul class="tk">${auto.map((t) => `<li class="auto"><span>⚠ ${esc(t)}</span></li>`).join("")}
         ${x.taches.map((t, i) => `<li class="${t.fait ? "fait" : ""}"><input type="checkbox" data-tk="${s.id}:${i}" ${t.fait ? "checked" : ""} style="width:auto"><span>${esc(t.t)}</span><button data-act="tkdel" data-id="${s.id}:${i}" style="margin-inline-start:auto;padding:0 6px">✕</button></li>`).join("")}</ul>
       <div class="row"><input data-newtk="${s.id}" placeholder="Nouvelle tâche…" style="flex:1"><button data-act="tkadd" data-id="${s.id}">+</button></div></section>`;
@@ -365,7 +363,7 @@
       <datalist id="boites">${["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id)).map((b) => `<option value="${b}@jawladev.com">`).join("")}</datalist>
       ${fRow("general", "Réglage général", fconf.general || {}, true)}
       ${SITES.filter((s) => s.id !== "vitrine").map((s) => fRow(s.id, s.nom, (fconf.apps || {})[s.id] || {}, false)).join("")}
-      <div class="row"><button class="p" data-act="fsave">Enregistrer les formulaires</button><span class="muted" id="fst"></span></div>${vMails()}`;
+      <div class="row"><button class="p" data-act="fsave">Enregistrer les formulaires</button><span class="muted" id="fst"></span></div>`;
   }
   function fLire() {
     const out = { general: {}, apps: {} };
@@ -427,11 +425,6 @@
     return r.ok;
   }
 
-  function vMails() {
-    const list = ["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id));
-    return `<h2 style="margin-top:22px">Boîtes e-mail</h2><div class="grid">${list.map((b) => `<div class="card"><b>${b}@jawladev.com</b><div class="muted">${b === "contact" ? "Formulaire de la vitrine + contact général" : "Boîte de l'application " + esc(b)}</div><div class="row" style="margin-top:6px"><a class="btn" href="mailto:${b}@jawladev.com">Écrire</a><button data-copy="${b}@jawladev.com">Copier</button></div></div>`).join("")}</div>
-      <p class="muted">Les e-mails envoyés depuis le panneau partent de ces adresses (la boîte doit exister chez l'hébergeur).</p>`;
-  }
 
   // ---------- ventes ----------
   const filtrer = () => prospects.filter((p) => !!p.archive === filt.archive && (!filt.statut || p.statut === filt.statut) && (!filt.app || p.app === filt.app)
