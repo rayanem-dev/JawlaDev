@@ -90,3 +90,6 @@ Voir « Démo ou évaluation » dans `CLAUDE.md`. Fait : bouton et motif `evalua
 
 ## Agents `@<appli>` (05/12)
 Décision du propriétaire : aucune clé d'API créée, donc aucun agent GitHub actif. Toute demande à une application passe par un prompt collé dans SA session. Si un agent est un jour activé : plafond de dépense dans la console Anthropic, pull request relue, jamais de fusion automatique.
+
+### Double authentification et journal des actions (05/12)
+Onglet « Sécurité » du panneau : **double authentification (TOTP)** (application d'authentification : QR code ou clé saisie à la main, activation seulement après un code valide, 8 codes de secours à usage unique affichés une fois, désactivation et nouveaux codes réclamant un code valide ; un code déjà utilisé est refusé ; mêmes limites d'essais que le mot de passe) et **journal des actions** (connexions, échecs, clés d'applications, licences, sauvegardes, publications, e-mails… 1000 entrées gardées, 300 affichées). Code : `api/_securite.php` (`_data/totp.json` chiffré AES-256-GCM, `_data/journal_admin.json`), étape `login2` de `api/admin.php`. **Secours** : perte du téléphone et des codes → supprimer `_data/totp.json` par FTP (retour au mot de passe seul). Les actions d'écriture de la console (créer / prolonger / suspendre une évaluation) ne viendront qu'après validation de cette étape.

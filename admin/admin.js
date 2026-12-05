@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -45,7 +45,15 @@
       ${s.configure === false || s.err === "réseau" ? `<p class="muted">Panneau non configuré : ajoutez le secret GitHub <b>ADMIN_PASSWORD</b> puis republiez.</p>` : `<input type="password" id="pw" placeholder="Mot de passe" autocomplete="current-password" autofocus><p id="er" class="muted"></p><button class="p" style="width:100%">Entrer</button>`}</form>`;
     const f = $("#lg"); if (!$("#pw")) return;
     f.onsubmit = async (e) => { e.preventDefault(); const r = await api("login", { pw: $("#pw").value });
+      if (r.ok && r.etape2) return etape2();
       if (r.ok) { csrf = r.csrf; charger(); } else $("#er").textContent = r.err === "limite" ? "Trop d'essais : patientez 15 minutes." : "Mot de passe incorrect."; };
+  }
+  function etape2() {   // double authentification : code de l'application ou code de secours
+    root.innerHTML = `<form class="login card" id="lg2"><h1>🔒 JawlaDev</h1><p class="muted">Entrez le code à 6 chiffres de votre application d'authentification (ou un code de secours).</p>
+      <input id="tcode" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="123456" maxlength="9" autofocus><button class="p" type="submit">Valider</button><p id="er" class="bad"></p><p><a href="#" id="retour">← Recommencer</a></p></form>`;
+    $("#retour").onclick = (e) => { e.preventDefault(); start(); };
+    $("#lg2").onsubmit = async (e) => { e.preventDefault(); const r = await api("login2", { code: $("#tcode").value });
+      if (r.ok) { csrf = r.csrf; charger(); } else if (r.err === "expire") start(); else $("#er").textContent = r.err === "limite" ? "Trop d'essais : patientez 15 minutes." : "Code incorrect."; };
   }
   async function charger() {
     const r = await api("etat");
@@ -75,11 +83,12 @@
 
   // ---------- rendu ----------
   function draw() {
-    const tabs = [["commercial", "Commercial"], ["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["devis", "Devis"], ["licences", "Clients & licences"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"]];
+    const tabs = [["commercial", "Commercial"], ["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["devis", "Devis"], ["licences", "Clients & licences"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"], ["secu", "Sécurité"]];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main id="m"></main>`;
-    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, secu: vSecu, tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
+    if (tab === "secu" && !secu) secuCharger();
     if (tab === "reseaux" && !soc) socCharger();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
@@ -132,6 +141,23 @@
       <h2>Activité récente</h2><table>${activite.map((a) => `<tr class="clk" data-opp="${esc(a.id)}"><td style="white-space:nowrap">${esc(String(a.d).slice(0, 16).replace("T", " "))}</td><td>${ico[a.type] || "•"} <b>${esc(a.nom)}</b></td><td>${esc(a.t)}</td></tr>`).join("") || "<tr><td class='muted'>Aucune activité pour l'instant.</td></tr>"}</table>`;
   }
   // ---------- devis, licences et visites ----------
+  // ---------- sécurité : double authentification et journal ----------
+  async function secuCharger() { const r = await api("secu_get"); if (r.ok) { secu = r; if (tab === "secu" && !saisie()) draw(); } }
+  const JR = { connexion: "Connexion", mot_de_passe_ok: "Mot de passe validé", echec_mot_de_passe: "Échec du mot de passe", echec_code_2fa: "Échec du code 2FA", logout: "Déconnexion", totp_init: "2FA : préparation", totp_active: "2FA activée", totp_active_echec: "2FA : activation échouée", totp_off: "2FA désactivée", totp_off_echec: "2FA : désactivation refusée", totp_recup: "Nouveaux codes de secours", totp_recup_echec: "Codes de secours refusés", cle_enregistree: "Clé d'application enregistrée", cle_retiree: "Clé d'application retirée", actualiser: "Lecture des clients", lic_save: "Licence enregistrée", lic_delete: "Licence supprimée", doc_link: "Lien de document créé", bk_run: "Sauvegarde lancée", bk_restore: "Restauration", bk_delete: "Sauvegarde supprimée", bk_download: "Sauvegarde téléchargée", bk_save: "Réglages de sauvegarde", soc_compte: "Compte Telegram", soc_reseau: "Compte réseau social", post_publish: "Publication", pack_envoyer: "Pack envoyé", envoyer: "E-mail envoyé", devis_envoyer: "Devis envoyé", devis_delete: "Devis supprimé", form_save: "Réglages des formulaires", prospect_delete: "Prospect supprimé" };
+  function vSecu() {
+    if (!secu) return `<h1>Sécurité</h1><p class="muted">Chargement…</p>`;
+    const t = secu.totp, s = secuSetup, c = secuCodes;
+    const bloc = c ? `<div class="card" style="border-color:var(--warn)"><b>Codes de secours : notez-les maintenant</b><p class="muted">Chacun sert une seule fois si vous perdez votre téléphone. Ils ne seront plus jamais affichés.</p><div class="row" style="flex-wrap:wrap;font-family:monospace;font-size:1.05rem;gap:6px 18px" dir="ltr">${c.map((x) => `<span>${esc(x)}</span>`).join("")}</div><div class="row" style="margin-top:8px"><button class="p" data-act="secdone">J'ai noté ces codes</button></div></div>`
+      : s ? `<div class="card"><b>Activer la double authentification</b><ol><li>Installez une application d'authentification (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS…).</li><li>Scannez ce code, ou saisissez la clé à la main.</li><li>Entrez le code à 6 chiffres affiché pour confirmer.</li></ol>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><div style="width:180px;background:#fff;padding:8px;border-radius:8px">${qrSvg(s.uri)}</div><div><div class="muted">Clé (saisie manuelle)</div><div dir="ltr" style="font-family:monospace;word-break:break-all">${esc(s.secret)}</div></div></div>
+        <label style="margin-top:10px">Code à 6 chiffres</label><input id="sccode" inputmode="numeric" dir="ltr" maxlength="6" style="max-width:160px"><div class="row" style="margin-top:8px"><button class="p" data-act="secactive">Vérifier et activer</button><button data-act="seccancel">Annuler</button></div></div>`
+      : t.actif ? `<div class="card"><b>Double authentification</b> <span class="pill ok">Activée</span><p class="muted">Codes de secours restants : ${t.recup}. Si vous perdez le téléphone ET les codes : supprimez le fichier <span dir="ltr">_data/totp.json</span> de l'hébergement (gestionnaire de fichiers) pour revenir au mot de passe seul.</p>
+        <label>Code actuel (pour modifier)</label><input id="sccode" inputmode="numeric" dir="ltr" maxlength="9" style="max-width:160px"><div class="row" style="margin-top:8px"><button data-act="secnew">Nouveaux codes de secours</button><button data-act="secoff">Désactiver</button></div></div>`
+      : `<div class="card"><b>Double authentification</b> <span class="pill warn">Désactivée</span><p class="muted">Le mot de passe seul protège toutes vos applications. Activez un second facteur avant d'ajouter d'autres actions à la console.</p><div class="row"><button class="p" data-act="secinit">Activer</button></div></div>`;
+    const L = secu.journal;
+    return `<h1>Sécurité</h1>${bloc}<h2 style="margin-top:20px">Journal des actions <span class="muted" style="font-weight:400">(300 dernières ; l'adresse IP reste dans le dossier privé de l'hébergement)</span></h2>
+      ${L.length ? `<div style="overflow-x:auto"><table><tr><th>Date</th><th>Action</th><th>Détail</th><th>Adresse</th></tr>${L.map((x) => `<tr><td>${esc(new Date(x.d).toLocaleString("fr-FR"))}</td><td>${esc(JR[x.act] || x.act)}</td><td>${esc(x.det || x.app || "")}</td><td dir="ltr">${esc(x.ip || "")}</td></tr>`).join("")}</table></div>` : `<p class="muted">Aucune action enregistrée pour l'instant.</p>`}`;
+  }
   // ---------- console centrale : clients et licences lus dans chaque application (lecture seule) ----------
   const saisie = () => /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") || !!appsCle;   // jamais de redessin pendant une saisie
   async function appsCharger(refresh) { const r = await api("apps_get", { refresh: refresh || "" }); if (r.ok) { apps = r; if (tab === "licences" && !saisie()) draw(); } return r; }
@@ -540,7 +566,7 @@
     if (tab === "sauv" && bk) bkSync();
     const d = t.dataset;
     if (t.id === "out") { await api("logout", {}); csrf = null; return start(); }
-    if (d.tab) { tab = d.tab; sel = null; return draw(); }
+    if (d.tab) { tab = d.tab; sel = null; if (tab === "secu") secu = null; return draw(); }
     if (d.fs !== undefined) { filt.statut = d.fs; filt.archive = false; return draw(); }
     if (d.fa) { filt.archive = !filt.archive; filt.statut = ""; return draw(); }
     if (d.p) { sel = d.p; return draw(); }
@@ -591,6 +617,12 @@
         lcEd = { id: "", client: p.nom || p.email, email: p.email || "", prod: PRODS.concat(Object.keys(NOMP)).includes(p.app) ? p.app : "siraj", type: "essai", debut: iso(d0), fin: iso(d1), montant: 0, langue: p.lang || "fr", rappel: true, notes: "Évaluation de " + n + " jours (demandée par le formulaire). Pour passer en payant : changer le type en mensuel ou annuel, la date de fin et le montant." };
         tab = "licences"; toast("Vérifiez la fiche puis enregistrez : le client sera rappelé 7 jours avant la fin"); return draw(); }
       case "devisfiche": if (p) { dvEd = nouveauDevis(p); tab = "devis"; return draw(); } return;
+      case "secinit": { const r = await api("totp_init"); if (r.ok) { secuSetup = { secret: r.secret, uri: r.uri }; draw(); } return; }
+      case "seccancel": secuSetup = null; return draw();
+      case "secactive": { const r = await api("totp_active", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secuSetup = null; secuCodes = r.codes; secu.totp = r.totp; secuCharger(); draw(); } else toast("Code incorrect : vérifiez l'heure du téléphone et recommencez"); return; }
+      case "secdone": secuCodes = null; return draw();
+      case "secnew": { const r = await api("totp_recup", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secuCodes = r.codes; secu.totp = r.totp; secuCharger(); draw(); } else toast("Code incorrect"); return; }
+      case "secoff": { if (!confirm("Désactiver la double authentification ?")) return; const r = await api("totp_off", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secu.totp = r.totp; secuCharger(); draw(); toast("Double authentification désactivée"); } else toast("Code incorrect"); return; }
       case "apref": { toast("Lecture en cours…"); const r = await appsCharger(d.id || "all"); draw(); toast(r.ok ? "Actualisé" : "Échec de la lecture"); return; }
       case "apcle": appsCle = d.id || ""; return draw();
       case "apcleok": { const v = ($("#apkey").value || "").trim(); if (v.length < 32) { toast("Clé trop courte (32 caractères minimum)"); return; } const r = await api("apps_cle", { app: d.id, cle: v }); if (r.ok) { appsCle = ""; await appsCharger(); draw(); toast(r.etat[d.id] && r.etat[d.id].ok ? "Connectée" : "Clé enregistrée : " + (APS_ERR[(r.etat[d.id] || {}).err] || "vérifiez l'API de l'application")); } else toast("Clé invalide"); return; }

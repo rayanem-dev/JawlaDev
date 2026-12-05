@@ -8,6 +8,7 @@ require __DIR__ . '/_social.php';
 require __DIR__ . '/_series.php';
 require __DIR__ . '/_commerce.php';
 require __DIR__ . '/_apps.php';
+require __DIR__ . '/_securite.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -28,17 +29,36 @@ if ($a === 'login') {
   usleep(400000);
   if (!password_verify((string)($d['pw'] ?? ''), $hash)) {
     store_update('limites', function ($t) use ($now) { $k = 'echec|' . client_ip(); $t[$k] = array_values(array_filter($t[$k] ?? [], fn($x) => $x > $now - 900)); $t[$k][] = $now; return $t; }, []);
+    jr_log('echec_mot_de_passe');
     json_out(['ok' => false, 'err' => 'mdp'], 401);
   }
+  if (tp_actif()) { session_regenerate_id(true); $_SESSION['pw'] = time(); jr_log('mot_de_passe_ok', 'code requis'); json_out(['ok' => true, 'etape2' => true]); }
   session_regenerate_id(true);
   $_SESSION['ok'] = time(); $_SESSION['csrf'] = bin2hex(random_bytes(16));
+  jr_log('connexion');
   json_out(['ok' => true, 'csrf' => $_SESSION['csrf']]);
+}
+if ($a === 'login2') {   // 2e étape : code de l'application d'authentification (ou code de secours)
+  if (empty($_SESSION['pw']) || time() - (int)$_SESSION['pw'] > 300 || !tp_actif()) json_out(['ok' => false, 'err' => 'expire'], 401);
+  $bloque = store_read('limites', []); $now = time(); $essais = 0;
+  foreach (($bloque['echec|' . client_ip()] ?? []) as $t) if ($t > $now - 900) $essais++;
+  if ($essais >= 8) json_out(['ok' => false, 'err' => 'limite'], 429);
+  usleep(400000);
+  if (!tp_connexion((string)($d['code'] ?? ''))) {
+    store_update('limites', function ($t) use ($now) { $k = 'echec|' . client_ip(); $t[$k] = array_values(array_filter($t[$k] ?? [], fn($x) => $x > $now - 900)); $t[$k][] = $now; return $t; }, []);
+    jr_log('echec_code_2fa'); json_out(['ok' => false, 'err' => 'code'], 401);
+  }
+  unset($_SESSION['pw']); session_regenerate_id(true);
+  $_SESSION['ok'] = time(); $_SESSION['csrf'] = bin2hex(random_bytes(16));
+  jr_log('connexion', '2fa'); json_out(['ok' => true, 'csrf' => $_SESSION['csrf']]);
 }
 $connecte = !empty($_SESSION['ok']) && time() - (int)$_SESSION['ok'] < 8 * 3600;
 if ($a === 'session') json_out(['ok' => true, 'connecte' => $connecte, 'csrf' => $connecte ? $_SESSION['csrf'] : null, 'configure' => $hash !== '']);
 if (!$connecte) json_out(['ok' => false, 'err' => 'auth'], 401);
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !hash_equals($_SESSION['csrf'], (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) json_out(['ok' => false, 'err' => 'csrf'], 403);
 
+if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'doc_link', 'form_save', 'prospect_delete', 'envoyer'], true))
+  jr_log($a, (string)($d['app'] ?? $d['id'] ?? $d['site'] ?? ''));
 if ($a !== 'logout') session_write_close();   // libère le verrou de session : les contrôles lents n'empêchent pas les autres actions
 switch ($a) {
   case 'logout': session_destroy(); json_out(['ok' => true]);
@@ -286,6 +306,24 @@ switch ($a) {
     ksort($jours); arsort($src);
     $dv = array_map(fn($x) => $x + ['total' => dv_total($x), 'lien' => dv_lien($x['id'])], dv_liste());
     json_out(['ok' => true, 'societe' => cm_societe(), 'offres' => cm_offres(), 'devis' => $dv, 'licences' => lc_liste(), 'visites' => ['pages' => $tot, 'sources' => array_slice($src, 0, 10, true), 'jours' => $jours]]);
+
+  case 'secu_get':   // double authentification + journal
+    json_out(['ok' => true, 'totp' => tp_etat(), 'journal' => jr_liste()]);
+
+  case 'totp_init':
+    jr_log('totp_init'); json_out(['ok' => true] + tp_init());
+
+  case 'totp_active':
+    $codes = tp_active((string)($d['code'] ?? '')); if ($codes === null) { jr_log('totp_active_echec'); json_out(['ok' => false, 'err' => 'code'], 422); }
+    jr_log('totp_active'); json_out(['ok' => true, 'codes' => $codes, 'totp' => tp_etat()]);
+
+  case 'totp_recup':   // nouveaux codes de secours (exige un code valide)
+    if (!tp_connexion((string)($d['code'] ?? ''))) { jr_log('totp_recup_echec'); json_out(['ok' => false, 'err' => 'code'], 422); }
+    jr_log('totp_recup'); json_out(['ok' => true, 'codes' => tp_nouveaux_codes(), 'totp' => tp_etat()]);
+
+  case 'totp_off':   // désactivation : exige un code valide
+    if (!tp_connexion((string)($d['code'] ?? ''))) { jr_log('totp_off_echec'); json_out(['ok' => false, 'err' => 'code'], 422); }
+    tp_off(); jr_log('totp_off'); json_out(['ok' => true, 'totp' => tp_etat()]);
 
   case 'apps_get':   // console centrale : clients et licences lus dans chaque application (lecture seule)
     $f = (string)($d['refresh'] ?? ''); if ($f !== '' && $f !== 'all' && !isset(AP_APPS[$f])) $f = '';

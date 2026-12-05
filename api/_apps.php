@@ -20,9 +20,7 @@ function ap_cle_enregistre(string $app, string $secret): void {
   store_update('appscles', function ($c) use ($app, $secret) { $c = is_array($c) ? $c : []; if ($secret === '') unset($c[$app]); else $c[$app] = ap_chiffre($secret); return $c; }, []);
   store_update('appscache', function ($c) use ($app) { $c = is_array($c) ? $c : []; unset($c[$app]); return $c; }, []);
 }
-function ap_journal(string $act, string $app): void {
-  store_update('journal_admin', function ($l) use ($act, $app) { $l = is_array($l) ? $l : []; $l[] = ['d' => date('c'), 'act' => $act, 'app' => $app, 'ip' => substr(hash('sha256', client_ip() . cle_liens()), 0, 10)]; return array_slice($l, -500); }, []);
-}
+function ap_journal(string $act, string $app): void { jr_log($act, $app); }
 
 // Signature : HMAC-SHA256(secret, METHODE \n chemin \n heure \n nonce \n sha256(corps)), en hexadécimal.
 function ap_signe(string $secret, string $m, string $chemin, int $t, string $nonce, string $corps = ''): string {
