@@ -9,6 +9,7 @@ require __DIR__ . '/_series.php';
 require __DIR__ . '/_commerce.php';
 require __DIR__ . '/_apps.php';
 require __DIR__ . '/_securite.php';
+require __DIR__ . '/_kit.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -57,7 +58,7 @@ if ($a === 'session') json_out(['ok' => true, 'connecte' => $connecte, 'csrf' =>
 if (!$connecte) json_out(['ok' => false, 'err' => 'auth'], 401);
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !hash_equals($_SESSION['csrf'], (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) json_out(['ok' => false, 'err' => 'csrf'], 403);
 
-if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'doc_link', 'form_save', 'prospect_delete', 'envoyer'], true))
+if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'doc_link', 'form_save', 'prospect_delete', 'envoyer', 'kit_envoyer'], true))
   jr_log($a, (string)($d['app'] ?? $d['id'] ?? $d['site'] ?? ''));
 if ($a !== 'logout') session_write_close();   // libère le verrou de session : les contrôles lents n'empêchent pas les autres actions
 switch ($a) {
@@ -394,6 +395,27 @@ switch ($a) {
   case 'lic_delete':
     $id = (string)($d['id'] ?? ''); store_update('licences', fn($l) => array_values(array_filter($l, fn($y) => $y['id'] !== $id)), []);
     json_out(['ok' => true, 'licences' => lc_liste()]);
+
+  case 'kit_get':   // boîte à outils : e-mails prêts, documents, par application
+    json_out(['ok' => true, 'apps' => KIT_APPS, 'emails' => array_map(fn($e) => array_diff_key($e, ['x' => 1]), kit_emails()), 'docs' => kit_docs()]);
+
+  case 'kit_mail':   // aperçu d'un e-mail du kit, repères remplacés
+    $e = kit_email((string)($d['f'] ?? '')); if (!$e) json_out(['ok' => false, 'err' => 'introuvable'], 404);
+    [$sj, $html, $txt] = kit_construit($e, une_ligne((string)($d['prenom'] ?? ''), 60), une_ligne((string)($d['commerce'] ?? ''), 80), array_slice((array)($d['docs'] ?? []), 0, 6));
+    json_out(['ok' => true, 'sujet' => $sj, 'html' => $html, 'texte' => $txt, 'format' => $e['format']]);
+
+  case 'kit_envoyer':   // envoi direct d'un e-mail du kit, depuis la boîte de l'application
+    $e = kit_email((string)($d['f'] ?? '')); if (!$e || $e['format'] !== 'html') json_out(['ok' => false, 'err' => 'introuvable'], 404);
+    $to = une_ligne((string)($d['a'] ?? ''), 120); if (!email_ok($to)) json_out(['ok' => false, 'err' => 'email'], 422);
+    if (!limite('envoi', 40, 3600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    [$sj, $html, $txt] = kit_construit($e, une_ligne((string)($d['prenom'] ?? ''), 60), une_ligne((string)($d['commerce'] ?? ''), 80), array_slice((array)($d['docs'] ?? []), 0, 6));
+    $de = in_array($e['app'], BOITES, true) ? $e['app'] : 'contact'; $adr = $de . '@jawladev.com';
+    $ok = pk_mail_html($adr, $to, $sj, $html, $txt, $adr);
+    $id = (string)($d['id'] ?? '');
+    if ($ok && $id !== '') store_update('prospects', function ($l) use ($id, $adr, $sj) {
+      foreach ($l as &$x) if ($x['id'] === $id) { if (is_array($x['seq'] ?? null)) $x['seq']['stop'] = true; $x['historique'][] = ['d' => date('c'), 'type' => 'envoye', 'txt' => "E-mail du kit envoyé depuis $adr : $sj"]; $x['maj'] = date('c'); if (($x['statut'] ?? '') === 'nouveau') $x['statut'] = 'contacte'; }
+      return $l; }, []);
+    json_out(['ok' => $ok, 'err' => $ok ? null : 'envoi']);
 
   case 'doc_link':   // lien signé valable N jours vers un document commercial
     $f = (string)($d['f'] ?? ''); $j = max(1, min(90, (int)($d['jours'] ?? 30)));

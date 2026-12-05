@@ -1,0 +1,434 @@
+[
+ {
+  "app": "boutika",
+  "type": "direction",
+  "lang": "ar",
+  "f": "boutika/direction-ar.html",
+  "sujet": "لا دفاتر ولا مبيعات ضائعة بعد اليوم: تجربة بوتيكا المجانية لـ[اسم المتجر]",
+  "format": "html"
+ },
+ {
+  "app": "boutika",
+  "type": "direction",
+  "lang": "en",
+  "f": "boutika/direction-en.html",
+  "sujet": "No more notebooks or lost sales: try Boutika for free for [Shop name]",
+  "format": "html"
+ },
+ {
+  "app": "boutika",
+  "type": "direction",
+  "lang": "fr",
+  "f": "boutika/direction-fr.html",
+  "sujet": "Plus de cahiers ni de ventes perdues : l'essai gratuit de Boutika pour [Nom du commerce]",
+  "format": "html"
+ },
+ {
+  "app": "boutika",
+  "type": "premier",
+  "lang": "ar",
+  "f": "boutika/premier-ar.html",
+  "sujet": "متجرك في أداة واحدة — تجربة مجانية لبوتيكا",
+  "format": "html"
+ },
+ {
+  "app": "boutika",
+  "type": "premier",
+  "lang": "en",
+  "f": "boutika/premier-en.html",
+  "sujet": "Your shop run from a single tool — try Boutika for free",
+  "format": "html"
+ },
+ {
+  "app": "boutika",
+  "type": "premier",
+  "lang": "fr",
+  "f": "boutika/premier-fr.html",
+  "sujet": "Votre commerce géré depuis un seul outil — essai gratuit de Boutika",
+  "format": "html"
+ },
+ {
+  "app": "boutika",
+  "type": "relance",
+  "lang": "ar",
+  "f": "boutika/relance-ar.html",
+  "sujet": "Re : بوتيكا — عرض تجريبي لـ[اسم المتجر]",
+  "format": "html"
+ },
+ {
+  "app": "boutika",
+  "type": "relance",
+  "lang": "en",
+  "f": "boutika/relance-en.html",
+  "sujet": "Re: Boutika — demo for [Shop name]",
+  "format": "html"
+ },
+ {
+  "app": "boutika",
+  "type": "relance",
+  "lang": "fr",
+  "f": "boutika/relance-fr.html",
+  "sujet": "Re : Boutika — démonstration pour [Nom du commerce]",
+  "format": "html"
+ },
+ {
+  "app": "siraj",
+  "type": "direction",
+  "lang": "ar",
+  "f": "siraj/direction-ar.html",
+  "sujet": "لا دفاتر ولا تذكيرات يدوية بعد اليوم: تجربة سراج المجانية لـ[اسم المدرسة]",
+  "format": "html"
+ },
+ {
+  "app": "siraj",
+  "type": "direction",
+  "lang": "fr",
+  "f": "siraj/direction-fr.html",
+  "sujet": "Plus de cahiers ni de relances à la main : l'essai gratuit de Siraj pour [Nom de l'école]",
+  "format": "html"
+ },
+ {
+  "app": "siraj",
+  "type": "premier",
+  "lang": "ar",
+  "f": "siraj/premier-ar.html",
+  "sujet": "مدرسة الدعم الخاصة بكم في أداة واحدة — تجربة مجانية لسراج",
+  "format": "html"
+ },
+ {
+  "app": "siraj",
+  "type": "premier",
+  "lang": "en",
+  "f": "siraj/premier-en.html",
+  "sujet": "Your tutoring school run from a single tool — try Siraj for free",
+  "format": "html"
+ },
+ {
+  "app": "siraj",
+  "type": "premier",
+  "lang": "fr",
+  "f": "siraj/premier-fr.html",
+  "sujet": "Votre école de soutien pilotée depuis un seul outil — essai gratuit de Siraj",
+  "format": "html"
+ },
+ {
+  "app": "siraj",
+  "type": "relance",
+  "lang": "ar",
+  "f": "siraj/relance-ar.html",
+  "sujet": "Re : سراج — عرض تجريبي لـ[اسم المدرسة]",
+  "format": "html"
+ },
+ {
+  "app": "siraj",
+  "type": "relance",
+  "lang": "fr",
+  "f": "siraj/relance-fr.html",
+  "sujet": "Re : Siraj — démonstration pour [Nom de l'école]",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "court",
+  "lang": "ar",
+  "f": "pompa/court-ar.txt",
+  "sujet": "",
+  "format": "txt"
+ },
+ {
+  "app": "pompa",
+  "type": "court",
+  "lang": "en",
+  "f": "pompa/court-en.txt",
+  "sujet": "",
+  "format": "txt"
+ },
+ {
+  "app": "pompa",
+  "type": "court",
+  "lang": "fr",
+  "f": "pompa/court-fr.txt",
+  "sujet": "",
+  "format": "txt"
+ },
+ {
+  "app": "pompa",
+  "type": "direction",
+  "lang": "ar",
+  "f": "pompa/direction-ar.html",
+  "sujet": "بومبا للإدارة : السيطرة على الخسائر والفوارق والتوريدات",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "direction",
+  "lang": "en",
+  "f": "pompa/direction-en.html",
+  "sujet": "Pompa for management: control losses, gaps and deliveries",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "direction",
+  "lang": "fr",
+  "f": "pompa/direction-fr.html",
+  "sujet": "Pompa pour la direction : maîtriser pertes, écarts et livraisons",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "premier",
+  "lang": "ar",
+  "f": "pompa/premier-ar.html",
+  "sujet": "محطتكم للوقود : كل لتر محسوب، وكل دينار معلوم",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "premier",
+  "lang": "en",
+  "f": "pompa/premier-en.html",
+  "sujet": "Your service station: every litre counted, every dinar accounted for",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "premier",
+  "lang": "fr",
+  "f": "pompa/premier-fr.html",
+  "sujet": "Votre station-service : chaque litre compté, chaque dinar retrouvé",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "relance",
+  "lang": "ar",
+  "f": "pompa/relance-ar.html",
+  "sujet": "متابعة : تجربة مجانية لبومبا ؟",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "relance",
+  "lang": "en",
+  "f": "pompa/relance-en.html",
+  "sujet": "Following up: a free Pompa trial?",
+  "format": "html"
+ },
+ {
+  "app": "pompa",
+  "type": "relance",
+  "lang": "fr",
+  "f": "pompa/relance-fr.html",
+  "sujet": "Je reviens vers vous : un essai gratuit de Pompa ?",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "court",
+  "lang": "ar",
+  "f": "mahd/court-ar.txt",
+  "sujet": "",
+  "format": "txt"
+ },
+ {
+  "app": "mahd",
+  "type": "court",
+  "lang": "en",
+  "f": "mahd/court-en.txt",
+  "sujet": "",
+  "format": "txt"
+ },
+ {
+  "app": "mahd",
+  "type": "court",
+  "lang": "fr",
+  "f": "mahd/court-fr.txt",
+  "sujet": "",
+  "format": "txt"
+ },
+ {
+  "app": "mahd",
+  "type": "direction",
+  "lang": "ar",
+  "f": "mahd/direction-ar.html",
+  "sujet": "للإدارة : رؤية الحضانة كلها في لمحة",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "direction",
+  "lang": "en",
+  "f": "mahd/direction-en.html",
+  "sujet": "For management: see the whole daycare at a glance",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "direction",
+  "lang": "fr",
+  "f": "mahd/direction-fr.html",
+  "sujet": "Pour la direction : voir toute la crèche d'un coup d'œil",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "premier",
+  "lang": "ar",
+  "f": "mahd/premier-ar.html",
+  "sujet": "تسيير حضانتكم بطريقة أبسط",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "premier",
+  "lang": "en",
+  "f": "mahd/premier-en.html",
+  "sujet": "Run your daycare more simply",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "premier",
+  "lang": "fr",
+  "f": "mahd/premier-fr.html",
+  "sujet": "Gérer votre crèche plus simplement",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "relance",
+  "lang": "ar",
+  "f": "mahd/relance-ar.html",
+  "sujet": "هل تمكّنتم من تجربة مهد؟",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "relance",
+  "lang": "en",
+  "f": "mahd/relance-en.html",
+  "sujet": "Did you get a chance to try Mahd?",
+  "format": "html"
+ },
+ {
+  "app": "mahd",
+  "type": "relance",
+  "lang": "fr",
+  "f": "mahd/relance-fr.html",
+  "sujet": "Avez-vous pu essayer Mahd ?",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "court",
+  "lang": "ar",
+  "f": "domino/court-ar.html",
+  "sujet": "دومينو: لعبة الدومينو المجانية من JawlaDev",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "court",
+  "lang": "en",
+  "f": "domino/court-en.html",
+  "sujet": "Domino: JawlaDev's free domino game",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "court",
+  "lang": "fr",
+  "f": "domino/court-fr.html",
+  "sujet": "Domino : le jeu de domino gratuit de JawlaDev",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "direction",
+  "lang": "ar",
+  "f": "domino/direction-ar.html",
+  "sujet": "أداة مجانية لتنشيط بطولات مؤسستكم: دومينو",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "direction",
+  "lang": "en",
+  "f": "domino/direction-en.html",
+  "sujet": "A free tool to run the tournaments of your venue: Domino",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "direction",
+  "lang": "fr",
+  "f": "domino/direction-fr.html",
+  "sujet": "Un outil gratuit pour animer les tournois de votre structure : Domino",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "premier",
+  "lang": "ar",
+  "f": "domino/premier-ar.html",
+  "sujet": "العبوا الدومينو مع أصدقائكم مجاناً: دومينو من JawlaDev",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "premier",
+  "lang": "en",
+  "f": "domino/premier-en.html",
+  "sujet": "Play dominoes with your friends, for free: Domino by JawlaDev",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "premier",
+  "lang": "fr",
+  "f": "domino/premier-fr.html",
+  "sujet": "Jouez au domino avec vos amis, gratuitement : Domino by JawlaDev",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "relance",
+  "lang": "ar",
+  "f": "domino/relance-ar.html",
+  "sujet": "تذكير بسيط: جرّب دومينو بنقرة واحدة",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "relance",
+  "lang": "en",
+  "f": "domino/relance-en.html",
+  "sujet": "A quick reminder: try Domino in one click",
+  "format": "html"
+ },
+ {
+  "app": "domino",
+  "type": "relance",
+  "lang": "fr",
+  "f": "domino/relance-fr.html",
+  "sujet": "Petit rappel : essayez Domino en un clic",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
+  "type": "premier",
+  "lang": "fr",
+  "f": "sijil/premier-fr.html",
+  "sujet": "Sijil — la gestion du personnel mis à disposition, de A à Z",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
+  "type": "presentation",
+  "lang": "fr",
+  "f": "sijil/presentation-fr.html",
+  "sujet": "Présentation de Sijil",
+  "format": "html"
+ }
+]

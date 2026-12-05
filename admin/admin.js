@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -83,12 +83,13 @@
 
   // ---------- rendu ----------
   function draw() {
-    const tabs = [["commercial", "Commercial"], ["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["devis", "Devis"], ["licences", "Clients & licences"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"], ["secu", "Sécurité"]];
+    const tabs = [["commercial", "Commercial"], ["outils", "Boîte à outils"], ["tableau", "Applications"], ["ventes", "Ventes & prospects"], ["devis", "Devis"], ["licences", "Clients & licences"], ["forms", "Formulaires"], ["sauv", "Sauvegardes"], ["docs", "Documents"], ["kits", "Kits"], ["reseaux", "Réseaux"], ["mails", "Boîtes e-mail"], ["secu", "Sécurité"]];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main id="m"></main>`;
-    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, secu: vSecu, tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, secu: vSecu, outils: vKit, tableau: vTableau, ventes: vVentes, docs: vDocs, forms: vForms, sauv: vSauv, kits: vKits, reseaux: vReseaux, mails: vMails }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
     if (tab === "secu" && !secu) secuCharger();
+    if (tab === "outils" && !kit) kitCharger();
     if (tab === "reseaux" && !soc) socCharger();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
@@ -141,6 +142,34 @@
       <h2>Activité récente</h2><table>${activite.map((a) => `<tr class="clk" data-opp="${esc(a.id)}"><td style="white-space:nowrap">${esc(String(a.d).slice(0, 16).replace("T", " "))}</td><td>${ico[a.type] || "•"} <b>${esc(a.nom)}</b></td><td>${esc(a.t)}</td></tr>`).join("") || "<tr><td class='muted'>Aucune activité pour l'instant.</td></tr>"}</table>`;
   }
   // ---------- devis, licences et visites ----------
+  // ---------- boîte à outils : e-mails prêts, documents, par application ----------
+  const KT = { premier: "Premier contact", direction: "Version direction", relance: "Relance", court: "Message court (WhatsApp / SMS)", presentation: "Présentation" };
+  const KD = { presentation: "Présentation", manuel: "Manuel", flyer: "Flyer", depliant: "Dépliant", autre: "Autre" };
+  async function kitCharger() { const r = await api("kit_get"); if (r.ok) { kit = r; if (tab === "outils" && !saisie()) draw(); } }
+  function kitLire() { if (!$("#kdto")) return; kitDest.a = $("#kdto").value.trim(); kitDest.prenom = $("#kdpre").value.trim(); kitDest.commerce = $("#kdcom").value.trim(); }
+  function vKit() {
+    if (!kit) return `<h1>Boîte à outils</h1><p class="muted">Chargement…</p>`;
+    const A_ = kitApp, mails = kit.emails.filter((e) => e.app === A_), docs = kit.docs.filter((d) => d.app === A_);
+    const chips = Object.entries(kit.apps).map(([id, nom]) => { const n = kit.emails.filter((e) => e.app === id).length + kit.docs.filter((d) => d.app === id).length; return `<button data-act="kapp" data-id="${id}" class="${id === A_ ? "on p" : ""}">${esc(nom)} <span class="muted">${n}</span></button>`; }).join(" ");
+    const pro = prospects.filter((x) => !x.archive && x.email).slice(0, 300);
+    const dest = `<div class="card"><b>Destinataire</b> <span class="muted">(choisissez un prospect ou saisissez une adresse ; [Prénom] et [Nom du commerce] se remplissent tout seuls)</span>
+      <div class="two"><div><label>Prospect de la liste</label><select id="kdpro"><option value="">—</option>${pro.map((x) => `<option value="${esc(x.id)}" ${kitDest.id === x.id ? "selected" : ""}>${esc(x.nom || x.email)}${x.societe ? " — " + esc(x.societe) : ""}</option>`).join("")}</select></div>
+      <div><label>Adresse e-mail</label><input id="kdto" type="email" dir="ltr" value="${esc(kitDest.a)}" placeholder="client@exemple.com"></div>
+      <div><label>Prénom</label><input id="kdpre" value="${esc(kitDest.prenom)}"></div><div><label>Nom du commerce / de la société</label><input id="kdcom" value="${esc(kitDest.commerce)}"></div></div></div>`;
+    const lg = (l) => ({ fr: "FR", en: "EN", ar: "عر" })[l];
+    const ty = Object.keys(KT).filter((t) => mails.some((e) => e.type === t));
+    const ml = ty.length ? `<table><tr><th>E-mail</th>${["fr", "en", "ar"].map((l) => `<th>${lg(l)}</th>`).join("")}</tr>${ty.map((t) => `<tr><td><b>${KT[t]}</b></td>${["fr", "en", "ar"].map((l) => { const e = mails.find((x) => x.type === t && x.lang === l); if (!e) return `<td class="muted">—</td>`; return `<td style="white-space:nowrap"><button data-act="kprev" data-f="${esc(e.f)}" title="Aperçu">👁</button> ${e.format === "html" && t !== "court" ? `<button class="p" data-act="ksend" data-f="${esc(e.f)}" title="Envoyer à ce destinataire">✉ Envoyer</button> ` : ""}<button data-act="kcopy" data-f="${esc(e.f)}" title="Copier le message">📋</button></td>`; }).join("")}</tr>`).join("")}</table>
+      <p class="muted">👁 aperçu · ✉ envoi direct depuis la boîte ${esc(A_)}@jawladev.com (la fiche du prospect est mise à jour) · 📋 copie le message tel quel pour le coller dans Gmail, WhatsApp ou un SMS. Les documents « joints » ci-dessous sont ajoutés à l'e-mail sous forme de liens sécurisés (30 jours).</p>`
+      : `<p class="muted">Aucun e-mail livré pour cette application : demandez à sa session de faire son kit commercial (e-mails), puis relancez l'import (<code>python3 outils/kit-import.py</code>).</p>`;
+    const dd = docs.length ? `<table><tr><th>Document</th><th>Langues</th></tr>${["presentation", "manuel", "flyer", "depliant", "autre"].filter((t) => docs.some((d) => d.type === t)).map((t) => `<tr><td><b>${KD[t]}</b></td><td>${["fr", "en", "ar"].map((l) => docs.filter((d) => d.type === t && d.lang === l).map((d) => `<span style="white-space:nowrap">${lg(l)} <button data-act="doclink" data-f="${esc(d.f)}" title="Copier un lien sécurisé (30 jours)">🔗</button> <button data-act="kjoin" data-f="${esc(d.f)}" class="${kitJoint.includes(d.f) ? "p" : ""}">${kitJoint.includes(d.f) ? "✓ Joint" : "＋ Joindre"}</button></span>`).join(" ")).filter(Boolean).join(" &nbsp; ")}</td></tr>`).join("")}</table>` : `<p class="muted">Aucun document livré pour cette application.</p>`;
+    const ap = P.apps.find((x) => x.id === A_) || {};
+    const liens = [["Fiche sur la vitrine", "https://jawladev.com/#" + A_], ap.url ? ["Application", ap.url] : null, ap.demoUrl ? ["Démo en un clic", ap.demoUrl] : null, ["Formulaire d'évaluation", "https://jawladev.com/#contact/" + A_ + "/evaluation"]].filter(Boolean);
+    return `<h1>Boîte à outils</h1><p class="muted">Tout ce qui sert à prospecter ou à accompagner un achat, prêt à l'emploi : choisissez l'application, le destinataire, puis un clic. Les contenus viennent des kits de chaque application.</p>
+      <div class="row" style="flex-wrap:wrap;margin-bottom:10px">${chips}</div>${dest}
+      <h2>E-mails prêts — ${esc(kit.apps[A_])}</h2>${ml}
+      <h2>Documents</h2>${dd}${kitJoint.length ? `<p class="muted">${kitJoint.length} document(s) seront joints à l'envoi. <button data-act="kjoinclr">Tout retirer</button></p>` : ""}
+      <h2>Liens et réseaux</h2><div class="row" style="flex-wrap:wrap">${liens.map(([l, u]) => `<button data-act="kurl" data-u="${esc(u)}">🔗 ${esc(l)}</button>`).join("")}<button data-act="kreseaux">📣 Publications réseaux de ${esc(kit.apps[A_])}</button></div>`;
+  }
   // ---------- sécurité : double authentification et journal ----------
   async function secuCharger() { const r = await api("secu_get"); if (r.ok) { secu = r; if (tab === "secu" && !saisie()) draw(); } }
   const JR = { connexion: "Connexion", mot_de_passe_ok: "Mot de passe validé", echec_mot_de_passe: "Échec du mot de passe", echec_code_2fa: "Échec du code 2FA", logout: "Déconnexion", totp_init: "2FA : préparation", totp_active: "2FA activée", totp_active_echec: "2FA : activation échouée", totp_off: "2FA désactivée", totp_off_echec: "2FA : désactivation refusée", totp_recup: "Nouveaux codes de secours", totp_recup_echec: "Codes de secours refusés", cle_enregistree: "Clé d'application enregistrée", cle_retiree: "Clé d'application retirée", actualiser: "Lecture des clients", lic_save: "Licence enregistrée", lic_delete: "Licence supprimée", doc_link: "Lien de document créé", bk_run: "Sauvegarde lancée", bk_restore: "Restauration", bk_delete: "Sauvegarde supprimée", bk_download: "Sauvegarde téléchargée", bk_save: "Réglages de sauvegarde", soc_compte: "Compte Telegram", soc_reseau: "Compte réseau social", post_publish: "Publication", pack_envoyer: "Pack envoyé", envoyer: "E-mail envoyé", devis_envoyer: "Devis envoyé", devis_delete: "Devis supprimé", form_save: "Réglages des formulaires", prospect_delete: "Prospect supprimé" };
@@ -575,6 +604,7 @@
     if (pk) { e.preventDefault(); const [id, ...r] = pk.dataset.bkpick.split(":"); const i = document.querySelector('[data-bk="' + id + ':dossier"]'); if (i) i.value = r.join(":"); return; }
     const t = e.target.closest("button,.kpi,tr.clk,a[data-opp],a[data-tabgo],.modal"); if (!t) return;
     if (tab === "reseaux" && soc) { cmpLire(); serSync(); }
+    if (tab === "outils") kitLire();
     if (t.classList.contains("modal") && e.target !== t) return;
     if (t.tagName === "A") e.preventDefault();
     if (tab === "sauv" && bk) bkSync();
@@ -637,6 +667,17 @@
       case "secdone": secuCodes = null; return draw();
       case "secnew": { const r = await api("totp_recup", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secuCodes = r.codes; secu.totp = r.totp; secuCharger(); draw(); } else toast("Code incorrect"); return; }
       case "secoff": { if (!confirm("Désactiver la double authentification ?")) return; const r = await api("totp_off", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secu.totp = r.totp; secuCharger(); draw(); toast("Double authentification désactivée"); } else toast("Code incorrect"); return; }
+      case "kapp": kitApp = d.id; kitJoint = []; return draw();
+      case "kjoin": kitJoint = kitJoint.includes(d.f) ? kitJoint.filter((x) => x !== d.f) : kitJoint.concat(d.f); return draw();
+      case "kjoinclr": kitJoint = []; return draw();
+      case "kurl": try { await navigator.clipboard.writeText(d.u); toast("Lien copié"); } catch (x) { prompt("Copiez ce lien :", d.u); } return;
+      case "kreseaux": tab = "reseaux"; if (["siraj", "sijil", "darsy", "horeca", "boutika", "pompa", "insaat", "domino"].includes(kitApp)) lib.prod = kitApp; return draw();
+      case "kprev": { const r = await api("kit_mail", { f: d.f, prenom: kitDest.prenom, commerce: kitDest.commerce, docs: kitJoint }); if (r.ok) { apercu = { sujet: r.sujet || "Aperçu", html: r.format === "html" ? r.html : "<pre style=\"white-space:pre-wrap;font:15px/1.5 sans-serif;padding:16px\">" + esc(r.texte) + "</pre>" }; draw(); } else toast("Aperçu impossible"); return; }
+      case "kcopy": { const r = await api("kit_mail", { f: d.f, prenom: kitDest.prenom, commerce: kitDest.commerce, docs: kitJoint }); if (!r.ok) return toast("Copie impossible");
+        try { if (r.format === "html" && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([r.html], { type: "text/html" }), "text/plain": new Blob([r.texte], { type: "text/plain" }) })]); else await navigator.clipboard.writeText(r.texte); toast("Message copié : collez-le dans votre messagerie"); } catch (x) { prompt("Copiez ce message :", r.texte); } return; }
+      case "ksend": { if (!/^\S+@\S+\.\S+$/.test(kitDest.a)) return toast("Saisissez d'abord l'adresse e-mail du destinataire");
+        const m = kit.emails.find((x) => x.f === d.f) || {}; if (!confirm("Envoyer « " + (m.sujet || d.f) + " » à " + kitDest.a + " depuis " + m.app + "@jawladev.com" + (kitJoint.length ? " (avec " + kitJoint.length + " document(s)) ?" : " ?"))) return;
+        const r = await api("kit_envoyer", { f: d.f, a: kitDest.a, prenom: kitDest.prenom, commerce: kitDest.commerce, id: kitDest.id, docs: kitJoint }); toast(r.ok ? "E-mail envoyé à " + kitDest.a : r.err === "limite" ? "Trop d'envois : patientez" : "Envoi impossible"); if (r.ok) { charger(); } return; }
       case "apeval": { const id = d.id, nom = prompt("Nom de l'entreprise ou de l'école ?"); if (!nom) return; const email = prompt("E-mail du responsable (il recevra l'invitation) ?"); if (!email) return; const j = parseInt(prompt("Durée de l'évaluation en jours (1 à 60) ?", "14"), 10); if (!j) return;
         return appsAgir(id, { type: "evaluation", nom, email, jours: j }, "Évaluation de " + j + " j pour " + nom + " (" + apps.apps[id] + ")"); }
       case "apact": { const c = ((apps.etat[d.app] || {}).clients || []).find((x) => x.id === d.id); if (!c) return; const t = d.t, base = { type: t, id: c.id }, nom = c.nom + " (" + apps.apps[d.app] + ")";
@@ -692,6 +733,7 @@
   document.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset;
     if (tab === "reseaux" && soc && t.id !== "cprod") { cmpLire(); serSync(); }
+    if (t.id === "kdpro") { const x = prospects.find((p) => p.id === t.value); kitDest = x ? { id: x.id, a: x.email || "", prenom: String(x.nom || "").split(" ")[0], commerce: x.societe || "" } : { a: "", prenom: "", commerce: "", id: "" }; return draw(); }
     if (t.id === "apfa") { appsF.app = t.value; return draw(); }
     if (t.id === "apfe") { appsF.etat = t.value; return draw(); }
     if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value]; t.value = ""; api("doc_link", { f: x.f, jours: 30 }).then((r) => { if (r.ok) { const tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " (lien valable " + r.jours + " jours) : " + r.url + "\n"; } else toast("Lien impossible"); }); } return; }
