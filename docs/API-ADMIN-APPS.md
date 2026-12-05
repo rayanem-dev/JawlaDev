@@ -32,5 +32,18 @@ Règles : HTTPS seulement ; aucune redirection ; réponse `Cache-Control: no-sto
 ## Erreurs
 `401` signature / heure / rejeu ; `404` route absente ; `503` clé non configurée. Corps `{"ok":false,"err":"…"}` sans détail sensible.
 
-## Plus tard (v2, pas encore à développer)
-Actions signées `POST /jawla-admin/v1/licence` (`prolonger`, `suspendre`, `reactiver`, `convertir`) et `POST /jawla-admin/v1/evaluation` (création d'un compte d'essai), puis l'accès support « à la place d'un utilisateur » par lien à usage unique : **seulement après** la double authentification du panneau, le journal des actions et la validation du propriétaire.
+## Actions (contrat v2, à développer par chaque application)
+Même signature, mêmes en-têtes, même clé que la v1. `POST` avec corps JSON (le corps entre dans la signature). Réponse `{"ok":true,"client":{…comme dans /clients…}}` ou `{"ok":false,"err":"code"}`.
+En plus : en-tête **`X-JD-Idem`** (identifiant unique de l'action, 16 à 64 hexadécimaux) : l'application l'enregistre et, si elle le revoit, renvoie le résultat déjà obtenu sans rien refaire (aucune double création, aucune double prolongation).
+
+| Route | Corps | Effet |
+|---|---|---|
+| `POST /jawla-admin/v1/evaluation` | `{"nom","contact_email","jours"}` (jours 1 à 60) | crée l'entreprise / l'école d'essai (licence `essai`, fin = aujourd'hui + jours) avec son compte administrateur ; l'application envoie elle-même l'e-mail d'invitation (lien pour choisir le mot de passe : **jamais de mot de passe dans la réponse**) |
+| `POST /jawla-admin/v1/licence` | `{"id","action":"prolonger","jours":N}` ou `{"id","action":"fin","date":"AAAA-MM-JJ"}` | repousse la fin |
+| idem | `{"id","action":"suspendre"}` / `{"action":"reactiver"}` | suspend (lecture seule ou blocage, selon l'application) / rétablit |
+| idem | `{"id","action":"convertir","type":"mensuel"\|"annuel","fin":"AAAA-MM-JJ","limite_utilisateurs":N}` | passe d'essai à licence payante |
+
+Règles : une action ne touche **qu'un client** ; **aucune suppression** de client ni de donnée ; aucune lecture de données métier ; l'ancien super admin de l'application continue de tout pouvoir faire et reste la source de vérité ; chaque action est journalisée dans l'application (date, action, client, `X-JD-Idem`) ; erreurs : `400` corps invalide, `404` client inconnu, `409` action impossible (ex. convertir un client déjà payant), `422` valeur refusée. La console, de son côté, exige la double authentification, demande une confirmation, inscrit chaque action dans son journal et relit `/clients` après.
+
+## Plus tard
+Accès support « à la place d'un utilisateur » par lien à usage unique et de quelques secondes : après validation des actions ci-dessus.
