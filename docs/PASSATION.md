@@ -109,3 +109,6 @@ Panneau → Réglages → **WhatsApp** : case « actif », numéro (format inter
 
 ### Kits Mahd mis à jour (05/12)
 Réimport manuel (« mets à jour les kits mahd ») : 9 e-mails HTML (`assets/docs/emails/mahd/`), 12 documents (`assets/docs/Mahd-*`), visuels réseaux f7–f9 (série passée de 6 à 9 fonctionnalités, `series.json` régénéré depuis `kit/social/textes.json` de Mahd) et vidéos `assets/video/mahd-<langue>.mp4`.
+
+### Kits Sijil et Pompa mis à jour (05/12)
+`outils/kit-import.py` : Sijil lit désormais `pointage-app/kit/emails/` (3 types × FR / EN / AR) et Pompa `…/4-message-court.txt`. Documents copiés : Sijil (manuels, flyers, dépliants, présentation FR), Pompa (manuels, flyers, dépliants, présentations).

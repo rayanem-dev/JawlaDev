@@ -10,10 +10,10 @@ def std(d, p, r, c, t): return {(ty, l): (d + '/' + n.format(l=l)) for ty, n in 
 SRC = {
   'boutika': std('boutika/kit/emails', 'premier-contact-{l}.html', 'direction-{l}.html', 'relance-{l}.html', None),
   'siraj': std('da3m/kit/emails', 'premier-contact-{l}.html', 'direction-{l}.html', 'relance-{l}.html', None),
-  'pompa': std('pompa/kit/emails', '{l}/1-premier-contact.html', '{l}/2-version-direction.html', '{l}/3-relance.html', '{l}/4-message-court-whatsapp-sms.txt'),
+  'pompa': std('pompa/kit/emails', '{l}/1-premier-contact.html', '{l}/2-version-direction.html', '{l}/3-relance.html', '{l}/4-message-court.txt'),
   'mahd': std('mahd/kit/emails', 'premier-{l}.html', 'direction-{l}.html', 'relance-{l}.html', 'court-{l}.txt'),
   'domino': std('domino/kit/emails', 'Domino-email-01-premier-contact-{l}.html', 'Domino-email-02-direction-{l}.html', 'Domino-email-03-relance-{l}.html', 'Domino-email-04-message-court-{l}.html'),
-  'sijil': {('premier', 'fr'): 'pointage-app/mail/email-commercial.html', ('presentation', 'fr'): 'pointage-app/mail/email-presentation.html'},
+  'sijil': std('pointage-app/kit/emails', 'Sijil-email-premier-contact-{l}.html', 'Sijil-email-direction-{l}.html', 'Sijil-email-relance-{l}.html', None),
 }
 shutil.rmtree(out, ignore_errors=True); idx = []
 for app, m in SRC.items():

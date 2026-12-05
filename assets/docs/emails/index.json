@@ -417,6 +417,46 @@
  },
  {
   "app": "sijil",
+  "type": "direction",
+  "lang": "ar",
+  "f": "sijil/direction-ar.html",
+  "sujet": "Sijil — عرض موجّه للإدارة",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
+  "type": "direction",
+  "lang": "en",
+  "f": "sijil/direction-en.html",
+  "sujet": "Sijil — presentation for management",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
+  "type": "direction",
+  "lang": "fr",
+  "f": "sijil/direction-fr.html",
+  "sujet": "Sijil — présentation pour la direction",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
+  "type": "premier",
+  "lang": "ar",
+  "f": "sijil/premier-ar.html",
+  "sujet": "Sijil — تسيير الأعوان المقدَّمين من الألف إلى الياء",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
+  "type": "premier",
+  "lang": "en",
+  "f": "sijil/premier-en.html",
+  "sujet": "Sijil — managing seconded staff, from A to Z",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
   "type": "premier",
   "lang": "fr",
   "f": "sijil/premier-fr.html",
@@ -425,10 +465,26 @@
  },
  {
   "app": "sijil",
-  "type": "presentation",
+  "type": "relance",
+  "lang": "ar",
+  "f": "sijil/relance-ar.html",
+  "sujet": "Sijil — متابعة لرسالتنا",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
+  "type": "relance",
+  "lang": "en",
+  "f": "sijil/relance-en.html",
+  "sujet": "Sijil — following up on our message",
+  "format": "html"
+ },
+ {
+  "app": "sijil",
+  "type": "relance",
   "lang": "fr",
-  "f": "sijil/presentation-fr.html",
-  "sujet": "Présentation de Sijil",
+  "f": "sijil/relance-fr.html",
+  "sujet": "Sijil — suite à notre message",
   "format": "html"
  }
 ]
