@@ -156,13 +156,27 @@
       : `<div class="card"><b>Double authentification</b> <span class="pill warn">Désactivée</span><p class="muted">Le mot de passe seul protège toutes vos applications. Activez un second facteur avant d'ajouter d'autres actions à la console.</p><div class="row"><button class="p" data-act="secinit">Activer</button></div></div>`;
     const L = secu.journal;
     return `<h1>Sécurité</h1>${bloc}<h2 style="margin-top:20px">Journal des actions <span class="muted" style="font-weight:400">(300 dernières ; l'adresse IP reste dans le dossier privé de l'hébergement)</span></h2>
-      ${L.length ? `<div style="overflow-x:auto"><table><tr><th>Date</th><th>Action</th><th>Détail</th><th>Adresse</th></tr>${L.map((x) => `<tr><td>${esc(new Date(x.d).toLocaleString("fr-FR"))}</td><td>${esc(JR[x.act] || x.act)}</td><td>${esc(x.det || x.app || "")}</td><td dir="ltr">${esc(x.ip || "")}</td></tr>`).join("")}</table></div>` : `<p class="muted">Aucune action enregistrée pour l'instant.</p>`}`;
+      ${L.length ? `<div style="overflow-x:auto"><table><tr><th>Date</th><th>Action</th><th>Détail</th><th>Adresse</th></tr>${L.map((x) => `<tr><td>${esc(new Date(x.d).toLocaleString("fr-FR"))}</td><td>${esc(JR[x.act] || (/^app_/.test(x.act) ? "Action application : " + x.act.slice(4).replace("_echec", " (échec)") : x.act))}</td><td>${esc(x.det || x.app || "")}</td><td dir="ltr">${esc(x.ip || "")}</td></tr>`).join("")}</table></div>` : `<p class="muted">Aucune action enregistrée pour l'instant.</p>`}`;
   }
   // ---------- console centrale : clients et licences lus dans chaque application (lecture seule) ----------
   const saisie = () => /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") || !!appsCle;   // jamais de redessin pendant une saisie
   async function appsCharger(refresh) { const r = await api("apps_get", { refresh: refresh || "" }); if (r.ok) { apps = r; if (tab === "licences" && !saisie()) draw(); } return r; }
   const APS_ERR = { non_configure: "Non connectée", refuse: "Clé refusée", injoignable: "Injoignable", absent: "API absente", format: "Réponse invalide", curl: "Serveur sans cURL" };
   const APS_ST = { actif: ["Actif", "ok"], essai: ["Évaluation", "warn"], grace: ["Grâce", "warn"], lecture_seule: ["Lecture seule", "warn"], suspendu: ["Suspendu", "ko"], expire: ["Expiré", "ko"], archive: ["Archivé", ""], inconnu: ["?", ""] };
+  const idem = () => [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  function actionsClient(c) {
+    const b = (a, t) => `<button data-act="apact" data-t="${a}" data-app="${esc(c.app)}" data-id="${esc(c.id)}" style="padding:2px 8px">${t}</button> `;
+    if (["archive"].includes(c.statut)) return "";
+    return b("prolonger", "Prolonger") + (c.statut === "suspendu" ? b("reactiver", "Réactiver") : b("suspendre", "Suspendre")) + (c.type === "essai" ? b("convertir", "Convertir") : "");
+  }
+  async function appsAgir(app, d, resume) {
+    if (!secu) await secuCharger();
+    if (!secu || !secu.totp.actif) return toast("Activez d'abord la double authentification (onglet Sécurité)");
+    if (!confirm(resume + "\n\nL'action sera inscrite au journal. Continuer ?")) return;
+    const r = await api("apps_action", Object.assign({ app, idem: idem() }, d));
+    if (r.ok) { if (r.etat) apps.etat = Object.assign(apps.etat, r.etat); toast("Fait : " + resume); draw(); secuCharger(); }
+    else toast(({ valeurs: "Valeurs refusées", "2fa": "Double authentification requise", client: "Client inconnu", deja_payant: "Déjà une licence payante", refuse: "Clé refusée par l'application", absent: "L'application n'a pas encore cette action", injoignable: "Application injoignable" })[r.err] || "Refusé : " + (r.err || "?"));
+  }
   function vApps() {
     if (!apps) return `<div class="card"><b>Applications connectées</b><p class="muted">Chargement…</p></div>`;
     const ids = Object.keys(apps.apps), tous = [];
@@ -172,7 +186,7 @@
     const cartes = ids.map((id) => { const e = apps.etat[id] || {}, ok = e.ok, p = ok ? `<span class="pill ok">Connectée · ${e.clients.length}</span>` : `<span class="pill ${e.conf ? "ko" : ""}">${esc(APS_ERR[e.err] || e.err || "?")}</span>`;
       return `<div class="card" style="padding:10px"><div class="row" style="justify-content:space-between"><b>${esc(apps.apps[id])}</b>${p}</div>
         <div class="muted" style="margin:4px 0 8px">${ok ? "Version " + esc(e.version || "?") + " · lu " + esc(new Date(e.maj * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) : e.conf ? "Vérifiez la clé et l'adresse" : "Aucune clé enregistrée"}</div>
-        <div class="row">${e.conf ? `<button data-act="apref" data-id="${id}">Actualiser</button>` : ""}<button data-act="apcle" data-id="${id}">${e.conf ? "Clé" : "Connecter"}</button></div>
+        <div class="row">${e.ok ? `<button data-act="apeval" data-id="${id}">+ Évaluation</button>` : ""}${e.conf ? `<button data-act="apref" data-id="${id}">Actualiser</button>` : ""}<button data-act="apcle" data-id="${id}">${e.conf ? "Clé" : "Connecter"}</button></div>
         ${appsCle === id ? `<div style="margin-top:8px"><label>Clé secrète de l'API d'administration de ${esc(apps.apps[id])}</label><input id="apkey" type="password" autocomplete="off" dir="ltr" placeholder="${e.conf ? "Une clé est enregistrée : saisir pour la remplacer" : "Coller la clé (32 caractères ou plus)"}">
           <div class="muted" style="margin:4px 0">Adresse lue : <span dir="ltr">https://${esc(id)}.jawladev.com/jawla-admin/v1/clients</span>. La clé est chiffrée ; elle n'est jamais réaffichée.</div>
           <div class="row"><button class="p" data-act="apcleok" data-id="${id}">Enregistrer</button>${e.conf ? `<button data-act="apclerm" data-id="${id}">Retirer la clé</button>` : ""}<button data-act="apcle" data-id="">Fermer</button></div></div>` : ""}</div>`; }).join("");
@@ -181,7 +195,7 @@
       <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:12px;align-items:start">${cartes}</div>
       <div class="row" style="margin-bottom:8px"><select id="apfa" style="width:auto"><option value="">Toutes les applications</option>${ids.filter((i) => apps.etat[i] && apps.etat[i].ok).map((i) => `<option value="${i}" ${appsF.app === i ? "selected" : ""}>${esc(apps.apps[i])}</option>`).join("")}</select>
         <select id="apfe" style="width:auto"><option value="">Tous les états</option>${Object.entries(APS_ST).filter(([x]) => x !== "inconnu").map(([x, v]) => `<option value="${x}" ${appsF.etat === x ? "selected" : ""}>${v[0]}</option>`).join("")}</select><button data-act="apref" data-id="all">Tout actualiser</button></div>
-      ${L.length ? `<div style="overflow-x:auto"><table><tr><th>Application</th><th>Client</th><th>Type</th><th>Statut</th><th>Fin</th><th>Utilisateurs</th></tr>${L.map((c) => { const r = jRest(c.fin), st = APS_ST[c.statut] || APS_ST.inconnu; return `<tr><td>${esc(apps.apps[c.app])}</td><td><b>${esc(c.nom)}</b>${c.email ? `<div class="muted">${esc(c.email)}</div>` : ""}</td><td>${esc(c.type)}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${c.fin ? esc(c.fin) + (r === null ? "" : `<div class="muted">${r < 0 ? "il y a " + -r + " j" : "dans " + r + " j"}</div>`) : "—"}</td><td>${c.utilisateurs === null ? "—" : c.utilisateurs + (c.limite ? " / " + c.limite : "")}</td></tr>`; }).join("")}</table></div>`
+      ${L.length ? `<div style="overflow-x:auto"><table><tr><th>Application</th><th>Client</th><th>Type</th><th>Statut</th><th>Fin</th><th>Utilisateurs</th><th>Actions</th></tr>${L.map((c) => { const r = jRest(c.fin), st = APS_ST[c.statut] || APS_ST.inconnu; return `<tr><td>${esc(apps.apps[c.app])}</td><td><b>${esc(c.nom)}</b>${c.email ? `<div class="muted">${esc(c.email)}</div>` : ""}</td><td>${esc(c.type)}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${c.fin ? esc(c.fin) + (r === null ? "" : `<div class="muted">${r < 0 ? "il y a " + -r + " j" : "dans " + r + " j"}</div>`) : "—"}</td><td>${c.utilisateurs === null ? "—" : c.utilisateurs + (c.limite ? " / " + c.limite : "")}</td><td style="white-space:nowrap">${actionsClient(c)}</td></tr>`; }).join("")}</table></div>`
         : `<p class="muted">${tous.length ? "Aucun client pour ce filtre." : "Aucune application connectée pour l'instant : cliquez sur « Connecter » sur une carte, une fois l'API d'administration publiée par l'application."}</p>`}
       <h2 style="margin-top:22px">Cahier commercial <span class="muted" style="font-weight:400">(notes tenues à la main : évaluations accordées, montants, renouvellements)</span></h2>`;
   }
@@ -623,6 +637,13 @@
       case "secdone": secuCodes = null; return draw();
       case "secnew": { const r = await api("totp_recup", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secuCodes = r.codes; secu.totp = r.totp; secuCharger(); draw(); } else toast("Code incorrect"); return; }
       case "secoff": { if (!confirm("Désactiver la double authentification ?")) return; const r = await api("totp_off", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secu.totp = r.totp; secuCharger(); draw(); toast("Double authentification désactivée"); } else toast("Code incorrect"); return; }
+      case "apeval": { const id = d.id, nom = prompt("Nom de l'entreprise ou de l'école ?"); if (!nom) return; const email = prompt("E-mail du responsable (il recevra l'invitation) ?"); if (!email) return; const j = parseInt(prompt("Durée de l'évaluation en jours (1 à 60) ?", "14"), 10); if (!j) return;
+        return appsAgir(id, { type: "evaluation", nom, email, jours: j }, "Évaluation de " + j + " j pour " + nom + " (" + apps.apps[id] + ")"); }
+      case "apact": { const c = ((apps.etat[d.app] || {}).clients || []).find((x) => x.id === d.id); if (!c) return; const t = d.t, base = { type: t, id: c.id }, nom = c.nom + " (" + apps.apps[d.app] + ")";
+        if (t === "prolonger") { const j = parseInt(prompt("Prolonger de combien de jours ?", "14"), 10); if (!j) return; return appsAgir(d.app, Object.assign(base, { jours: j }), "Prolonger " + nom + " de " + j + " j"); }
+        if (t === "convertir") { const ty = prompt("Type de licence : mensuel ou annuel ?", "annuel"); if (!["mensuel", "annuel"].includes(ty)) return; const fin = prompt("Date de fin (AAAA-MM-JJ) ?"); if (!/^\d{4}-\d{2}-\d{2}$/.test(fin || "")) return; const l = parseInt(prompt("Limite d'utilisateurs (vide = inchangée) ?", ""), 10) || 0;
+          return appsAgir(d.app, Object.assign(base, { licence: ty, fin, limite: l }), "Convertir " + nom + " en " + ty + " jusqu'au " + fin); }
+        return appsAgir(d.app, base, (t === "suspendre" ? "Suspendre " : "Réactiver ") + nom); }
       case "apref": { toast("Lecture en cours…"); const r = await appsCharger(d.id || "all"); draw(); toast(r.ok ? "Actualisé" : "Échec de la lecture"); return; }
       case "apcle": appsCle = d.id || ""; return draw();
       case "apcleok": { const v = ($("#apkey").value || "").trim(); if (v.length < 32) { toast("Clé trop courte (32 caractères minimum)"); return; } const r = await api("apps_cle", { app: d.id, cle: v }); if (r.ok) { appsCle = ""; await appsCharger(); draw(); toast(r.etat[d.id] && r.etat[d.id].ok ? "Connectée" : "Clé enregistrée : " + (APS_ERR[(r.etat[d.id] || {}).err] || "vérifiez l'API de l'application")); } else toast("Clé invalide"); return; }

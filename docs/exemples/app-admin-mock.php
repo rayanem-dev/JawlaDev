@@ -19,13 +19,35 @@ if (!hash_equals($attendu, $sig)) refuse(401, 'signature');
 $f = sys_get_temp_dir() . '/jd-nonces-' . md5($secret) . '.json'; $n = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
 $n = array_filter($n, fn($x) => $x > time() - 300); if (isset($n[$nonce])) refuse(401, 'rejeu'); $n[$nonce] = time(); file_put_contents($f, json_encode($n));
 if ($uri === '/jawla-admin/v1/ping') { echo json_encode(['api' => 1, 'app' => $APP, 'version' => '0.0.0']); exit; }
-if ($uri === '/jawla-admin/v1/clients') {
-  $j = fn($d) => date('Y-m-d', strtotime($d . ' days'));
-  echo json_encode(['api' => 1, 'app' => $APP, 'version' => '3.54.0', 'generated' => date('c'), 'clients' => [
-    ['id' => 'c1', 'nom' => 'Société Démo', 'licence' => ['type' => 'annuel', 'debut' => $j(-200), 'fin' => $j(165), 'statut' => 'actif'], 'utilisateurs' => 12, 'limite_utilisateurs' => 50, 'modules' => ['facturation'], 'cree' => $j(-200), 'derniere_connexion' => date('c')],
-    ['id' => 'c2', 'nom' => 'Entreprise Essai SARL', 'licence' => ['type' => 'essai', 'debut' => $j(-10), 'fin' => $j(4), 'statut' => 'essai'], 'utilisateurs' => 3, 'limite_utilisateurs' => 5, 'modules' => [], 'cree' => $j(-10), 'derniere_connexion' => date('c')],
-    ['id' => 'c3', 'nom' => 'Ancien Client', 'licence' => ['type' => 'mensuel', 'debut' => $j(-90), 'fin' => $j(-12), 'statut' => 'expire'], 'utilisateurs' => 7, 'limite_utilisateurs' => 10, 'modules' => ['facturation'], 'cree' => $j(-90), 'derniere_connexion' => $j(-13)],
-  ]]);
-  exit;
+// État de l'exemple : un fichier temporaire. Dans une vraie application : SA base de données.
+$etat = sys_get_temp_dir() . '/jd-mock-' . md5($secret . $APP) . '.json'; $j = fn($d) => date('Y-m-d', strtotime($d . ' days'));
+$cl = is_file($etat) ? json_decode((string)file_get_contents($etat), true) : null;
+if (!is_array($cl) || !isset($cl['clients'])) $cl = ['idem' => [], 'clients' => [
+  ['id' => 'c1', 'nom' => 'Société Démo', 'licence' => ['type' => 'annuel', 'debut' => $j(-200), 'fin' => $j(165), 'statut' => 'actif'], 'utilisateurs' => 12, 'limite_utilisateurs' => 50, 'modules' => ['facturation']],
+  ['id' => 'c2', 'nom' => 'Entreprise Essai SARL', 'licence' => ['type' => 'essai', 'debut' => $j(-10), 'fin' => $j(4), 'statut' => 'essai'], 'utilisateurs' => 3, 'limite_utilisateurs' => 5, 'modules' => []],
+  ['id' => 'c3', 'nom' => 'Ancien Client', 'licence' => ['type' => 'mensuel', 'debut' => $j(-90), 'fin' => $j(-12), 'statut' => 'expire'], 'utilisateurs' => 7, 'limite_utilisateurs' => 10, 'modules' => []]]];
+$sauve = function () use ($etat, &$cl) { file_put_contents($etat, json_encode($cl)); };
+if ($uri === '/jawla-admin/v1/clients') { echo json_encode(['api' => 1, 'app' => $APP, 'version' => '3.54.0', 'generated' => date('c'), 'clients' => $cl['clients']]); exit; }
+// Actions (v2) : POST, corps JSON signé, en-tête X-JD-Idem (une action déjà vue renvoie le même résultat sans rien refaire).
+if (($uri === '/jawla-admin/v1/evaluation' || $uri === '/jawla-admin/v1/licence') && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+  $idem = (string)($_SERVER['HTTP_X_JD_IDEM'] ?? ''); if (!preg_match('/^[a-f0-9]{16,64}$/', $idem)) refuse(400, 'idem');
+  if (isset($cl['idem'][$idem])) { echo $cl['idem'][$idem]; exit; }
+  $b = json_decode($corps, true); if (!is_array($b)) refuse(400, 'corps');
+  if ($uri === '/jawla-admin/v1/evaluation') {
+    $jours = (int)($b['jours'] ?? 0); if (empty($b['nom']) || !filter_var($b['contact_email'] ?? '', FILTER_VALIDATE_EMAIL) || $jours < 1 || $jours > 60) refuse(422, 'valeurs');
+    $c = ['id' => 'c' . (count($cl['clients']) + 1), 'nom' => mb_substr((string)$b['nom'], 0, 120), 'licence' => ['type' => 'essai', 'debut' => $j(0), 'fin' => $j($jours), 'statut' => 'essai'], 'utilisateurs' => 1, 'limite_utilisateurs' => 5, 'modules' => []];
+    $cl['clients'][] = $c;   // vraie application : créer l'espace et envoyer l'e-mail d'invitation (aucun mot de passe renvoyé)
+  } else {
+    $k = null; foreach ($cl['clients'] as $i => $x) if ($x['id'] === ($b['id'] ?? '')) $k = $i; if ($k === null) refuse(404, 'client');
+    $L = &$cl['clients'][$k]['licence']; $act = $b['action'] ?? '';
+    if ($act === 'prolonger') { $L['fin'] = date('Y-m-d', strtotime(max($L['fin'], $j(0)) . ' +' . (int)$b['jours'] . ' days')); if ($L['statut'] === 'expire') $L['statut'] = $L['type'] === 'essai' ? 'essai' : 'actif'; }
+    elseif ($act === 'fin') $L['fin'] = (string)$b['date'];
+    elseif ($act === 'suspendre') $L['statut'] = 'suspendu';
+    elseif ($act === 'reactiver') $L['statut'] = $L['type'] === 'essai' ? 'essai' : 'actif';
+    elseif ($act === 'convertir') { if ($L['type'] !== 'essai') refuse(409, 'deja_payant'); $L['type'] = $b['type']; $L['fin'] = $b['fin']; $L['statut'] = 'actif'; if (!empty($b['limite_utilisateurs'])) $cl['clients'][$k]['limite_utilisateurs'] = (int)$b['limite_utilisateurs']; }
+    else refuse(422, 'action');
+    $c = $cl['clients'][$k];
+  }
+  $rep = json_encode(['ok' => true, 'client' => $c]); $cl['idem'][$idem] = $rep; $sauve(); echo $rep; exit;
 }
 refuse(404, 'absent');

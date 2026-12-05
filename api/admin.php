@@ -330,6 +330,13 @@ switch ($a) {
     if ($f !== '') ap_journal('actualiser', $f);
     json_out(['ok' => true, 'apps' => AP_APPS, 'etat' => ap_etat($f)]);
 
+  case 'apps_action':   // écriture dans une application (contrat v2) : double authentification obligatoire, journal, relecture
+    $app = (string)($d['app'] ?? '');
+    if (!isset(AP_APPS[$app])) json_out(['ok' => false, 'err' => 'app'], 422);
+    if (!tp_actif()) json_out(['ok' => false, 'err' => '2fa'], 403);
+    $r = ap_action($app, $d); jr_log('app_' . preg_replace('/[^a-z]/', '', (string)($d['type'] ?? '')) . ($r['ok'] ? '' : '_echec'), $app . ' ' . preg_replace('/[^\w.\-]/', '', (string)($d['id'] ?? $d['nom'] ?? '')) . ($r['ok'] ? '' : ' ' . ($r['err'] ?? '')));
+    json_out($r + ['etat' => $r['ok'] ? ap_etat($app) : null]);
+
   case 'apps_cle':   // enregistre (ou retire) la clé secrète de l'API d'administration d'une application ; jamais renvoyée
     $app = (string)($d['app'] ?? ''); $cle = trim((string)($d['cle'] ?? ''));
     if (!isset(AP_APPS[$app])) json_out(['ok' => false, 'err' => 'app'], 422);

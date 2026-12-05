@@ -30,17 +30,22 @@ function ap_url(string $app, string $chemin): string {
   $base = getenv('JD_APPS_BASE') ?: 'https://{app}.jawladev.com';   // JD_APPS_BASE : serveur d'essai
   return rtrim(str_replace('{app}', $app, $base), '/') . $chemin;
 }
-function ap_appel(string $app, string $chemin): array {
+function ap_appel(string $app, string $chemin, ?array $corps = null, string $idem = ''): array {
   $secret = ap_secret($app);
   if ($secret === '') return ['ok' => false, 'err' => 'non_configure'];
   if (!function_exists('curl_init')) return ['ok' => false, 'err' => 'curl'];
   $t = time(); $nonce = bin2hex(random_bytes(12)); $url = ap_url($app, $chemin); $path = (string)parse_url($url, PHP_URL_PATH);
+  $m = $corps === null ? 'GET' : 'POST'; $body = $corps === null ? '' : json_encode($corps, JSON_UNESCAPED_UNICODE);
+  $h = ['Accept: application/json', 'X-JD-Time: ' . $t, 'X-JD-Nonce: ' . $nonce, 'X-JD-Sig: ' . ap_signe($secret, $m, $path, $t, $nonce, $body)];
+  if ($corps !== null) { $h[] = 'Content-Type: application/json'; $h[] = 'X-JD-Idem: ' . $idem; }
   $c = curl_init($url);
-  curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXFILESIZE => 3000000,
-    CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'JawlaDev-Console/1.0',
-    CURLOPT_HTTPHEADER => ['Accept: application/json', 'X-JD-Time: ' . $t, 'X-JD-Nonce: ' . $nonce, 'X-JD-Sig: ' . ap_signe($secret, 'GET', $path, $t, $nonce)]]);
+  $o = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXFILESIZE => 3000000,
+    CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'JawlaDev-Console/1.0', CURLOPT_HTTPHEADER => $h];
+  if ($corps !== null) { $o[CURLOPT_POST] = true; $o[CURLOPT_POSTFIELDS] = $body; }
+  curl_setopt_array($c, $o);
   $r = curl_exec($c); $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE); curl_close($c);
   if ($r === false || $code === 0) return ['ok' => false, 'err' => 'injoignable'];
+  if ($corps !== null && in_array($code, [400, 404, 409, 422], true)) { $j = json_decode((string)$r, true); return ['ok' => false, 'err' => is_array($j) && isset($j['err']) ? mb_substr(preg_replace('/[^\w.-]/u', '', (string)$j['err']), 0, 40) : 'http_' . $code]; }
   if ($code === 401 || $code === 403) return ['ok' => false, 'err' => 'refuse'];
   if ($code === 404) return ['ok' => false, 'err' => 'absent'];
   if ($code !== 200) return ['ok' => false, 'err' => 'http_' . $code];
@@ -75,4 +80,29 @@ function ap_etat(string $forcer = ''): array {
   }
   store_update('appscache', fn() => $cache, []);
   return $out;
+}
+
+// Action d'écriture (contrat v2) : une seule à la fois, validée ici avant l'envoi ; l'application reste maîtresse du résultat.
+function ap_action(string $app, array $d): array {
+  $t = (string)($d['type'] ?? ''); $c = [];
+  $date = fn($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) ? (string)$v : null;
+  $id = preg_replace('/[^\w.\-]/', '', (string)($d['id'] ?? ''));
+  if ($t === 'evaluation') {
+    $nom = trim(preg_replace('/[\x00-\x1F\x7F]/u', ' ', (string)($d['nom'] ?? ''))); $em = trim((string)($d['email'] ?? '')); $j = (int)($d['jours'] ?? 0);
+    if ($nom === '' || mb_strlen($nom) > 120 || !filter_var($em, FILTER_VALIDATE_EMAIL) || $j < 1 || $j > 60) return ['ok' => false, 'err' => 'valeurs'];
+    $chemin = '/jawla-admin/v1/evaluation'; $c = ['nom' => $nom, 'contact_email' => $em, 'jours' => $j];
+  } else {
+    if ($id === '') return ['ok' => false, 'err' => 'valeurs'];
+    $chemin = '/jawla-admin/v1/licence'; $c = ['id' => $id, 'action' => $t];
+    if ($t === 'prolonger') { $j = (int)($d['jours'] ?? 0); if ($j < 1 || $j > 400) return ['ok' => false, 'err' => 'valeurs']; $c['jours'] = $j; }
+    elseif ($t === 'fin') { $x = $date($d['date'] ?? ''); if (!$x) return ['ok' => false, 'err' => 'valeurs']; $c['date'] = $x; }
+    elseif ($t === 'convertir') { $ty = (string)($d['licence'] ?? ''); $x = $date($d['fin'] ?? ''); $l = (int)($d['limite'] ?? 0);
+      if (!in_array($ty, ['mensuel', 'annuel'], true) || !$x) return ['ok' => false, 'err' => 'valeurs']; $c += ['type' => $ty, 'fin' => $x]; if ($l > 0) $c['limite_utilisateurs'] = $l; }
+    elseif (!in_array($t, ['suspendre', 'reactiver'], true)) return ['ok' => false, 'err' => 'valeurs'];
+  }
+  $idem = preg_match('/^[0-9a-f]{16,64}$/', (string)($d['idem'] ?? '')) ? (string)$d['idem'] : bin2hex(random_bytes(12));
+  $r = ap_appel($app, $chemin, $c, $idem);
+  if (!$r['ok']) return $r;
+  store_update('appscache', function ($x) use ($app) { $x = is_array($x) ? $x : []; unset($x[$app]); return $x; }, []);
+  return ['ok' => true];
 }
