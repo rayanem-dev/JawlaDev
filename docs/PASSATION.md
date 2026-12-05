@@ -106,3 +106,6 @@ Menu réduit à 7 entrées : **Commercial · Boîte à outils · Prospects & dev
 
 ### WhatsApp de la vitrine (05/12) — remplace la règle « aucun WhatsApp » du 24/11, sur la vitrine seulement
 Panneau → Réglages → **WhatsApp** : case « actif », numéro (format international), bouton rond flottant (ou lien de la page Contact seulement), messages préremplis FR / EN / AR (`{app}` = application consultée), clics des 30 derniers jours. Réglage dans `_data/whatsapp.json` ; lecture publique `api/wa.php` (numéro seulement si actif ; compteur de clics sans cookie ni adresse IP, `_data/wa_clics.json`). Désactivé = le bouton disparaît au prochain chargement. **Rien dans les applications.** Le formulaire de contact reste (fiches prospects, relances). Numéro : celui fourni par le propriétaire (WhatsApp Business conseillé).
+
+### Kits Mahd mis à jour (05/12)
+Réimport manuel (« mets à jour les kits mahd ») : 9 e-mails HTML (`assets/docs/emails/mahd/`), 12 documents (`assets/docs/Mahd-*`), visuels réseaux f7–f9 (série passée de 6 à 9 fonctionnalités, `series.json` régénéré depuis `kit/social/textes.json` de Mahd) et vidéos `assets/video/mahd-<langue>.mp4`.
