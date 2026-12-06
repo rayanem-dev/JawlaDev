@@ -112,3 +112,6 @@ Réimport manuel (« mets à jour les kits mahd ») : 9 e-mails HTML (`assets/do
 
 ### Kits Sijil et Pompa mis à jour (05/12)
 `outils/kit-import.py` : Sijil lit désormais `pointage-app/kit/emails/` (3 types × FR / EN / AR) et Pompa `…/4-message-court.txt`. Documents copiés : Sijil (manuels, flyers, dépliants, présentation FR), Pompa (manuels, flyers, dépliants, présentations).
+
+### Icône « Serveurs » (06/12)
+Tuile de l'accueil (SVG baie de serveurs aux voyants verts) → page `#serveurs` : Windows Server + Active Directory, serveurs Linux, cybercafé (cache, multi-connexions), multi-routes / redondance (objectif zéro interruption), sauvegarde, réseau et sécurité, virtualisation, supervision ; « demande et devis sur commande ». Formulaire : `app = serveurs`, `motif = serveur`, objet « Demande serveurs et infrastructure », type de besoin au choix (7 options), fiche prospect sans pack ni relance. Destinataire réglable dans Réglages → Formulaires. Textes FR / EN / AR dans `data.js` (clés `srv`, `sv…`).

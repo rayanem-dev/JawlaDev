@@ -20,18 +20,19 @@ $r = form_regle(form_conf(), $app);
 if (($d['motif'] ?? '') === 'soutien') $r['prefix'] = 'Soutien au projet';
 if (($d['motif'] ?? '') === 'evaluation') $r['prefix'] = "Demande d'évaluation";
 if (($d['motif'] ?? '') === 'projet') $r['prefix'] = 'Demande de développement';
+if (($d['motif'] ?? '') === 'serveur') $r['prefix'] = 'Demande serveurs et infrastructure';
 if (!$r['actif']) json_out(['ok' => false, 'err' => 'ferme'], 503);
 $sujet = $r['prefix'] . ($app !== '' ? ' — ' . $app : '') . ' — ' . $nom;
 $texte = "Nom : $nom\nE-mail : $email\nTéléphone : $tel\nApplication : " . ($app ?: '(aucune)') . "\nLangue : $lang\n\n$msg\n";
 $envoye = envoyer_mail(MAILBOX_DEFAUT, $r['to'], $sujet, $texte, $email, $r['cc']);
 $origine = preg_replace('/[^a-z0-9_\-]/', '', strtolower((string)($d['origine'] ?? ''))); $origine = substr($origine, 0, 30);
-$motif = in_array($d['motif'] ?? '', ['demo', 'info', 'soutien', 'evaluation', 'projet'], true) ? $d['motif'] : '';
+$motif = in_array($d['motif'] ?? '', ['demo', 'info', 'soutien', 'evaluation', 'projet', 'serveur'], true) ? $d['motif'] : '';
 $deja = null; foreach (store_read('prospects', []) as $x) if (strcasecmp((string)($x['email'] ?? ''), $email) === 0) { $deja = $x; break; }
 $pro = ajouter_prospect(['nom' => $nom, 'email' => $email, 'tel' => $tel, 'app' => $app, 'source' => 'formulaire', 'notes' => $msg, 'lang' => $lang, 'origine' => $origine, 'motif' => $motif, 'optout' => (bool)($deja['optout'] ?? false),
   'historique' => [['d' => date('c'), 'type' => 'recu', 'txt' => ($motif === 'evaluation' ? 'Demande d\'évaluation reçue par le formulaire' : 'Message reçu par le formulaire') . ($origine !== '' ? ' (origine : ' . $origine . ')' : '') . ($envoye ? '' : ' (e-mail non envoyé : à lire ici)')]]]);
 // Pack automatique et relances : seulement pour Siraj, Sijil et Darsy+, sur une demande de démo ou d'information, jamais pour un prospect désinscrit.
 $packEnvoye = false;
-if (pk_ok($app) && $motif !== '' && $motif !== 'soutien' && $motif !== 'evaluation' && $motif !== 'projet' && empty($pro['optout'])) {
+if (pk_ok($app) && $motif !== '' && $motif !== 'soutien' && $motif !== 'evaluation' && $motif !== 'projet' && $motif !== 'serveur' && empty($pro['optout'])) {
   $pc = pk_conf()[$app];
   $dejaSeq = is_array($deja['seq'] ?? null) && empty($deja['seq']['stop']) && empty($deja['seq']['fin']) && ($deja['seq']['prod'] ?? '') === $app;
   if ($pc['actif'] && !$dejaSeq) {

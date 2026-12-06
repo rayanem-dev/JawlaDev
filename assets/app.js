@@ -76,6 +76,15 @@
       <div class="pg-grid devgrid">${pts.map((x) => `<section class="pgc"><h3>${x[0]} ${esc(x[1])}</h3><p>${esc(x[2])}</p></section>`).join("")}</div>
       <div class="formwrap solo">${formHtml(t, { fixed: true, app: "sur-mesure", title: t.dev_form, motif: "projet", besoin: true })}</div>`;
   }
+  const SRVSVG = `<svg class="devsvg srvsvg" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="9" width="44" height="14" rx="3" stroke="#fff" stroke-width="3"/><rect x="10" y="26" width="44" height="14" rx="3" stroke="#7CC4F2" stroke-width="3"/><rect x="10" y="43" width="44" height="12" rx="3" stroke="#FF7E2C" stroke-width="3"/></g><g class="dn"><circle cx="18" cy="16" r="2.6" fill="#4ADE80"/><circle cx="18" cy="33" r="2.6" fill="#4ADE80"/><circle cx="18" cy="49" r="2.6" fill="#4ADE80"/></g><g stroke="#ffffffaa" stroke-width="2.4" stroke-linecap="round"><path d="M32 16h14M32 33h14M32 49h14"/></g></svg>`;
+  function srvView(t) {
+    const pts = ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => [t["sv" + n + "i"], t["sv" + n + "t"], t["sv" + n]]);
+    return `<div class="page-h"><span class="ic devic" style="--c:linear-gradient(150deg,#06222E 0%,#0F766E 60%,#4ADE80 140%)">${SRVSVG}</span><div><h1>${t.srv}</h1><p>${esc(t.srvSub)}</p></div></div>
+      <p class="lead devlead">${esc(t.srvText)}</p>
+      <div class="pg-grid devgrid">${pts.map((x) => `<section class="pgc"><h3>${x[0]} ${esc(x[1])}</h3><p>${esc(x[2])}</p></section>`).join("")}</div>
+      <p class="lead devlead">${esc(t.srvQuote)}</p>
+      <div class="formwrap solo">${formHtml(t, { fixed: true, app: "serveurs", title: t.srv_form, motif: "serveur", besoin: ["sv_t1", "sv_t2", "sv_t3", "sv_t4", "sv_t5", "sv_t6", "sv_t7"] })}</div>`;
+  }
   function home(t) {
     return `<div class="lockup"><img src="assets/img/jawladev-logo.png" alt="${esc(P.brand)} — Development Solutions"></div>
       <p class="tag">${esc(t.homeTag)}</p>
@@ -85,6 +94,7 @@
         ${P.upcoming.map((u) => tile(u.id, upBg(u), upIcon(u), T(u.name, lang), pill("dev", t.inprog + (u.progress == null ? "" : " · " + u.progress + "%")) + (live[u.id] && live[u.id].version ? `<span class="st ver">v${esc(live[u.id].version.replace(/^v/i, ""))}</span>` : ""), upTip(u))).join("")}
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
         ${tile("developpement", "linear-gradient(150deg,#0B2545 0%,#0D5E8C 60%,#FF7E2C 140%)", DEVSVG, t.dev, "", i18nTip("tipDev"), " dev")}
+        ${tile("serveurs", "linear-gradient(150deg,#06222E 0%,#0F766E 60%,#4ADE80 140%)", SRVSVG, t.srv, "", i18nTip("tipSrv"), " dev srv")}
         ${tile("services", "#F59E0B", "💼", t.services, "", i18nTip("tipServices"))}
         ${tile("contact", "#E5584F", "✉️", t.contact, "", i18nTip("tipContact"))}
       </div>`;
@@ -269,7 +279,7 @@
   // Formulaire de contact : sur la page Contact (avec sélecteur d'application) et au bas de chaque fiche (application fixée)
   // Type de demande : information / démonstration / évaluation (choisi par le visiteur ; « soutien » reste fixe)
   function motifField(t, o) {
-    const L = { info: t.m_info, demo: t.m_demo, evaluation: t.m_eval }, ms = o.motifs || (["soutien", "projet"].includes(o.motif) ? [] : ["info", "demo", "evaluation"]);
+    const L = { info: t.m_info, demo: t.m_demo, evaluation: t.m_eval }, ms = o.motifs || (["soutien", "projet", "serveur"].includes(o.motif) ? [] : ["info", "demo", "evaluation"]);
     if (ms.length < 2) return o.motif ? `<input type="hidden" name="motif" value="${esc(o.motif)}">` : "";
     const cur = ms.includes(o.motif) ? o.motif : o.fixed ? ms[0] : "info";
     return `<label>${t.f_motif}<select name="motif">${ms.map((m) => `<option value="${m}"${m === cur ? " selected" : ""}>${esc(L[m])}</option>`).join("")}</select></label>`;
@@ -284,7 +294,7 @@
       <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
       <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
       <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>${pick}</div>
-      ${o.besoin ? `<label>${t.dv_type}<select name="besoin">${["dv_t1", "dv_t2", "dv_t3", "dv_t4", "dv_t5"].map((k) => `<option value="${esc(t[k])}">${esc(t[k])}</option>`).join("")}</select></label>` : ""}
+      ${o.besoin ? `<label>${t.dv_type}<select name="besoin">${(Array.isArray(o.besoin) ? o.besoin : ["dv_t1", "dv_t2", "dv_t3", "dv_t4", "dv_t5"]).map((k) => `<option value="${esc(t[k])}">${esc(t[k])}</option>`).join("")}</select></label>` : ""}
       <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${o.demo ? esc(t.demoMsg.replace("{app}", o.name)) : o.evalu ? esc(t.evalMsg.replace("{app}", o.name)) : ""}</textarea></label>
       <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
       ${motifField(t, o)}
@@ -349,6 +359,7 @@
     else if (r === "insaat/soutenir") { html = soutenirView(t); name = t.sp_title; loadSoutien(); }
     else if (r === "works") { html = worksView(t); name = t.works; }
     else if (r === "developpement") { html = devView(t); name = t.dev; }
+    else if (r === "serveurs") { html = srvView(t); name = t.srv; }
     else if (r === "services") { html = servicesView(t); name = t.services; }
     else if (r.split("/")[0] === "contact") {
       const seg = r.split("/"), ca = P.apps.find((x) => x.id === seg[1]);
