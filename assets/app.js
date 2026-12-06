@@ -39,6 +39,7 @@
   const note = (r) => (r.notes ? esc(T(r.notes, lang)) : "");
   const vline = (r) => `<li><span class="vtag">${esc(r.version)}</span>${r.notes ? " " + note(r) : ""}</li>`;
   let shot = {};   // capture affichée par appli
+  let srvSel = -1;  // capacité « Serveurs » sélectionnée
   let svc = -1;    // service sélectionné
 
   const route = () => decodeURIComponent(location.hash.slice(1));
@@ -81,7 +82,9 @@
     const pts = ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => [t["sv" + n + "i"], t["sv" + n + "t"], t["sv" + n]]);
     return `<div class="page-h"><span class="ic devic" style="--c:linear-gradient(150deg,#06222E 0%,#0F766E 60%,#4ADE80 140%)">${SRVSVG}</span><div><h1>${t.srv}</h1><p>${esc(t.srvSub)}</p></div></div>
       <p class="lead devlead">${esc(t.srvText)}</p>
-      <div class="pg-grid devgrid">${pts.map((x) => `<section class="pgc"><h3>${x[0]} ${esc(x[1])}</h3><p>${esc(x[2])}</p></section>`).join("")}</div>
+      <div class="tiles">${pts.map((x, i) => `
+        <button class="tile" data-srv="${i}"><span class="ic" style="--c:${i === srvSel ? "#1F2230" : "#0F766E"}">${x[0]}</span><span class="tn">${esc(x[1])}</span></button>`).join("")}</div>
+      ${pts[srvSel] ? `<div class="panel"><h2>${esc(pts[srvSel][1])}</h2><p>${esc(pts[srvSel][2])}</p></div>` : ""}
       <p class="lead devlead">${esc(t.srvQuote)}</p>
       <div class="formwrap solo">${formHtml(t, { fixed: true, app: "serveurs", title: t.srv_form, motif: "serveur", besoin: ["sv_t1", "sv_t2", "sv_t3", "sv_t4", "sv_t5", "sv_t6", "sv_t7"] })}</div>`;
   }
@@ -473,6 +476,8 @@
     if (e.target.closest("[data-zoomcur]")) { const cur = document.querySelector("#stage .sl.on"); if (cur) { lbc.innerHTML = `<img src="${esc(cur.getAttribute("src"))}" alt="">`; lb.hidden = false; } return; }
     const th = e.target.closest(".thumb");
     if (th) { shot[th.dataset.app] = +th.dataset.i; render(); return; }
+    const sr = e.target.closest("[data-srv]");
+    if (sr) { srvSel = +sr.dataset.srv; render(); return; }
     const sv = e.target.closest("[data-svc]");
     if (sv) { svc = +sv.dataset.svc; render(); return; }
     const z = e.target.closest("[data-zoom]");
@@ -486,7 +491,7 @@
     if (e.target === lb || e.target.id === "lbx") closeLb();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeLb(); closeNews(); } });
-  window.addEventListener("hashchange", () => { svc = -1; drawer = null; render(); window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { svc = -1; srvSel = -1; drawer = null; render(); window.scrollTo(0, 0); });
 
   // ----- bas de page (brique « basdepage » du dépôt lib, copiée telle quelle dans assets/) -----
   const BDP_TITRES = {
