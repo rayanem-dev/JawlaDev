@@ -15,7 +15,7 @@ if ($k === 'o') {   // pixel invisible
 if ($k === 'c') {   // clic : seules les destinations de la liste sont possibles
   $u = (string)($_GET['u'] ?? ''); $dest = pk_destinations();
   if (!isset($dest[$u]) || !hash_equals(pk_sig("c|$u|$pid"), $s)) { http_response_code(403); exit; }
-  pk_evenement($pid, 'clic', 'A cliqué : ' . (strpos($u, 'essai-') === 0 ? 'lien d\'essai ' . substr($u, 6) : 'vidéo / fiche ' . substr($u, 6)), strpos($u, 'essai-') === 0 ? 'demo' : null);
+  pk_evenement($pid, 'clic', 'A cliqué : ' . (strpos($u, 'essai-') === 0 ? 'lien d\'essai ' . substr($u, 6) : (strpos($u, 'eval-') === 0 ? 'demande d\'évaluation ' . substr($u, 5) : 'vidéo / fiche ' . substr($u, 6))), strpos($u, 'essai-') === 0 ? 'demo' : null);
   header('Location: ' . $dest[$u], true, 302); exit;
 }
 if ($k === 'd') {   // téléchargement d'un document (lien valable 60 jours)

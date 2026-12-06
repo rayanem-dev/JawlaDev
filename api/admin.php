@@ -7,6 +7,7 @@ require __DIR__ . '/_pack.php';
 require __DIR__ . '/_social.php';
 require __DIR__ . '/_series.php';
 require __DIR__ . '/_commerce.php';
+require __DIR__ . '/_paiements.php';
 require __DIR__ . '/_apps.php';
 require __DIR__ . '/_securite.php';
 require __DIR__ . '/_kit.php';
@@ -58,7 +59,7 @@ if ($a === 'session') json_out(['ok' => true, 'connecte' => $connecte, 'csrf' =>
 if (!$connecte) json_out(['ok' => false, 'err' => 'auth'], 401);
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !hash_equals($_SESSION['csrf'], (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) json_out(['ok' => false, 'err' => 'csrf'], 403);
 
-if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'doc_link', 'form_save', 'prospect_delete', 'envoyer', 'kit_envoyer'], true))
+if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'pay_save', 'pay_void', 'pay_send', 'doc_link', 'form_save', 'prospect_delete', 'envoyer', 'kit_envoyer'], true))
   jr_log($a, (string)($d['app'] ?? $d['id'] ?? $d['site'] ?? ''));
 if ($a !== 'logout') session_write_close();   // libère le verrou de session : les contrôles lents n'empêchent pas les autres actions
 switch ($a) {
@@ -162,7 +163,7 @@ switch ($a) {
     $in = $d['conf'] ?? null; if (!is_array($in)) json_out(['ok' => false], 422);
     $out = ['seq' => []];
     foreach (array_keys(pk_catalogue()) as $id) { $x = is_array($in[$id] ?? null) ? $in[$id] : [];
-      $out['seq'][$id] = ['actif' => ($x['actif'] ?? true) !== false, 'pack_auto' => ($x['pack_auto'] ?? true) !== false, 'delais' => array_map(fn($n) => max(1, min(60, (int)$n)), array_slice((array)($x['delais'] ?? [2, 7, 14]), 0, 3))]; }
+      $out['seq'][$id] = ['actif' => ($x['actif'] ?? true) !== false, 'pack_auto' => ($x['pack_auto'] ?? true) !== false, 'delais' => array_map(fn($n) => max(1, min(60, (int)$n)), array_slice((array)($x['delais'] ?? [3, 7, 14]), 0, 3))]; }
     store_update('commerce', fn($o) => $out, []);
     json_out(['ok' => true, 'conf' => pk_conf()]);
 
@@ -254,7 +255,7 @@ switch ($a) {
   case 'post_save':
     $x = $d['post'] ?? null; if (!is_array($x)) json_out(['ok' => false], 422);
     $texte = propre((string)($x['texte'] ?? ''), 4000); if ($texte === '') json_out(['ok' => false, 'err' => 'texte'], 422);
-    $prod = in_array($x['prod'] ?? '', ['siraj', 'sijil', 'darsy', 'horeca', 'boutika', 'insaat', 'pompa', 'mahd', 'domino'], true) ? $x['prod'] : '';
+    $prod = in_array($x['prod'] ?? '', ['siraj', 'sijil', 'darsy', 'horeca', 'boutika', 'insaat', 'pompa', 'mahd', 'jana', 'domino'], true) ? $x['prod'] : '';
     $media = null; $m = $x['media'] ?? null;
     if (is_array($m) && (($m['type'] ?? '') === 'image' && soc_img_ok((string)($m['key'] ?? '')) || ($m['type'] ?? '') === 'video' && soc_video_ok((string)($m['key'] ?? '')))) $media = ['type' => $m['type'], 'key' => $m['key']];
     $cibles = array_values(array_intersect(SOC_RESEAUX, is_array($x['cibles'] ?? null) ? $x['cibles'] : []));
@@ -335,8 +336,11 @@ switch ($a) {
     $app = (string)($d['app'] ?? '');
     if (!isset(AP_APPS[$app])) json_out(['ok' => false, 'err' => 'app'], 422);
     if (!tp_actif()) json_out(['ok' => false, 'err' => '2fa'], 403);
-    $r = ap_action($app, $d); jr_log('app_' . preg_replace('/[^a-z]/', '', (string)($d['type'] ?? '')) . ($r['ok'] ? '' : '_echec'), $app . ' ' . preg_replace('/[^\w.\-]/', '', (string)($d['id'] ?? $d['nom'] ?? '')) . ($r['ok'] ? '' : ' ' . ($r['err'] ?? '')));
-    json_out($r + ['etat' => $r['ok'] ? ap_etat($app) : null]);
+    $em = strtolower(trim((string)($d['email'] ?? ''))); $cnom = (string)($d['nom'] ?? '');
+    if ($em === '' && ($d['id'] ?? '') !== '') { $cache = store_read('appscache', []); foreach ((array)($cache[$app]['r']['clients'] ?? []) as $cx) if (($cx['id'] ?? '') === $d['id']) { $em = strtolower((string)$cx['email']); $cnom = (string)$cx['nom']; } }
+    $r = ap_action($app, $d); if ($r['ok'] && $em !== '') ap_lie_prospect($app, (string)($d['type'] ?? ''), $em, $d);
+    jr_log('app_' . preg_replace('/[^a-z]/', '', (string)($d['type'] ?? '')) . ($r['ok'] ? '' : '_echec'), $app . ' ' . preg_replace('/[^\w.\-]/', '', (string)($d['id'] ?? $d['nom'] ?? '')) . ($r['ok'] ? '' : ' ' . ($r['err'] ?? '')));
+    json_out($r + ['etat' => $r['ok'] ? ap_etat($app) : null, 'prospects' => store_read('prospects', [])]);
 
   case 'apps_cle':   // enregistre (ou retire) la clé secrète de l'API d'administration d'une application ; jamais renvoyée
     $app = (string)($d['app'] ?? ''); $cle = trim((string)($d['cle'] ?? ''));
@@ -383,6 +387,33 @@ switch ($a) {
   case 'devis_delete':
     $id = (string)($d['id'] ?? ''); store_update('devis', fn($l) => array_values(array_filter($l, fn($y) => $y['id'] !== $id)), []);
     json_out(['ok' => true, 'devis' => array_map(fn($z) => $z + ['total' => dv_total($z), 'lien' => dv_lien($z['id'])], dv_liste())]);
+
+  case 'pay_get':   // registre des paiements (reçus)
+    json_out(['ok' => true, 'paiements' => array_map(fn($z) => $z + ['lien' => pay_lien($z['id'])], pay_liste()), 'modes' => PAY_MODES, 'societe' => cm_societe()]);
+
+  case 'pay_save':   // enregistre un paiement : reçu numéroté, licence du cahier et fiche du prospect mises à jour
+    $n = pay_nettoie(is_array($d['pay'] ?? null) ? $d['pay'] : []); if (!$n) json_out(['ok' => false, 'err' => 'valeurs'], 422);
+    $r = pay_ajoute($n); jr_log('pay_save', $r['num'] . ' ' . $r['montant']);
+    json_out(['ok' => true, 'recu' => $r + ['lien' => pay_lien($r['id'])], 'paiements' => array_map(fn($z) => $z + ['lien' => pay_lien($z['id'])], pay_liste()), 'prospects' => store_read('prospects', []), 'licences' => lc_liste()]);
+
+  case 'pay_void':   // annule un reçu (jamais supprimé : la numérotation reste continue)
+    $id = (string)($d['id'] ?? ''); $motif = une_ligne((string)($d['motif'] ?? ''), 160); if ($motif === '') json_out(['ok' => false, 'err' => 'motif'], 422);
+    store_update('paiements', function ($l) use ($id, $motif) { foreach ($l as &$y) if ($y['id'] === $id && $y['statut'] === 'recu') { $y['statut'] = 'annule'; $y['motif'] = $motif; $y['annule_le'] = date('c'); } return $l; }, []);
+    json_out(['ok' => true, 'paiements' => array_map(fn($z) => $z + ['lien' => pay_lien($z['id'])], pay_liste())]);
+
+  case 'pay_send':   // envoie le reçu par e-mail (lien signé imprimable en PDF)
+    $id = (string)($d['id'] ?? ''); $pp = null; foreach (pay_liste() as $z) if ($z['id'] === $id) $pp = $z;
+    if (!$pp || !email_ok($pp['email'])) json_out(['ok' => false, 'err' => 'email'], 422);
+    if (!limite('payenv', 40, 3600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    $T = pay_texte($pp['langue']); $S = cm_societe(); $lien = pay_lien($id);
+    $corps = ['fr' => "Bonjour {$pp['client']},\n\nVoici votre reçu de paiement {$pp['num']} : $lien\n\nVous pouvez le consulter et l'imprimer en PDF depuis cette page.\n\nMerci pour votre confiance.\n{$S['nom']}\n",
+      'en' => "Hello {$pp['client']},\n\nHere is your payment receipt {$pp['num']}: $lien\n\nYou can view it and print it as a PDF from that page.\n\nThank you for your trust.\n{$S['nom']}\n",
+      'ar' => "مرحبًا {$pp['client']}،\n\nهذا وصل الدفع {$pp['num']} : $lien\n\nيمكنكم الاطلاع عليه وطباعته بصيغة PDF من تلك الصفحة.\n\nشكرًا لثقتكم.\n{$S['nom']}\n"][$pp['langue']] ?? '';
+    $from = in_array($pp['prod'], BOITES, true) ? $pp['prod'] . '@jawladev.com' : MAILBOX_DEFAUT;
+    $ok = envoyer_mail($from, $pp['email'], $T['titre'] . ' ' . $pp['num'], $corps, $from, MAILBOX_DEFAUT);
+    if ($ok) { store_update('paiements', function ($l) use ($id) { foreach ($l as &$y) if ($y['id'] === $id) $y['envoye'] = date('c'); return $l; }, []);
+      if ($pp['pid'] !== '') store_update('prospects', function ($l) use ($pp) { foreach ($l as &$x) if ($x['id'] === $pp['pid']) { $x['historique'][] = ['d' => date('c'), 'type' => 'envoye', 'txt' => 'Reçu ' . $pp['num'] . ' envoyé']; $x['maj'] = date('c'); } return $l; }, []); }
+    json_out(['ok' => $ok, 'err' => $ok ? null : 'envoi', 'paiements' => array_map(fn($z) => $z + ['lien' => pay_lien($z['id'])], pay_liste()), 'prospects' => store_read('prospects', [])]);
 
   case 'lic_save':
     $x = $d['lic'] ?? null; if (!is_array($x)) json_out(['ok' => false], 422);

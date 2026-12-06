@@ -1,7 +1,7 @@
 <?php
 // Sauvegardes : code (zip) et base MySQL (dump .sql.gz) de chaque site, depuis le panneau ou par tâche planifiée.
 declare(strict_types=1);
-const SITES_BK = ['vitrine' => 'Vitrine JawlaDev', 'siraj' => 'Siraj', 'insaat' => 'Insaat', 'darsy' => 'Darsy+', 'horeca' => 'Horeca', 'sijil' => 'Sijil', 'boutika' => 'Boutika', 'pompa' => 'Pompa'];
+const SITES_BK = ['vitrine' => 'Vitrine JawlaDev', 'siraj' => 'Siraj', 'insaat' => 'Insaat', 'darsy' => 'Darsy+', 'horeca' => 'Horeca', 'sijil' => 'Sijil', 'boutika' => 'Boutika', 'pompa' => 'Pompa', 'mahd' => 'Mahd', 'domino' => 'Domino', 'jana' => 'Jana (administration)'];
 const BK_RE = '/^([a-z0-9]+)__(\d{8}-\d{6})__(code|db|avant)__([a-f0-9]{6})\.(zip|sql\.gz)$/';
 
 function bk_docroot(): string { return rtrim(str_replace('\\', '/', (string)realpath(__DIR__ . '/..')), '/'); }

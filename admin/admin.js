@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -60,7 +60,7 @@
     if (!r.ok) return start();
     suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
     prospects = r.prospects || [];
-    comCharger(); socCharger(); appsCharger();
+    comCharger(); socCharger(); appsCharger(); payCharger();
     const sq = await api("seq_get"); if (sq.ok) { seqconf = sq.conf; seqcron = sq.cron; seqcat = sq.catalogue; }
     const fc = await api("form_get"); if (fc.ok && fc.conf && !Array.isArray(fc.conf)) { fconf = fc.conf; fconf.general = fconf.general || {}; fconf.apps = fconf.apps || {}; }
     draw(); verifierTout();
@@ -84,15 +84,16 @@
   // ---------- rendu ----------
   function draw() {
     const GR = [["commercial", "Commercial", [["commercial", "Tableau de bord"]]], ["outils", "Boîte à outils", [["outils", "Boîte à outils"]]], ["ventes", "Prospects & devis", [["ventes", "Prospects"], ["devis", "Devis"]]],
-      ["licences", "Clients & licences", [["licences", "Clients & licences"]]], ["reseaux", "Réseaux", [["reseaux", "Réseaux"]]], ["tableau", "Applications", [["tableau", "État des applications"]]],
+      ["licences", "Clients & licences", [["licences", "Clients & licences"], ["paiements", "Paiements"]]], ["reseaux", "Réseaux", [["reseaux", "Réseaux"]]], ["tableau", "Applications", [["tableau", "État des applications"]]],
       ["reglages", "Réglages", [["forms", "Formulaires"], ["wa", "WhatsApp"], ["sauv", "Sauvegardes"], ["secu", "Sécurité et journal"]]]];
     const gr = GR.find((g) => g[2].some((v) => v[0] === tab)) || GR[0];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${GR.map(([k, l, v]) => `<button data-tab="${v[0][0]}" class="${gr[0] === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main><div id="sub"></div><div id="m"></div></main>`;
     $("#sub").innerHTML = gr[2].length > 1 ? `<div class="row" style="margin-bottom:12px">${gr[2].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "p" : ""}">${l}</button>`).join("")}</div>` : "";
-    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, secu: vSecu, outils: vKit, wa: vWa, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, reseaux: vReseaux }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, paiements: vPay, secu: vSecu, outils: vKit, wa: vWa, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, reseaux: vReseaux }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
     if (tab === "secu" && !secu) secuCharger();
+    if (tab === "paiements" && !pay) payCharger();
     if (tab === "outils" && !kit) kitCharger();
     if (tab === "wa" && !wa) waCharger();
     if (tab === "reseaux" && !soc) socCharger();
@@ -100,8 +101,8 @@
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
 
   // ---------- salle de contrôle commerciale ----------
-  const PRODS = ["siraj", "sijil", "darsy"];
-  const NOMP = { siraj: "Siraj", sijil: "Sijil", darsy: "Darsy+", horeca: "Horeca", boutika: "Boutika", pompa: "Pompa", insaat: "Insaat", mahd: "Mahd", domino: "Domino" };
+  const PRODS = ["siraj", "sijil", "darsy", "mahd", "boutika", "pompa", "horeca", "jana"], PRODS_RES = ["siraj", "sijil", "darsy"];   // produits avec pack et relances / avec textes réseaux
+  const NOMP = { siraj: "Siraj", sijil: "Sijil", darsy: "Darsy+", jana: "Jana", horeca: "Horeca", boutika: "Boutika", pompa: "Pompa", insaat: "Insaat", mahd: "Mahd", domino: "Domino" };
   const LANGS = { fr: "Français", en: "English", ar: "العربية" };
   const jours = (iso) => (iso ? (Date.now() - Date.parse(iso)) / 864e5 : 9999);
   const evts = (p, type) => (p.historique || []).filter((h) => h.type === type);
@@ -117,7 +118,7 @@
     const etapes = [["nouveau", "Nouveau"], ["contacte", "Contacté"], ["demo", "A essayé / démo"], ["devis", "Devis"], ["client", "Client"]];
     const max = Math.max(1, ...etapes.map(([k]) => cnt(k)));
     const funnel = etapes.map(([k, l]) => `<div class="row" style="flex-wrap:nowrap;margin:4px 0"><span style="width:130px">${l}</span><div style="flex:1;background:var(--bg);border-radius:99px;height:18px;overflow:hidden"><div style="width:${Math.round((cnt(k) / max) * 100)}%;height:100%;background:var(--accent)"></div></div><b style="width:34px;text-align:end">${cnt(k)}</b></div>`).join("");
-    const parProd = ["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa", "mahd", "domino"].map((id) => { const l = all.filter((p) => p.app === id); return { id, nom: NOMP[id] || (SITES.find((s) => s.id === id) || {}).nom || id, tot: l.length, n30: l.filter((p) => jours(p.cree) <= 30).length, demo: l.filter((p) => p.statut === "demo").length, cl: l.filter((p) => p.statut === "client").length, pk: l.reduce((a, p) => a + (p.packs || []).length, 0), ou: l.reduce((a, p) => a + evts(p, "ouvert").length, 0), dl: l.reduce((a, p) => a + evts(p, "telecharge").length, 0) }; });
+    const parProd = ["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa", "mahd", "jana", "domino"].map((id) => { const l = all.filter((p) => p.app === id); return { id, nom: NOMP[id] || (SITES.find((s) => s.id === id) || {}).nom || id, tot: l.length, n30: l.filter((p) => jours(p.cree) <= 30).length, demo: l.filter((p) => p.statut === "demo").length, cl: l.filter((p) => p.statut === "client").length, pk: l.reduce((a, p) => a + (p.packs || []).length, 0), ou: l.reduce((a, p) => a + evts(p, "ouvert").length, 0), dl: l.reduce((a, p) => a + evts(p, "telecharge").length, 0) }; });
     const orig = {}; all.forEach((p) => { const o = p.origine || (p.source === "formulaire" ? "site (direct)" : "saisie manuelle"); orig[o] = (orig[o] || 0) + 1; });
     // alertes
     const al = [];
@@ -134,7 +135,7 @@
     const activite = [].concat(...all.map((p) => (p.historique || []).map((h) => ({ d: h.d, nom: p.nom || p.email, t: h.txt, type: h.type, id: p.id })))).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 14);
     const ico = { recu: "📥", envoye: "📤", ouvert: "👁", clic: "🖱", telecharge: "⬇", note: "📝" };
     return `<h1>Salle de contrôle commerciale</h1>
-      <div class="kpis">${kpi(act.length, "Prospects actifs")}${kpi(n7, "Nouveaux (7 j)")}${kpi(n30, "Nouveaux (30 j)")}${kpi(cnt("demo"), "Ont essayé")}${kpi(clients, "Clients")}${kpi(conv + " %", "Conversion")}${kpi(packs30, "Packs envoyés (30 j)")}${kpi(ouv, "Ouvertures (30 j)")}${kpi(clic, "Clics (30 j)")}</div>
+      <div class="kpis">${kpi(act.length, "Prospects actifs")}${kpi(n7, "Nouveaux (7 j)")}${kpi(n30, "Nouveaux (30 j)")}${kpi(cnt("demo"), "Ont essayé")}${kpi(clients, "Clients")}${kpi(conv + " %", "Conversion")}${kpi(packs30, "Packs envoyés (30 j)")}${kpi(ouv, "Ouvertures (30 j)")}${kpi(clic, "Clics (30 j)")}${pay ? kpi(fmtDA(payMois()), "Encaissé ce mois") : ""}</div>
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
         <section class="card"><b>Entonnoir</b><div style="margin-top:8px">${funnel}</div><p class="muted" style="margin:8px 0 0">Origine : ${Object.entries(orig).map(([k, v]) => esc(k) + " " + v).join(" · ") || "—"}</p></section>
         <section class="card"><b>À faire maintenant ${al.length ? pill("warn", al.length) : pill("ok", "rien")}</b><ul class="tk" style="margin-top:8px">${al.slice(0, 12).map(([p, t, html]) => `<li><span>${p ? `<a href="#" data-opp="${esc(p.id)}"><b>${esc(p.nom || p.email)}</b></a> (${esc(p.app || "—")}) · ` : ""}${html ? t : esc(t)}</span></li>`).join("") || "<li class='muted'>Aucune alerte : tout est à jour.</li>"}</ul></section>
@@ -223,7 +224,7 @@
     if (!secu || !secu.totp.actif) return toast("Activez d'abord la double authentification (onglet Sécurité)");
     if (!confirm(resume + "\n\nL'action sera inscrite au journal. Continuer ?")) return;
     const r = await api("apps_action", Object.assign({ app, idem: idem() }, d));
-    if (r.ok) { if (r.etat) apps.etat = Object.assign(apps.etat, r.etat); toast("Fait : " + resume); draw(); secuCharger(); }
+    if (r.ok) { if (r.etat) apps.etat = Object.assign(apps.etat, r.etat); if (r.prospects) prospects = r.prospects; toast("Fait : " + resume); draw(); secuCharger(); }
     else toast(({ valeurs: "Valeurs refusées", "2fa": "Double authentification requise", client: "Client inconnu", deja_payant: "Déjà une licence payante", refuse: "Clé refusée par l'application", absent: "L'application n'a pas encore cette action", injoignable: "Application injoignable" })[r.err] || "Refusé : " + (r.err || "?"));
   }
   function vApps() {
@@ -245,7 +246,7 @@
       <div style="overflow-x:auto;margin-bottom:12px">${cartes}</div>
       <div class="row" style="margin-bottom:8px"><select id="apfa" style="width:auto"><option value="">Toutes les applications</option>${ids.filter((i) => apps.etat[i] && apps.etat[i].ok).map((i) => `<option value="${i}" ${appsF.app === i ? "selected" : ""}>${esc(apps.apps[i])}</option>`).join("")}</select>
         <select id="apfe" style="width:auto"><option value="">Tous les états</option>${Object.entries(APS_ST).filter(([x]) => x !== "inconnu").map(([x, v]) => `<option value="${x}" ${appsF.etat === x ? "selected" : ""}>${v[0]}</option>`).join("")}</select><button data-act="apref" data-id="all">Tout actualiser</button></div>
-      ${L.length ? `<div style="overflow-x:auto"><table><tr><th>Application</th><th>Client</th><th>Type</th><th>Statut</th><th>Fin</th><th>Utilisateurs</th><th>Actions</th></tr>${L.map((c) => { const r = jRest(c.fin), st = APS_ST[c.statut] || APS_ST.inconnu; return `<tr><td>${esc(apps.apps[c.app])}</td><td><b>${esc(c.nom)}</b>${c.email ? `<div class="muted">${esc(c.email)}</div>` : ""}</td><td>${esc(c.type)}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${c.fin ? esc(c.fin) + (r === null ? "" : `<div class="muted">${r < 0 ? "il y a " + -r + " j" : "dans " + r + " j"}</div>`) : "—"}</td><td>${c.utilisateurs === null ? "—" : c.utilisateurs + (c.limite ? " / " + c.limite : "")}</td><td style="white-space:nowrap">${actionsClient(c)}</td></tr>`; }).join("")}</table></div>`
+      ${L.length ? `<div style="overflow-x:auto"><table><tr><th>Application</th><th>Client</th><th>Type</th><th>Statut</th><th>Fin</th><th>Utilisateurs</th><th>Actions</th></tr>${L.map((c) => { const r = jRest(c.fin), st = APS_ST[c.statut] || APS_ST.inconnu; return `<tr><td>${esc(apps.apps[c.app])}</td><td><b>${esc(c.nom)}</b>${c.email ? `<div class="muted">${esc(c.email)}</div>` : ""}</td><td>${esc(c.type)}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${c.fin ? esc(c.fin) + (r === null ? "" : `<div class="muted">${r < 0 ? "il y a " + -r + " j" : "dans " + r + " j"}</div>`) : "—"}</td><td>${c.utilisateurs === null ? "—" : c.utilisateurs + (c.limite ? " / " + c.limite : "")}</td><td style="white-space:nowrap">${actionsClient(c)}<button data-act="paycl" data-app="${esc(c.app)}" data-id="${esc(c.id)}" style="padding:2px 8px">💳</button>${(() => { const pr = prospects.find((x) => x.email && c.email && x.email.toLowerCase() === c.email.toLowerCase()); return pr ? ` <a href="#" data-opp="${esc(pr.id)}" title="Voir la fiche prospect">fiche</a>` : ""; })()}</td></tr>`; }).join("")}</table></div>`
         : `<p class="muted">${tous.length ? "Aucun client pour ce filtre." : "Aucune application connectée pour l'instant : cliquez sur « Connecter » sur une carte, une fois l'API d'administration publiée par l'application."}</p>`}
       <h2 style="margin-top:22px">Cahier commercial <span class="muted" style="font-weight:400">(notes tenues à la main : évaluations accordées, montants, renouvellements)</span></h2>`;
   }
@@ -314,7 +315,7 @@
   function vSeq() {
     if (!seqconf) return `<p class="muted">Chargement…</p>`;
     const rows = PRODS.map((id) => { const c = seqconf[id]; return `<tr><td><b>${NOMP[id]}</b></td><td><input type="checkbox" data-sq="${id}:actif" ${c.actif ? "checked" : ""} style="width:auto"></td><td><input type="checkbox" data-sq="${id}:pack_auto" ${c.pack_auto ? "checked" : ""} style="width:auto"></td>${[0, 1, 2].map((i) => `<td><input type="number" min="1" max="60" data-sq="${id}:d${i}" value="${c.delais[i]}" style="width:70px"></td>`).join("")}</tr>`; }).join("");
-    return `<div class="card"><p style="margin:0 0 8px">Quand quelqu'un demande une démo ou des informations sur Siraj, Sijil ou Darsy+ : le <b>pack</b> part tout de suite (si activé), puis trois <b>relances</b> aux jours choisis. Elles s'arrêtent seules si le prospect devient client, devis ou perdu, est archivé, a répondu à un e-mail envoyé depuis le panneau, ou a demandé « STOP ».</p>
+    return `<div class="card"><p style="margin:0 0 8px">Quand quelqu'un demande une démo ou des informations sur une application (Siraj, Sijil, Mahd, Boutika, Pompa, Horeca, Jana, Darsy+) : le <b>pack</b> part tout de suite (si activé), puis trois <b>relances</b> aux jours choisis ; la première (3 jours par défaut) propose l'<b>évaluation gratuite</b> des applications payantes. Elles s'arrêtent seules si le prospect devient client, devis ou perdu, est archivé, a répondu à un e-mail envoyé depuis le panneau, ou a demandé « STOP ».</p>
       <table><tr><th>Produit</th><th>Relances</th><th>Pack immédiat</th><th>1ʳᵉ (jour)</th><th>2ᵉ (jour)</th><th>3ᵉ (jour)</th></tr>${rows}</table>
       <div class="row" style="margin-top:8px"><button class="p" data-act="sqsave">Enregistrer</button></div>
       <p class="muted" style="margin:10px 0 4px">Pour que les relances partent, ajoutez dans cPanel → Tâches cron une tâche <b>quotidienne</b> (ex. 9 h) avec :</p>
@@ -332,7 +333,7 @@
     const url = "https://jawladev.com/?s=" + encodeURIComponent(lienSel.canal.toLowerCase().replace(/[^a-z0-9_-]/g, "")) + "#" + lienSel.prod;
     const canaux = ["flyer", "facebook", "instagram", "linkedin", "tiktok", "youtube", "email", "whatsapp", "salon", "carte"];
     return `<div class="card"><p class="muted" style="margin:0 0 8px">Un lien différent par canal : chaque prospect qui arrive par ce lien est étiqueté avec son origine dans sa fiche et dans l'entonnoir.</p>
-      <div class="row" style="flex-wrap:nowrap"><select data-lien="prod" style="width:150px">${["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa", "mahd", "domino"].map((x) => `<option value="${x}" ${lienSel.prod === x ? "selected" : ""}>${NOMP[x] || x}</option>`).join("")}</select>
+      <div class="row" style="flex-wrap:nowrap"><select data-lien="prod" style="width:150px">${["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa", "mahd", "jana", "domino"].map((x) => `<option value="${x}" ${lienSel.prod === x ? "selected" : ""}>${NOMP[x] || x}</option>`).join("")}</select>
       <input data-lien="canal" list="canaux" value="${esc(lienSel.canal)}" placeholder="canal" style="width:170px"><datalist id="canaux">${canaux.map((c) => `<option value="${c}">`).join("")}</datalist>
       <input readonly value="${esc(url)}" dir="ltr" id="lienurl"><button data-copy="${esc(url)}">Copier</button></div>
       <div class="row" style="margin-top:10px;align-items:center"><span id="qrbox" style="display:inline-block;width:132px;height:132px;background:#fff;padding:6px;border-radius:8px;border:1px solid var(--line)">${qrSvg(url)}</span>
@@ -444,6 +445,9 @@
 
 
   // ---------- ventes ----------
+  const MOTIFS = { evaluation: "Période d'évaluation", demo: "Démonstration", info: "Information", soutien: "Soutien", projet: "Développement sur mesure", serveur: "Serveurs et infrastructure" };
+  // Infobulle : ce que le prospect a demandé (application, type de demande, message), au survol ou au toucher
+  const infoBulle = (p) => { const m = String(p.notes || "").trim(); if (!m && !p.motif) return ""; const t = (p.motif ? MOTIFS[p.motif] || p.motif : "Message") + (p.app ? " · " + (NOMP[p.app] || p.app) : "") + (m ? "\n\n" + m.slice(0, 600) : ""); return ` <span class="tipb" tabindex="0" data-t="${esc(t)}">💬</span>`; };
   const filtrer = () => prospects.filter((p) => !!p.archive === filt.archive && (!filt.statut || p.statut === filt.statut) && (!filt.app || p.app === filt.app)
     && (!filt.q || [p.nom, p.societe, p.email, p.tel, p.notes].join(" ").toLowerCase().includes(filt.q.toLowerCase())));
   function vVentes() {
@@ -455,7 +459,7 @@
       <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher…" value="${esc(filt.q)}" style="max-width:260px"><select id="fapp" style="max-width:180px"><option value="">Toutes les applis</option>${SITES.filter((s) => s.id !== "vitrine").map((s) => `<option value="${s.id}" ${filt.app === s.id ? "selected" : ""}>${esc(s.nom)}</option>`).join("")}</select>
         <button class="p" data-act="newp">+ Prospect</button><button data-act="csv">Exporter CSV</button></div>
       <div class="two" style="grid-template-columns:${sel ? "1.1fr 1fr" : "1fr"}"><div><table><tr><th>Nom</th><th>Appli</th><th>Statut</th><th>Dernier échange</th></tr>
-      ${L.map((p) => `<tr class="clk" data-p="${esc(p.id)}"><td><b>${esc(p.nom || "(sans nom)")}</b><div class="muted">${esc(p.societe)} ${esc(p.email)}</div></td><td>${esc(p.app)}</td><td>${pill(p.statut === "client" ? "ok" : p.statut === "perdu" ? "ko" : p.statut === "nouveau" ? "warn" : "", SL[p.statut] || p.statut)}</td><td class="muted">${esc((p.maj || "").slice(0, 10))}${p.source === "formulaire" ? " · formulaire" : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Aucun prospect pour ce filtre.</td></tr>`}</table></div>${sel ? fiche(prospects.find((p) => p.id === sel) || {}) : ""}</div>`;
+      ${L.map((p) => `<tr class="clk" data-p="${esc(p.id)}"><td><b>${esc(p.nom || "(sans nom)")}</b>${infoBulle(p)}<div class="muted">${esc(p.societe)} ${esc(p.email)}</div></td><td>${esc(p.app)}</td><td>${pill(p.statut === "client" ? "ok" : p.statut === "perdu" ? "ko" : p.statut === "nouveau" ? "warn" : "", SL[p.statut] || p.statut)}</td><td class="muted">${esc((p.maj || "").slice(0, 10))}${p.source === "formulaire" ? " · formulaire" : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Aucun prospect pour ce filtre.</td></tr>`}</table></div>${sel ? fiche(prospects.find((p) => p.id === sel) || {}) : ""}</div>`;
   }
   const modele = (p) => {
     const s = SITES.find((x) => x.id === p.app); const nom = s ? s.nom : "nos applications"; const url = s && s.id !== "vitrine" ? (s.fiche && s.fiche.url) || "https://" + s.id + ".jawladev.com/" : "https://jawladev.com/";
@@ -473,7 +477,7 @@
       <div class="row" style="margin-top:8px"><button class="p" data-act="savep">Enregistrer</button>${p.tel ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(p.tel.replace(/[^0-9]/g, ""))}">WhatsApp</a><a class="btn" href="tel:${esc(p.tel.replace(/[^0-9+]/g, ""))}">Appeler</a>` : ""}
         <button data-act="arch">${p.archive ? "Désarchiver" : "Archiver"}</button><button class="d" data-act="delp">Supprimer</button></div>
       <h2>Pack et relances</h2>
-      ${p.motif ? `<p class="muted" style="margin:0 0 6px">Demande : <b>${esc({ evaluation: "Période d'évaluation", demo: "Démonstration", info: "Information", soutien: "Soutien" }[p.motif] || p.motif)}</b></p>` : ""}
+      ${p.motif ? `<p class="muted" style="margin:0 0 6px">Demande : <b>${esc(MOTIFS[p.motif] || p.motif)}</b></p>` : ""}
       <p class="muted" style="margin:0 0 6px">Langue : <b>${esc((p.lang || "—").toUpperCase())}</b> · Origine : <b>${esc(p.origine || (p.source === "formulaire" ? "site (direct)" : "saisie manuelle"))}</b> · Packs envoyés : ${(p.packs || []).map((k) => esc(NOMP[k.pack] || k.pack) + " (" + esc(k.lang.toUpperCase()) + ", " + esc(k.date.slice(0, 10)) + ")").join(", ") || "aucun"}</p>
       <p class="muted" style="margin:0 0 6px">Relances automatiques : <b>${p.optout ? "désinscrit (STOP)" : !p.seq ? "aucune" : p.seq.stop ? "arrêtées" : p.seq.fin ? "terminées" : "en cours : " + p.seq.step + "/3 (" + esc(NOMP[p.seq.prod] || p.seq.prod) + ")"}</b></p>
       <div class="row" style="flex-wrap:nowrap"><select id="fpk"><option value="">Pack…</option>${PRODS.map((x) => `<option value="${x}" ${p.app === x ? "selected" : ""}>${NOMP[x]}</option>`).join("")}</select><select id="fpl" style="width:110px">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${(p.lang || "fr") === k ? "selected" : ""}>${v}</option>`).join("")}</select><button class="p" data-act="packsend2">Envoyer le pack</button></div>
@@ -481,8 +485,60 @@
       <h2>Écrire au prospect</h2><div class="two"><div><label>Depuis la boîte</label><select id="de">${["contact"].concat(SITES.filter((s) => s.id !== "vitrine").map((s) => s.id)).map((b) => `<option value="${b}" ${b === (p.app || "contact") ? "selected" : ""}>${b}@jawladev.com</option>`).join("")}</select></div><div><label>Sujet</label><input id="sj" value="${esc(m.sujet)}"></div></div>
       <label>Insérer un document</label><select id="dk"><option value="">—</option>${DOCS.map((d, i) => `<option value="${i}">${esc(d.app)} — ${esc(d.label)}</option>`).join("")}</select>
       <label>Message</label><textarea id="tx" style="min-height:150px">${esc(m.texte)}</textarea><button class="p" data-act="send" style="margin-top:6px">Envoyer l'e-mail</button>
+      ${blocApp(p)}
       <h2>Historique</h2><ul class="hist">${(p.historique || []).slice().reverse().map((h) => `<li>${esc((h.d || "").slice(0, 16).replace("T", " "))} — ${esc(h.txt)}</li>`).join("") || "<li>—</li>"}</ul>
       <div class="row"><input id="nh" placeholder="Ajouter une note à l'historique (appel, rendez-vous…)"><button data-act="addh">+</button></div></div>`;
+  }
+
+  // ---------- paiements et reçus ----------
+  const fmtDA = (v) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(v || 0) + " DA";
+  const payMois = (m) => ((pay && pay.paiements) || []).filter((x) => x.statut === "recu" && x.date.startsWith(m || today().slice(0, 7))).reduce((a, x) => a + x.montant, 0);
+  async function payCharger() { const r = await api("pay_get"); if (r.ok) { pay = r; if (tab === "paiements" && !saisie()) draw(); else if (tab === "commercial" && !saisie()) draw(); } }
+  const PAY_FMT = (k) => (pay && pay.modes && pay.modes[k]) || k;
+  function payNouveau(o) { return Object.assign({ client: "", email: "", prod: "", montant: "", tva: 0, mode: "especes", ref: "", date: today(), du: today(), au: "", libelle: "", notes: "", langue: "fr", pid: "", lid: "", appId: "", appAct: "" }, o || {}); }
+  function payLire() { if (!payEd) return; document.querySelectorAll('#payf [data-pf]').forEach((e) => { payEd[e.dataset.pf] = e.value; }); }
+  function vPay() {
+    if (!pay) return `<h1>Paiements</h1><p class="muted">Chargement…</p>`;
+    const L = pay.paiements.filter((x) => (!payF.mois || x.date.startsWith(payF.mois)) && (!payF.app || x.prod === payF.app));
+    const tot = L.filter((x) => x.statut === "recu").reduce((a, x) => a + x.montant, 0), an = pay.paiements.filter((x) => x.statut === "recu" && x.date.startsWith(today().slice(0, 4))).reduce((a, x) => a + x.montant, 0);
+    const k = (v, l) => `<div class="kpi" style="cursor:default"><b>${v}</b>${l}</div>`, S = pay.societe || {};
+    const idOk = S.nif || S.rc;
+    const prods = Object.keys(NOMP);
+    let form = "";
+    if (payEd) {
+      const e = payEd, lics = ((com && com.licences) || []).filter((x) => x.email && e.email && x.email.toLowerCase() === e.email.toLowerCase()), cl = [];
+      if (apps) Object.keys(apps.apps).forEach((id) => { const a = apps.etat[id]; if (a && a.ok) a.clients.forEach((c) => { if (e.email && c.email && c.email.toLowerCase() === e.email.toLowerCase()) cl.push(Object.assign({ app: id }, c)); }); });
+      form = `<div class="card" id="payf"><b>Enregistrer un paiement</b><p class="muted" style="margin:4px 0 8px">Un reçu numéroté est créé ; vous pourrez l'envoyer au client par e-mail (lien imprimable en PDF).</p>
+        <div class="two"><div><label>Client *</label><input data-pf="client" value="${esc(e.client)}"></div><div><label>E-mail (pour envoyer le reçu)</label><input data-pf="email" value="${esc(e.email)}" dir="ltr"></div>
+        <div><label>Application</label><select data-pf="prod"><option value="">—</option>${prods.map((x) => `<option value="${x}" ${e.prod === x ? "selected" : ""}>${esc(NOMP[x])}</option>`).join("")}</select></div>
+        <div><label>Désignation (facultatif)</label><input data-pf="libelle" value="${esc(e.libelle)}" placeholder="Licence annuelle Mahd"></div>
+        <div><label>Montant reçu (DA, TTC) *</label><input data-pf="montant" type="number" min="0" step="0.01" value="${esc(e.montant)}" dir="ltr"></div><div><label>TVA incluse (%)</label><input data-pf="tva" type="number" min="0" max="100" step="0.01" value="${esc(e.tva)}" dir="ltr"></div>
+        <div><label>Mode</label><select data-pf="mode">${Object.entries(pay.modes).map(([x, l]) => `<option value="${x}" ${e.mode === x ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></div><div><label>Référence (n° de virement, de chèque…)</label><input data-pf="ref" value="${esc(e.ref)}"></div>
+        <div><label>Date du paiement</label><input data-pf="date" type="date" value="${esc(e.date)}"></div><div><label>Langue du reçu</label><select data-pf="langue">${Object.entries(LANGS).map(([x, l]) => `<option value="${x}" ${e.langue === x ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div><label>Période couverte : du</label><input data-pf="du" type="date" value="${esc(e.du)}"></div><div><label>au (nouvelle fin de licence)</label><input data-pf="au" type="date" value="${esc(e.au)}"></div></div>
+        ${lics.length ? `<label>Mettre à jour la licence du cahier (fin et montant)</label><select data-pf="lid"><option value="">Non</option>${lics.map((x) => `<option value="${x.id}" ${e.lid === x.id ? "selected" : ""}>${esc(NOMP[x.prod] || x.prod)} · ${esc(x.type)} · fin ${esc(x.fin || "—")}</option>`).join("")}</select>` : ""}
+        ${cl.length ? `<label>Activer aussi dans l'application (double authentification requise)</label><div class="row"><select data-pf="appId"><option value="">Non</option>${cl.map((c) => `<option value="${esc(c.app + "|" + c.id)}" ${e.appId === c.app + "|" + c.id ? "selected" : ""}>${esc(apps.apps[c.app])} · ${esc(c.nom)} (${esc((APS_ST[c.statut] || ["?"])[0])})</option>`).join("")}</select>
+          <select data-pf="appAct"><option value="">Aucune action</option><option value="auto" ${e.appAct === "auto" ? "selected" : ""}>Convertir en licence payante si évaluation, sinon prolonger jusqu'à la date « au »</option></select></div>` : ""}
+        <label>Notes (internes)</label><textarea data-pf="notes">${esc(e.notes)}</textarea>
+        <div class="row" style="margin-top:8px"><button class="p" data-act="paysave">Enregistrer le paiement et créer le reçu</button><button data-act="paycancel">Annuler</button></div></div>`;
+    }
+    return `<h1>Paiements</h1>
+      ${idOk ? "" : `<p class="muted">⚠ Les reçus portent l'identité de votre société : complétez le NIF, le RC et l'adresse dans l'onglet Prospects &amp; devis → Devis (« Ma société »). Rien n'est inventé.</p>`}
+      <div class="kpis">${k(fmtDA(payMois()), "Encaissé ce mois")}${k(fmtDA(an), "Encaissé cette année")}${k(pay.paiements.filter((x) => x.statut === "recu").length, "Reçus émis")}${k(pay.paiements.filter((x) => x.statut === "annule").length, "Annulés")}</div>
+      ${form}
+      <div class="row" style="margin:10px 0"><button class="p" data-act="paynew">+ Enregistrer un paiement</button><input id="pfm" type="month" value="${esc(payF.mois)}" style="width:auto"><select id="pfa" style="width:auto"><option value="">Toutes les applications</option>${prods.map((x) => `<option value="${x}" ${payF.app === x ? "selected" : ""}>${esc(NOMP[x])}</option>`).join("")}</select><button data-act="paycsv">Exporter en CSV</button><span class="muted">${L.filter((x) => x.statut === "recu").length} reçu(s) · ${fmtDA(tot)}</span></div>
+      <div style="overflow-x:auto"><table><tr><th>N°</th><th>Date</th><th>Client</th><th>Application</th><th>Montant</th><th>Mode</th><th>Période</th><th>État</th><th></th></tr>${L.map((x) => `<tr><td><b>${esc(x.num)}</b></td><td>${esc(x.date)}</td><td>${esc(x.client)}${x.email ? `<div class="muted">${esc(x.email)}</div>` : ""}</td><td>${esc(NOMP[x.prod] || x.prod || "—")}</td><td style="text-align:end;white-space:nowrap"><b>${fmtDA(x.montant)}</b></td><td>${esc(PAY_FMT(x.mode))}${x.ref ? `<div class="muted">${esc(x.ref)}</div>` : ""}</td><td class="muted">${x.au ? esc((x.du || "") + " → " + x.au) : "—"}</td>
+        <td>${x.statut === "annule" ? `<span class="pill ko" title="${esc(x.motif)}">Annulé</span>` : `<span class="pill ok">Reçu</span>${x.envoye ? ` <span class="pill">Envoyé${x.vu ? " · vu" : ""}</span>` : ""}`}</td>
+        <td style="white-space:nowrap"><a class="btn" target="_blank" rel="noopener" href="${esc(x.lien)}" style="padding:2px 8px">Voir</a> ${x.statut === "recu" ? `<button data-act="paysend" data-id="${x.id}" style="padding:2px 8px">✉ Envoyer</button> <button data-act="payvoid" data-id="${x.id}" style="padding:2px 8px">Annuler</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="9" class="muted">Aucun paiement.</td></tr>`}</table></div>
+      <p class="muted">Les paiements sont saisis à la main (espèces, virement, CCP, chèque) : aucun encaissement en ligne. Un reçu annulé n'est jamais supprimé : la numérotation reste continue.</p>`;
+  }
+  // Fiche du prospect : état du client dans l'application (même e-mail) et accès direct aux actions
+  function clientsDe(email) { const o = []; if (!apps || !email) return o; Object.keys(apps.apps).forEach((id) => { const a = apps.etat[id]; if (a && a.ok) a.clients.forEach((c) => { if (c.email && c.email.toLowerCase() === email.toLowerCase()) o.push(Object.assign({ app: id }, c)); }); }); return o; }
+  function blocApp(p) {
+    const L = clientsDe(p.email), peut = apps && p.app && apps.apps[p.app] && apps.etat[p.app] && apps.etat[p.app].ok;
+    return `<h2>Dans l'application</h2>${L.length ? `<table><tr><th>Application</th><th>Client</th><th>Statut</th><th>Fin</th><th>Utilisateurs</th><th></th></tr>${L.map((c) => { const st = APS_ST[c.statut] || APS_ST.inconnu, r = jRest(c.fin); return `<tr><td>${esc(apps.apps[c.app])}</td><td>${esc(c.nom)}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td>${c.fin ? esc(c.fin) + (r === null ? "" : ` <span class="muted">(${r < 0 ? "il y a " + -r + " j" : "dans " + r + " j"})</span>`) : "—"}</td><td>${c.utilisateurs === null ? "—" : c.utilisateurs}</td><td style="white-space:nowrap">${actionsClient(c)}<button data-act="paycl" data-app="${esc(c.app)}" data-id="${esc(c.id)}" style="padding:2px 8px">💳 Paiement</button></td></tr>`; }).join("")}</table>`
+      : `<p class="muted" style="margin:0 0 6px">${apps ? "Aucun compte trouvé avec cet e-mail dans les applications connectées." : "État des applications en cours de lecture…"}</p>`}
+      <div class="row" style="margin-top:6px">${peut && !L.length ? `<button data-act="evalapp">+ Créer l'évaluation dans ${esc(apps.apps[p.app])}</button>` : ""}<button data-act="paynewp">💳 Enregistrer un paiement</button></div>`;
   }
   function liaisonsVentes() { const q = $("#q"); if (q) q.oninput = () => { filt.q = q.value; const pos = q.selectionStart; draw(); const n = $("#q"); n.focus(); n.setSelectionRange(pos, pos); }; const a = $("#fapp"); if (a) a.onchange = () => { filt.app = a.value; draw(); }; }
   const lire = () => { const o = { id: sel }; document.querySelectorAll("#fp [data-f]").forEach((e) => { o[e.dataset.f] = e.value; }); return o; };
@@ -549,7 +605,7 @@
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">${ser ? Object.keys(ser).map(vSerie).join("") : ""}</div>
       <h2>${c.id ? "Modifier la publication" : "Nouvelle publication"}</h2>
       <div class="card"><label>Texte (<code>{lien}</code> = lien suivi du réseau)</label><textarea id="ctx" style="min-height:140px" ${c.lang === "ar" ? 'dir="rtl"' : ""}>${esc(c.texte)}</textarea>
-        <div class="two"><div><label>Produit (pour le lien)</label><select id="cprod"><option value="">— général —</option>${["siraj", "sijil", "darsy", "horeca", "boutika", "pompa", "insaat", "mahd", "domino"].map((x) => `<option value="${x}" ${c.prod === x ? "selected" : ""}>${NOMP[x]}</option>`).join("")}</select></div>
+        <div class="two"><div><label>Produit (pour le lien)</label><select id="cprod"><option value="">— général —</option>${["siraj", "sijil", "darsy", "horeca", "boutika", "pompa", "insaat", "mahd", "jana", "domino"].map((x) => `<option value="${x}" ${c.prod === x ? "selected" : ""}>${NOMP[x]}</option>`).join("")}</select></div>
           <div><label>Visuel ou vidéo</label><select id="cmedia"><option value="">— aucun —</option>${mediaOpts}</select></div></div>
         <label>Réseaux</label><div class="row">${RESEAUX.map(([k, n, auto]) => `<label style="margin:0;display:flex;gap:5px;align-items:center"><input type="checkbox" data-cnet="${k}" ${c.cibles.includes(k) ? "checked" : ""} style="width:auto"> ${n}${auto ? " ⚡" : ""}</label>`).join("")}</div><p class="muted" style="margin:2px 0 8px;font-size:.8rem">⚡ = publication automatique (compte lié ci-dessus) ; si le compte n'est pas lié, l'échec est signalé et vous pouvez publier à la main. TikTok et YouTube : à la main.</p>
         <div class="two"><div><label>Date et heure (vide = brouillon / maintenant)</label><input type="datetime-local" id="cquand" value="${esc(c.quand)}"></div><div></div></div>
@@ -640,7 +696,26 @@
       case "sqsave": { const c = {}; document.querySelectorAll("[data-sq]").forEach((e) => { const [id, f] = e.dataset.sq.split(":"), t2 = (c[id] = c[id] || { delais: [2, 7, 14] }); if (f === "actif" || f === "pack_auto") t2[f] = e.checked; else t2.delais[+f.slice(1)] = +e.value || 1; });
         const r = await api("seq_save", { conf: c }); if (r.ok) { seqconf = r.conf; toast("Relances enregistrées"); } else toast("Enregistrement impossible"); return; }
       case "seqstop": { if (!p) return; const r = await api("seq_etat", { id: p.id, act: "stop" }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances arrêtées"); } return; }
-      case "seqstart": { if (!p) return; const prod = $("#fpk").value || p.app; if (!PRODS.includes(prod)) { toast("Choisissez Siraj, Sijil ou Darsy+"); return; } const r = await api("seq_etat", { id: p.id, act: "start", prod }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances lancées"); } return; }
+      case "paynew": payEd = payNouveau(); return draw();
+      case "paycancel": payEd = null; return draw();
+      case "paynewp": { if (!p) return; payEd = payNouveau({ client: p.societe || p.nom || p.email, email: p.email || "", prod: NOMP[p.app] ? p.app : "", langue: p.lang || "fr", pid: p.id }); tab = "paiements"; return draw(); }
+      case "paycl": { const c = ((apps.etat[d.app] || {}).clients || []).find((x) => x.id === d.id); if (!c) return; const pr = prospects.find((x) => x.email && c.email && x.email.toLowerCase() === c.email.toLowerCase());
+        payEd = payNouveau({ client: c.nom, email: c.email || "", prod: d.app, langue: (pr && pr.lang) || "fr", pid: pr ? pr.id : "", libelle: "Licence " + (NOMP[d.app] || d.app), du: today(), appId: d.app + "|" + c.id, appAct: "auto" }); tab = "paiements"; return draw(); }
+      case "paysave": { payLire(); const e = payEd; if (!e.client.trim() || !(+e.montant > 0)) { toast("Indiquez le client et le montant"); return; }
+        const r = await api("pay_save", { pay: e }); if (!r.ok) { toast("Enregistrement impossible : " + (r.err === "valeurs" ? "valeurs refusées" : r.err || "?")); return; }
+        pay.paiements = r.paiements; prospects = r.prospects || prospects; if (com) com.licences = r.licences; payEd = null; draw(); toast("Paiement enregistré : " + r.recu.num);
+        if (r.recu.email && confirm("Envoyer le reçu " + r.recu.num + " à " + r.recu.email + " ?")) { const q = await api("pay_send", { id: r.recu.id }); if (q.paiements) { pay.paiements = q.paiements; prospects = q.prospects || prospects; draw(); } toast(q.ok ? "Reçu envoyé" : "Envoi impossible"); }
+        if (e.appId && e.appAct === "auto") { const [ap, cid] = e.appId.split("|"), c = ((apps.etat[ap] || {}).clients || []).find((x) => x.id === cid); if (c && e.au) {
+          const jr = Math.max(1, Math.round((Date.parse(e.au) - Date.parse(today())) / 864e5));
+          if (c.type === "essai") await appsAgir(ap, { type: "convertir", id: c.id, licence: jr > 200 ? "annuel" : "mensuel", fin: e.au }, "Convertir " + c.nom + " en licence payante jusqu'au " + e.au);
+          else if (jr <= 400) await appsAgir(ap, { type: "prolonger", id: c.id, jours: jr }, "Prolonger " + c.nom + " de " + jr + " jours (jusqu'au " + e.au + ")"); } else if (!e.au) toast("Indiquez la date « au » pour activer la licence dans l'application"); }
+        return; }
+      case "paysend": { const r = await api("pay_send", { id: d.id }); if (r.paiements) { pay.paiements = r.paiements; prospects = r.prospects || prospects; draw(); } toast(r.ok ? "Reçu envoyé" : r.err === "email" ? "Pas d'adresse e-mail valide pour ce reçu" : "Envoi impossible"); return; }
+      case "payvoid": { const m = prompt("Motif de l'annulation (obligatoire) ?"); if (!m || !m.trim()) return; const r = await api("pay_void", { id: d.id, motif: m }); if (r.paiements) { pay.paiements = r.paiements; draw(); toast("Reçu annulé"); } return; }
+      case "paycsv": { const rows = [["N°", "Date", "Client", "E-mail", "Application", "Montant DA", "TVA %", "Mode", "Référence", "Du", "Au", "Désignation", "État", "Motif d'annulation"]].concat(pay.paiements.filter((x) => (!payF.mois || x.date.startsWith(payF.mois)) && (!payF.app || x.prod === payF.app)).map((x) => [x.num, x.date, x.client, x.email, x.prod, x.montant, x.tva, PAY_FMT(x.mode), x.ref, x.du, x.au, x.libelle, x.statut, x.motif]));
+        const t = rows.map((r2) => r2.map((v) => '"' + String(v == null ? "" : v).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"').join(",")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + t], { type: "text/csv" })); a.download = "paiements-" + today() + ".csv"; a.click(); return; }
+      case "evalapp": { if (!p || !apps || !apps.apps[p.app]) return; const j = parseInt(prompt("Durée de l'évaluation en jours (1 à 60) ?", "14"), 10); if (!j) return; return appsAgir(p.app, { type: "evaluation", nom: p.societe || p.nom || p.email, email: p.email, jours: j }, "Évaluation de " + j + " j pour " + (p.societe || p.nom) + " (" + apps.apps[p.app] + ")"); }
+      case "seqstart": { if (!p) return; const prod = $("#fpk").value || p.app; if (!PRODS.includes(prod)) { toast("Choisissez une application payante ou Darsy+"); return; } const r = await api("seq_etat", { id: p.id, act: "start", prod }); if (r.prospects) { prospects = r.prospects; draw(); toast("Relances lancées"); } return; }
       case "optout": if (p) return majP({ id: p.id, optout: !p.optout }, p.optout ? "Désinscription annulée" : "Marqué « STOP » : plus de messages automatiques");
       case "srsave": { if (await serSave(d.pr)) { draw(); toast("Série enregistrée"); } return; }
       case "srplan": { if (!(await serSave(d.pr))) return; const n = +((document.querySelector('[data-srn="' + d.pr + '"]') || {}).value) || 4; const r = await api("serie_planifier", { prod: d.pr, n }); if (r.posts) { soc.posts = r.posts; Object.assign(ser, r.series); draw(); } toast(r.ok ? r.crees + " publications planifiées dans le calendrier" : "Rien à planifier (aucune fonctionnalité activée ?)"); return; }
@@ -659,7 +734,7 @@
         if (d.act === "dvsend") { const r2 = await api("devis_envoyer", { id: sauve.id }); if (r2.devis) com.devis = r2.devis; if (r2.prospects) prospects = r2.prospects; toast(r2.ok ? "Devis envoyé" : "Envoi impossible : " + (r2.err || "erreur")); } else toast("Devis enregistré"); dvEd = null; return draw(); }
       case "dvsend2": { if (!confirm("Envoyer ce devis au client ?")) return; const r = await api("devis_envoyer", { id: d.id }); if (r.devis) com.devis = r.devis; if (r.prospects) prospects = r.prospects; draw(); toast(r.ok ? "Devis envoyé" : "Envoi impossible : " + (r.err || "erreur")); return; }
       case "dvdel": { if (!confirm("Supprimer ce devis ?")) return; const r = await api("devis_delete", { id: d.id }); if (r.devis) { com.devis = r.devis; draw(); } return; }
-      case "evalfiche": { if (!p) return; const n = parseInt(prompt("Durée de l'évaluation en jours ?", "14"), 10); if (!(n > 0 && n < 400)) return; const d0 = new Date(), d1 = new Date(Date.now() + n * 864e5), iso = (d) => d.toISOString().slice(0, 10);
+      case "evalfiche": { if (!p) return; if (apps && p.app && apps.apps[p.app] && apps.etat[p.app] && apps.etat[p.app].ok && !clientsDe(p.email).length) { const j = parseInt(prompt("Durée de l'évaluation en jours (1 à 60) ?", "14"), 10); if (!j) return; return appsAgir(p.app, { type: "evaluation", nom: p.societe || p.nom || p.email, email: p.email, jours: j }, "Évaluation de " + j + " j pour " + (p.societe || p.nom) + " (" + apps.apps[p.app] + ")"); } const n = parseInt(prompt("Durée de l'évaluation en jours ?", "14"), 10); if (!(n > 0 && n < 400)) return; const d0 = new Date(), d1 = new Date(Date.now() + n * 864e5), iso = (d) => d.toISOString().slice(0, 10);
         lcEd = { id: "", client: p.nom || p.email, email: p.email || "", prod: PRODS.concat(Object.keys(NOMP)).includes(p.app) ? p.app : "siraj", type: "essai", debut: iso(d0), fin: iso(d1), montant: 0, langue: p.lang || "fr", rappel: true, notes: "Évaluation de " + n + " jours (demandée par le formulaire). Pour passer en payant : changer le type en mensuel ou annuel, la date de fin et le montant." };
         tab = "licences"; toast("Vérifiez la fiche puis enregistrez : le client sera rappelé 7 jours avant la fin"); return draw(); }
       case "devisfiche": if (p) { dvEd = nouveauDevis(p); tab = "devis"; return draw(); } return;
@@ -714,7 +789,7 @@
       case "postfait": { const r = await api("post_fait", { id: d.id, net: d.net }); if (r.posts) { soc.posts = r.posts; draw(); toast("Marqué comme publié"); } return; }
       case "plan4": { const lg = $("#plang").value, nets = [...document.querySelectorAll("[data-pnet]")].filter((e) => e.checked).map((e) => e.dataset.pnet); if (!nets.length) { toast("Choisissez au moins un réseau"); return; }
         const dt = new Date(); dt.setHours(10, 0, 0, 0); dt.setDate(dt.getDate() + 1); while (dt.getDay() !== 2) dt.setDate(dt.getDate() + 1); let n = 0;
-        for (let w = 0; w < 4; w++) { const prod = PRODS[w % 3], tx = (window.TEXTES_RESEAUX[prod] || {})[lg] || []; for (let k = 0; k < 3; k++) { const day = new Date(dt); day.setDate(dt.getDate() + w * 7 + k * 2);
+        for (let w = 0; w < 4; w++) { const prod = PRODS_RES[w % 3], tx = (window.TEXTES_RESEAUX[prod] || {})[lg] || []; for (let k = 0; k < 3; k++) { const day = new Date(dt); day.setDate(dt.getDate() + w * 7 + k * 2);
           const r = await api("post_save", { post: { texte: (tx[k] || tx[0])[1], prod, media: { type: "image", key: prod + "/carre-" + lg + ".jpg" }, cibles: nets, quand: Math.floor(day.getTime() / 1000), statut: "programme" } }); if (r.ok) { soc.posts = r.posts; n++; } } }
         draw(); toast(n + " publications planifiées"); return; }
       case "qrpng": return qrTelecharge(d.url, "png");
@@ -734,10 +809,16 @@
     }
   });
   async function charger2() { const r = await api("etat"); if (r.ok) { prospects = r.prospects || []; draw(); } }
+  // Infobulle de la demande du prospect (flottante : jamais coupée par un tableau)
+  (() => { let box = null; const montre = (e) => { const t = e.target.closest && e.target.closest(".tipb"); if (!t) return; box = box || document.body.appendChild(Object.assign(document.createElement("div"), { id: "tipbox" })); box.textContent = t.dataset.t; box.style.display = "block"; const r = t.getBoundingClientRect(), w = box.offsetWidth; box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + "px"; box.style.top = (r.bottom + 6 + box.offsetHeight > innerHeight ? Math.max(8, r.top - box.offsetHeight - 6) : r.bottom + 6) + "px"; };
+    document.addEventListener("mouseover", montre); document.addEventListener("focusin", montre); const cache = () => { if (box) box.style.display = "none"; }; document.addEventListener("mouseout", (e) => { if (e.target.closest && e.target.closest(".tipb")) cache(); }); document.addEventListener("focusout", cache); document.addEventListener("scroll", cache, true); })();
   document.addEventListener("change", (e) => {
     const t = e.target, d = t.dataset;
     if (tab === "reseaux" && soc && t.id !== "cprod") { cmpLire(); serSync(); }
     if (t.id === "kdpro") { const x = prospects.find((p) => p.id === t.value); kitDest = x ? { id: x.id, a: x.email || "", prenom: String(x.nom || "").split(" ")[0], commerce: x.societe || "" } : { a: "", prenom: "", commerce: "", id: "" }; return draw(); }
+    if (t.id === "pfm") { payF.mois = t.value; return draw(); }
+    if (t.id === "pfa") { payF.app = t.value; return draw(); }
+    if (d.pf === "email" || d.pf === "prod") { payLire(); return draw(); }
     if (t.id === "apfa") { appsF.app = t.value; return draw(); }
     if (t.id === "apfe") { appsF.etat = t.value; return draw(); }
     if (t.id === "dk") { if (t.value !== "") { const x = DOCS[+t.value]; t.value = ""; api("doc_link", { f: x.f, jours: 30 }).then((r) => { if (r.ok) { const tx = $("#tx"); tx.value = tx.value.replace(/\s*$/, "") + "\n\n" + x.app + " — " + x.label + " (lien valable " + r.jours + " jours) : " + r.url + "\n"; } else toast("Lien impossible"); }); } return; }

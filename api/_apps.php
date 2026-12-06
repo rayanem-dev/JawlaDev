@@ -106,3 +106,21 @@ function ap_action(string $app, array $d): array {
   store_update('appscache', function ($x) use ($app) { $x = is_array($x) ? $x : []; unset($x[$app]); return $x; }, []);
   return ['ok' => true];
 }
+
+// Après une action réussie : la fiche du prospect (même e-mail) suit l'état du client dans l'application, et ses relances s'arrêtent.
+function ap_lie_prospect(string $app, string $type, string $email, array $d): void {
+  $nom = AP_APPS[$app] ?? $app;
+  $txt = ['evaluation' => 'Évaluation accordée dans ' . $nom . ' (' . (int)($d['jours'] ?? 0) . ' jours)', 'prolonger' => 'Licence ' . $nom . ' prolongée de ' . (int)($d['jours'] ?? 0) . ' jours', 'convertir' => 'Licence ' . $nom . ' activée (' . preg_replace('/[^a-z]/', '', (string)($d['licence'] ?? '')) . ' jusqu\'au ' . preg_replace('/[^0-9\-]/', '', (string)($d['fin'] ?? '')) . ')',
+    'suspendre' => 'Accès ' . $nom . ' suspendu', 'reactiver' => 'Accès ' . $nom . ' réactivé', 'fin' => 'Fin de licence ' . $nom . ' modifiée'][$type] ?? '';
+  if ($txt === '') return;
+  store_update('prospects', function ($l) use ($email, $type, $txt, $app) {
+    foreach ($l as &$x) if (strcasecmp((string)($x['email'] ?? ''), $email) === 0) {
+      $x['historique'][] = ['d' => date('c'), 'type' => 'app', 'txt' => $txt]; $x['maj'] = date('c');
+      if ($type === 'evaluation' && in_array($x['statut'] ?? '', ['nouveau', 'contacte'], true)) $x['statut'] = 'demo';
+      if ($type === 'convertir') $x['statut'] = 'client';
+      if (in_array($type, ['evaluation', 'convertir'], true) && is_array($x['seq'] ?? null)) $x['seq']['stop'] = true;
+      if ($x['app'] === '') $x['app'] = $app;
+    }
+    return $l;
+  }, []);
+}

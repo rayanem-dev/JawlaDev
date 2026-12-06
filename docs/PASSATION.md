@@ -115,3 +115,6 @@ Réimport manuel (« mets à jour les kits mahd ») : 9 e-mails HTML (`assets/do
 
 ### Icône « Serveurs » (06/12)
 Tuile de l'accueil (SVG baie de serveurs aux voyants verts) → page `#serveurs` : Windows Server + Active Directory, serveurs Linux, cybercafé (cache, multi-connexions), multi-routes / redondance (objectif zéro interruption), sauvegarde, réseau et sécurité, virtualisation, supervision ; « demande et devis sur commande ». Formulaire : `app = serveurs`, `motif = serveur`, objet « Demande serveurs et infrastructure », type de besoin au choix (7 options), fiche prospect sans pack ni relance. Destinataire réglable dans Réglages → Formulaires. Textes FR / EN / AR dans `data.js` (clés `srv`, `sv…`).
+
+### Parcours de vente complet et paiements (06/12)
+Voir `CLAUDE.md` (section du même nom). Reste : tester l'envoi réel des e-mails de pack / relance / reçu en production (l'essai local n'envoie pas de courrier), créer `mahd@jawladev.com` (puis l'ajouter à `BOITES` dans `api/_lib.php`), renseigner « Ma société » (NIF, RC, adresse) dans l'onglet Devis, ouvrir la fiche Jana quand sa session annonce « prête pour la vitrine ».
