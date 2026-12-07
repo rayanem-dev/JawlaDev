@@ -26,12 +26,19 @@ function ks_get(string $repo, string $path, bool $brut, ?string $vers = null): a
   $c = curl_init($url); $fp = null;
   $o = [CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 120, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP, CURLOPT_MAXFILESIZE => 45000000];
   if ($vers !== null) { $fp = fopen($vers, 'wb'); $o[CURLOPT_FILE] = $fp; } else $o[CURLOPT_RETURNTRANSFER] = true;
-  curl_setopt_array($c, $o); $r = curl_exec($c); $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE); curl_close($c); if ($fp) fclose($fp);
-  return ['code' => $code, 'body' => $vers === null && is_string($r) ? $r : '', 'err' => $r === false ? 'reseau' : ''];
+  curl_setopt_array($c, $o); $r = curl_exec($c); $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE); $ce = $r === false ? curl_error($c) : ''; curl_close($c); if ($fp) fclose($fp);
+  return ['code' => $code, 'body' => $vers === null && is_string($r) ? $r : '', 'err' => $ce];
+}
+// Explication lisible d'un échec GitHub (code HTTP + message), sans jamais afficher le jeton.
+function ks_pourquoi(array $r): string {
+  if ($r['code'] === 0) return 'pas de réponse de GitHub' . ($r['err'] !== '' ? ' (' . mb_substr($r['err'], 0, 120) . ')' : '') . ' : l\'hébergeur bloque peut-être les connexions sortantes';
+  $m = json_decode($r['body'], true); $m = is_array($m) ? (string)($m['message'] ?? '') : '';
+  $aide = [401 => 'jeton refusé ou expiré', 403 => 'limite de requêtes atteinte ou accès refusé : enregistrez un jeton GitHub', 404 => 'dépôt ou dossier introuvable (dépôt privé : jeton nécessaire)'][$r['code']] ?? '';
+  return 'HTTP ' . $r['code'] . ($aide !== '' ? ' — ' . $aide : '') . ($m !== '' ? ' (« ' . mb_substr($m, 0, 100) . ' »)' : '');
 }
 function ks_liste(string $repo, string $dir, array &$cache): ?array {   // [nom => sha] des fichiers du dossier, null si illisible
   $k = $repo . '|' . $dir; if (array_key_exists($k, $cache)) return $cache[$k];
-  $r = ks_get($repo, $dir, false); $cache[$k] = null;
+  $r = ks_get($repo, $dir, false); $cache[$k] = null; $cache['!' . $k] = ks_pourquoi($r);
   if ($r['code'] === 200) { $j = json_decode($r['body'], true); if (is_array($j)) { $o = []; foreach ($j as $x) if (is_array($x) && ($x['type'] ?? '') === 'file') $o[(string)$x['name']] = (string)($x['sha'] ?? ''); $cache[$k] = $o; } }
   return $cache[$k];
 }
@@ -57,14 +64,14 @@ function ks_sync(string $app): array {
   foreach ($s['docs'] as $chem) {
     if (preg_match('/\.(pdf|pptx)$/', $chem)) { $dir = dirname($chem); $noms = [basename($chem)]; } else { $dir = $chem; $noms = null; }
     $l = ks_liste($s['repo'], $dir, $cache);
-    if ($l === null) { $res['erreurs'][] = "dossier $dir illisible"; continue; }
+    if ($l === null) { $res['erreurs'][] = "dossier $dir illisible : " . ($cache['!' . $s['repo'] . '|' . $dir] ?? ''); continue; }
     foreach ($noms ?? array_keys($l) as $nom) {
       if (!isset($l[$nom])) { $res['erreurs'][] = "$nom absent"; continue; }
       $d = ks_dest_doc($app, $nom); if ($d === null) continue;
       $cle = 'doc|' . $d; $cible = $docs . '/' . $d;
       if (($shas[$cle] ?? '') === $l[$nom] && is_file($cible)) { $res['inchanges']++; continue; }
       $tmp = $cible . '.tmp' . getmypid(); $r = ks_get($s['repo'], $dir . '/' . $nom, true, $tmp);
-      if ($r['code'] !== 200 || !ks_ecrit($cible, $tmp, strtolower(pathinfo($d, PATHINFO_EXTENSION)))) { @unlink($tmp); $res['erreurs'][] = "$nom : échec (" . $r['code'] . ")"; continue; }
+      if ($r['code'] !== 200 || !ks_ecrit($cible, $tmp, strtolower(pathinfo($d, PATHINFO_EXTENSION)))) { @unlink($tmp); $res['erreurs'][] = "$nom : échec (" . ks_pourquoi($r) . ")"; continue; }
       $note($cle, $l[$nom], isset($shas[$cle]));
     }
   }
@@ -72,21 +79,22 @@ function ks_sync(string $app): array {
   [$dossier, $p, $r1, $r2, $ct] = $s['em']; $types = ['premier' => $p, 'direction' => $r1, 'relance' => $r2, 'court' => $ct];
   foreach (KS_LANGS as $lg) {
     $dir = str_replace('{l}', $lg, $dossier); $l = ks_liste($s['repo'], $dir, $cache);
-    if ($l === null) { $res['erreurs'][] = "dossier $dir illisible"; continue; }
+    if ($l === null) { $res['erreurs'][] = "dossier $dir illisible : " . ($cache['!' . $s['repo'] . '|' . $dir] ?? ''); continue; }
     foreach ($types as $ty => $modele) {
       if (!$modele) continue; $nom = str_replace('{l}', $lg, $modele); if (!isset($l[$nom])) continue;
       $ext = strtolower(pathinfo($nom, PATHINFO_EXTENSION)); if (!in_array($ext, ['html', 'txt'], true)) continue;
       $cle = 'mail|' . "$ty-$lg.$ext"; $cible = $emd . "/$ty-$lg.$ext";
       if (($shas[$cle] ?? '') === $l[$nom] && is_file($cible)) { $res['inchanges']++; continue; }
       $r = ks_get($s['repo'], $dir . '/' . $nom, true);
-      if ($r['code'] !== 200 || $r['body'] === '' || strlen($r['body']) > 2000000) { $res['erreurs'][] = "$nom : échec (" . $r['code'] . ")"; continue; }
+      if ($r['code'] !== 200 || $r['body'] === '' || strlen($r['body']) > 2000000) { $res['erreurs'][] = "$nom : échec (" . ks_pourquoi($r) . ")"; continue; }
       if (preg_match('/github\.io|raw\.githubusercontent/i', $r['body'])) { $res['ignores'][] = "$nom : contient une adresse GitHub"; continue; }
       if (@file_put_contents($cible, $r['body']) === false) { $res['erreurs'][] = "$nom : écriture"; continue; }
       $note($cle, $l[$nom], isset($shas[$cle]));
     }
   }
+  $res['erreurs'] = array_values(array_unique($res['erreurs']));
   ks_index();
-  store_update('kitsync', function ($c) use ($app, $shas, $res) { $c['shas'][$app] = $shas; $c['maj'][$app] = ['d' => date('c'), 'n' => $res['nouveaux'], 'm' => $res['maj'], 'e' => count($res['erreurs'])]; return $c; }, []);
+  store_update('kitsync', function ($c) use ($app, $shas, $res) { $c['shas'][$app] = $shas; $c['maj'][$app] = ['d' => date('c'), 'n' => $res['nouveaux'], 'm' => $res['maj'], 'e' => count($res['erreurs']), 'x' => array_slice($res['erreurs'], 0, 6)]; return $c; }, []);
   $res['ok'] = true; return $res;
 }
 // Reconstruit l'index des e-mails à partir des fichiers présents (type-langue.ext dans emails/<app>/).
