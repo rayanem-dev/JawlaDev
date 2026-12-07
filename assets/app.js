@@ -1,4 +1,6 @@
 (function () {
+const ORDRE = ["siraj", "sijil", "mahd", "boutika", "pompa", "horeca", "jana", "darsy", "insaat"];
+function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); return i < 0 ? 500 : i; }
   const P = window.PORTAL;
   if (!P) {
     const v = document.getElementById("view");
@@ -93,7 +95,7 @@
       <p class="tag">${esc(t.homeTag)}</p>
       <div class="chips"><span class="chip">${t.w1}</span><span class="chip">${t.w2}</span><span class="chip">${t.w3}</span></div>
       <div class="tiles">
-        ${P.apps.slice().sort((x, y) => (y.vedette ? 1 : 0) - (x.vedette ? 1 : 0)).map((a) => tile(a.id, bg(a), icon(a), a.name, (a.vedette ? pill("game", t.game) : "") + (off(a) ? pill("soon", t.soon) : pill("done", t.done) + (a.stage ? pill(a.stage, t[a.stage]) : "") + (a.gratuit ? pill("free", t.free) : "") + statsPill(a, t) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : "")), a.tagline, (off(a) ? " off" : "") + (a.vedette ? " star" : ""))).join("")}
+        ${P.apps.slice().sort((x, y) => rang(x) - rang(y)).map((a) => tile(a.id, bg(a), icon(a), a.name, (a.vedette ? pill("game", t.game) : "") + (off(a) ? pill("soon", t.soon) : pill("done", t.done) + (a.stage ? pill(a.stage, t[a.stage]) : "") + (a.gratuit ? pill("free", t.free) : "") + statsPill(a, t) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : "")), a.tagline, (off(a) ? " off" : "") + (a.vedette ? " star" : ""))).join("")}
         ${P.upcoming.map((u) => tile(u.id, upBg(u), upIcon(u), T(u.name, lang), pill("dev", t.inprog + (u.progress == null ? "" : " · " + u.progress + "%")) + (live[u.id] && live[u.id].version ? `<span class="st ver">v${esc(live[u.id].version.replace(/^v/i, ""))}</span>` : ""), upTip(u))).join("")}
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
         ${tile("developpement", "linear-gradient(150deg,#0B2545 0%,#0D5E8C 60%,#FF7E2C 140%)", DEVSVG, t.dev, "", i18nTip("tipDev"), " dev")}
