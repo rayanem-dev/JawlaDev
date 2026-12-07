@@ -26,8 +26,16 @@ function ks_get(string $repo, string $path, bool $brut, ?string $vers = null): a
   $c = curl_init($url); $fp = null;
   $o = [CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 120, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP, CURLOPT_MAXFILESIZE => 45000000];
   if ($vers !== null) { $fp = fopen($vers, 'wb'); $o[CURLOPT_FILE] = $fp; } else $o[CURLOPT_RETURNTRANSFER] = true;
-  curl_setopt_array($c, $o); $r = curl_exec($c); $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE); $ce = $r === false ? curl_error($c) : ''; curl_close($c); if ($fp) fclose($fp);
-  return ['code' => $code, 'body' => $vers === null && is_string($r) ? $r : '', 'err' => $ce];
+  $okopt = @curl_setopt_array($c, $o); $r = $okopt ? curl_exec($c) : false; $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE);
+  $ce = $code === 0 ? trim('curl ' . ($okopt ? '' : 'option refusée ') . 'n°' . curl_errno($c) . ' ' . curl_error($c) . ' ip=' . (string)curl_getinfo($c, CURLINFO_PRIMARY_IP)) : ''; curl_close($c); if ($fp) fclose($fp);
+  $corps = $vers === null && is_string($r) ? $r : '';
+  if ($code === 0 && ini_get('allow_url_fopen')) {   // repli : flux PHP (certains hébergeurs filtrent curl autrement)
+    $ctx = stream_context_create(['http' => ['method' => 'GET', 'header' => implode("\r\n", $h), 'timeout' => 60, 'ignore_errors' => true]]);
+    $b = @file_get_contents($url, false, $ctx); $hc = $http_response_header[0] ?? '';
+    if ($b !== false && preg_match('~ (\d{3}) ~', $hc, $m)) { if ($vers !== null) { file_put_contents($vers, $b); $b = ''; } return ['code' => (int)$m[1], 'body' => (string)$b, 'err' => '']; }
+    $ce .= ' ; flux PHP : ' . ($b === false ? 'échec' : 'réponse illisible');
+  }
+  return ['code' => $code, 'body' => $corps, 'err' => $ce];
 }
 // Explication lisible d'un échec GitHub (code HTTP + message), sans jamais afficher le jeton.
 function ks_pourquoi(array $r): string {
