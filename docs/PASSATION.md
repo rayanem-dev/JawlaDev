@@ -118,3 +118,6 @@ Tuile de l'accueil (SVG baie de serveurs aux voyants verts) → page `#serveurs`
 
 ### Parcours de vente complet et paiements (06/12)
 Voir `CLAUDE.md` (section du même nom). Reste : tester l'envoi réel des e-mails de pack / relance / reçu en production (l'essai local n'envoie pas de courrier), créer `mahd@jawladev.com` (puis l'ajouter à `BOITES` dans `api/_lib.php`), renseigner « Ma société » (NIF, RC, adresse) dans l'onglet Devis, ouvrir la fiche Jana quand sa session annonce « prête pour la vitrine ».
+
+## Onglet « Kit commercial » (07/12)
+Voir `CLAUDE.md` (section du même nom) : catalogue, visionneuse + impression, actualisation depuis GitHub (`api/_kitsync.php`, jeton en lecture seule pour les dépôts privés). À tester en production après publication : bouton « Actualiser » (réseau sortant de l'hébergeur vers `api.github.com`), puis enregistrer le jeton quand les dépôts passent en privé.

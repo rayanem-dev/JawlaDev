@@ -11,6 +11,7 @@ require __DIR__ . '/_paiements.php';
 require __DIR__ . '/_apps.php';
 require __DIR__ . '/_securite.php';
 require __DIR__ . '/_kit.php';
+require __DIR__ . '/_kitsync.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -59,7 +60,7 @@ if ($a === 'session') json_out(['ok' => true, 'connecte' => $connecte, 'csrf' =>
 if (!$connecte) json_out(['ok' => false, 'err' => 'auth'], 401);
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !hash_equals($_SESSION['csrf'], (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) json_out(['ok' => false, 'err' => 'csrf'], 403);
 
-if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'pay_save', 'pay_void', 'pay_send', 'doc_link', 'form_save', 'prospect_delete', 'envoyer', 'kit_envoyer'], true))
+if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'pay_save', 'pay_void', 'pay_send', 'doc_link', 'kit_sync', 'kit_token', 'form_save', 'prospect_delete', 'envoyer', 'kit_envoyer'], true))
   jr_log($a, (string)($d['app'] ?? $d['id'] ?? $d['site'] ?? ''));
 if ($a !== 'logout') session_write_close();   // libère le verrou de session : les contrôles lents n'empêchent pas les autres actions
 switch ($a) {
@@ -439,6 +440,21 @@ switch ($a) {
     store_update('whatsapp', fn() => ['actif' => !empty($x['actif']), 'numero' => $num, 'flottant' => !empty($x['flottant']), 'msg' => $m], []);
     jr_log('wa_save', !empty($x['actif']) ? 'activé' : 'désactivé');
     json_out(['ok' => true]);
+
+  case 'kit_etat':   // catalogue du kit commercial + état de l'actualisation
+    $c = ks_conf();
+    json_out(['ok' => true, 'apps' => KIT_APPS, 'sync' => array_keys(KS_SRC), 'maj' => $c['maj'] ?? new stdClass, 'jeton' => !empty($c['token']),
+      'emails' => kit_emails(), 'docs' => array_map(function ($x) { $x['t'] = (int)@filemtime(__DIR__ . '/../assets/docs/' . $x['f']); $x['k'] = (int)@filesize(__DIR__ . '/../assets/docs/' . $x['f']) >> 10; return $x; }, kit_docs())]);
+
+  case 'kit_token':   // jeton GitHub en lecture seule (chiffré ; vide = retirer)
+    $t = trim((string)($d['token'] ?? '')); if ($t !== '' && !preg_match('/^[A-Za-z0-9_\-]{20,255}$/', $t)) json_out(['ok' => false, 'err' => 'format'], 422);
+    store_update('kitsync', function ($c) use ($t) { if ($t === '') unset($c['token']); else $c['token'] = bk_chiffre($t); return $c; }, []);
+    json_out(['ok' => true]);
+
+  case 'kit_sync':   // télécharge la dernière version du kit d'une application depuis GitHub
+    $ap = (string)($d['app'] ?? ''); if (!isset(KS_SRC[$ap])) json_out(['ok' => false, 'err' => 'inconnu'], 422);
+    if (!limite('kitsync', 60, 3600)) json_out(['ok' => false, 'err' => 'limite'], 429);
+    @set_time_limit(300); json_out(ks_sync($ap));
 
   case 'kit_get':   // boîte à outils : e-mails prêts, documents, par application
     json_out(['ok' => true, 'apps' => KIT_APPS, 'emails' => array_map(fn($e) => array_diff_key($e, ['x' => 1]), kit_emails()), 'docs' => kit_docs()]);

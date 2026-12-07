@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let kc = null, kcApp = "siraj", kcVue = null, kcBusy = {}, pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -83,18 +83,19 @@
 
   // ---------- rendu ----------
   function draw() {
-    const GR = [["commercial", "Commercial", [["commercial", "Tableau de bord"]]], ["outils", "Boîte à outils", [["outils", "Boîte à outils"]]], ["ventes", "Prospects & devis", [["ventes", "Prospects"], ["devis", "Devis"]]],
+    const GR = [["commercial", "Commercial", [["commercial", "Tableau de bord"]]], ["outils", "Boîte à outils", [["outils", "Boîte à outils"]]], ["catalogue", "Kit commercial", [["catalogue", "Kit commercial"]]], ["ventes", "Prospects & devis", [["ventes", "Prospects"], ["devis", "Devis"]]],
       ["licences", "Clients & licences", [["licences", "Clients & licences"], ["paiements", "Paiements"]]], ["reseaux", "Réseaux", [["reseaux", "Réseaux"]]], ["tableau", "Applications", [["tableau", "État des applications"]]],
       ["reglages", "Réglages", [["forms", "Formulaires"], ["wa", "WhatsApp"], ["sauv", "Sauvegardes"], ["secu", "Sécurité et journal"]]]];
     const gr = GR.find((g) => g[2].some((v) => v[0] === tab)) || GR[0];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${GR.map(([k, l, v]) => `<button data-tab="${v[0][0]}" class="${gr[0] === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main><div id="sub"></div><div id="m"></div></main>`;
     $("#sub").innerHTML = gr[2].length > 1 ? `<div class="row" style="margin-bottom:12px">${gr[2].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "p" : ""}">${l}</button>`).join("")}</div>` : "";
-    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, paiements: vPay, secu: vSecu, outils: vKit, wa: vWa, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, reseaux: vReseaux }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, paiements: vPay, secu: vSecu, outils: vKit, catalogue: vCat, wa: vWa, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, reseaux: vReseaux }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
     if (tab === "secu" && !secu) secuCharger();
     if (tab === "paiements" && !pay) payCharger();
     if (tab === "outils" && !kit) kitCharger();
+    if (tab === "catalogue" && !kc) catCharger();
     if (tab === "wa" && !wa) waCharger();
     if (tab === "reseaux" && !soc) socCharger();
   }
@@ -175,6 +176,53 @@
       <h2>E-mails prêts — ${esc(kit.apps[A_])}</h2>${ml}
       <h2>Documents</h2>${dd}${kitJoint.length ? `<p class="muted">${kitJoint.length} document(s) seront joints à l'envoi. <button data-act="kjoinclr">Tout retirer</button></p>` : ""}
       <h2>Liens et réseaux</h2><div class="row" style="flex-wrap:wrap">${liens.map(([l, u]) => `<button data-act="kurl" data-u="${esc(u)}">🔗 ${esc(l)}</button>`).join("")}<button data-act="kreseaux">📣 Publications réseaux de ${esc(kit.apps[A_])}</button></div>`;
+  }
+  // ---------- kit commercial : catalogue de tout ce que les applications ont livré, actualisation depuis GitHub, aperçu et impression ----------
+  async function catCharger() { const r = await api("kit_etat"); if (r.ok) { kc = r; if (tab === "catalogue" && !saisie()) draw(); } }
+  const KCT = { presentation: "Présentation", manuel: "Manuel", flyer: "Flyer", depliant: "Dépliant", autre: "Autre", premier: "E-mail : premier contact", direction: "E-mail : version direction", relance: "E-mail : relance", court: "Message court" };
+  const KCO = ["presentation", "manuel", "flyer", "depliant", "autre", "premier", "direction", "relance", "court"];
+  const kcLg = { fr: "FR", en: "EN", ar: "عر" };
+  function kcItems(app) {
+    const it = [];
+    kc.docs.filter((d) => d.app === app).forEach((d) => it.push({ k: "doc", app, type: d.type, lang: d.lang, f: d.f, t: d.t, ko: d.k }));
+    kc.emails.filter((e) => e.app === app).forEach((e) => it.push({ k: "mail", app, type: e.type, lang: e.lang, f: e.f, sujet: e.sujet, format: e.format }));
+    return it.sort((a, b) => KCO.indexOf(a.type) - KCO.indexOf(b.type) || ["fr", "en", "ar"].indexOf(a.lang) - ["fr", "en", "ar"].indexOf(b.lang) || a.f.localeCompare(b.f));
+  }
+  function vCat() {
+    if (!kc) return `<h1>Kit commercial</h1><p class="muted">Chargement…</p>`;
+    const chips = Object.entries(kc.apps).map(([id, nom]) => `<button data-act="kcapp" data-id="${id}" class="${id === kcApp ? "on p" : ""}">${esc(nom)} <span class="muted">${kcItems(id).length}</span></button>`).join(" ");
+    const it = kcItems(kcApp), m = kc.maj[kcApp], peut = kc.sync.includes(kcApp);
+    const quand = m ? new Date(m.d).toLocaleString("fr-FR") : "jamais";
+    const lignes = KCO.filter((t) => it.some((x) => x.type === t)).map((t) => `<tr><td><b>${KCT[t]}</b></td><td>${["fr", "en", "ar"].map((l) => it.filter((x) => x.type === t && x.lang === l).map((x) => `<button data-act="kcvoir" data-f="${esc(x.f)}" title="${esc(x.k === "doc" ? x.f + " · " + x.ko + " Ko · " + new Date(x.t * 1000).toLocaleDateString("fr-FR") : x.sujet || x.f)}">${kcLg[l]} 👁</button>`).join(" ") || `<span class="muted">${kcLg[l]} —</span>`).join(" &nbsp; ")}</td></tr>`).join("");
+    return `<h1>Kit commercial</h1><p class="muted">Tout ce que chaque application a livré (présentations, manuels, flyers, dépliants, e-mails) au même endroit. « Actualiser » télécharge la dernière version depuis GitHub. Cliquez 👁 pour voir, vérifier et imprimer.</p>
+      <div class="row" style="flex-wrap:wrap;margin-bottom:10px">${chips}</div>
+      <div class="row" style="margin-bottom:8px"><button class="p" data-act="kcsync" data-id="${kcApp}" ${peut && !kcBusy[kcApp] ? "" : "disabled"}>${kcBusy[kcApp] ? "Actualisation…" : "↻ Actualiser " + esc(kc.apps[kcApp])}</button><button data-act="kcsyncall" ${Object.keys(kcBusy).length ? "disabled" : ""}>↻ Tout actualiser</button><span class="muted">Dernière actualisation : ${esc(quand)}${m ? ` · ${m.n} nouveau(x), ${m.m} mis à jour${m.e ? `, <span style="color:var(--bad,#c0392b)">${m.e} erreur(s)</span>` : ""}` : ""}</span></div>
+      ${peut ? "" : `<p class="muted">Pas d'actualisation automatique pour cette application (son kit n'est pas encore dans son dépôt).</p>`}
+      ${kcMsg ? `<div class="card" style="white-space:pre-wrap">${esc(kcMsg)}</div>` : ""}
+      ${it.length ? `<table><tr><th>Élément</th><th>FR · EN · عر</th></tr>${lignes}</table>` : `<p class="muted">Rien dans le kit de ${esc(kc.apps[kcApp])} pour l'instant.</p>`}
+      <details style="margin-top:14px"><summary><b>Jeton GitHub</b> ${kc.jeton ? pill("ok", "enregistré") : pill("warn", "non enregistré")}</summary>
+        <p class="muted">Les dépôts passeront en privé : l'actualisation a alors besoin d'un jeton <b>en lecture seule</b>. Sur GitHub : Settings → Developer settings → Fine-grained tokens → accès aux seuls dépôts des applications, permission « Contents : Read-only ». Collez-le ici : il est chiffré sur le serveur et jamais réaffiché. Tant que les dépôts sont publics, il n'est pas nécessaire.</p>
+        <div class="row"><input id="kctok" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_…" style="max-width:420px"><button data-act="kctoksave">Enregistrer</button>${kc.jeton ? `<button data-act="kctokdel">Retirer</button>` : ""}</div></details>
+      ${kcVue ? kcModal() : ""}`;
+  }
+  let kcMsg = "";
+  function kcModal() {
+    const v = kcVue, x = v.items[v.i], tit = `${esc(kc.apps[x.app])} — ${esc(KCT[x.type] || x.type)} (${kcLg[x.lang]})`;
+    const corps = x.k === "mail" ? (v.html != null ? `<iframe sandbox="" srcdoc="${esc(v.html)}" style="width:100%;height:68vh;border:1px solid var(--line,#ccc);background:#fff;border-radius:8px"></iframe>` : `<p class="muted">Chargement…</p>`)
+      : `<div class="card" style="text-align:center;padding:36px 12px"><div style="font-size:3rem">${/\.pptx$/.test(x.f) ? "📊" : "📄"}</div><p><b>${esc(x.f)}</b></p><p class="muted">${x.ko} Ko · ${esc(new Date(x.t * 1000).toLocaleDateString("fr-FR"))}</p><p class="muted">${/\.pptx$/.test(x.f) ? "Une présentation PowerPoint s'ouvre dans PowerPoint (téléchargement)." : "Le PDF s'ouvre dans un nouvel onglet : le visualiseur du navigateur permet de le lire et de l'imprimer."}</p></div>`;
+    return `<div class="modal" data-act="kcclose"><div class="mbox" style="max-width:920px"><div class="row"><button data-act="kcnav" data-d="-1" ${v.i ? "" : "disabled"}>◀</button><b>${tit}</b> <span class="muted">${v.i + 1} / ${v.items.length}</span><button data-act="kcnav" data-d="1" ${v.i < v.items.length - 1 ? "" : "disabled"}>▶</button><span class="sp"></span><button class="p" data-act="kcprint">🖨 Imprimer</button><button data-act="kcdl">⬇ ${x.k === "doc" ? "Télécharger" : "Copier le texte"}</button><button data-act="kcclose">✕</button></div>${x.k === "mail" && v.sujet ? `<p class="muted" style="margin:6px 0">Objet : ${esc(v.sujet)}</p>` : ""}${corps}</div></div>`;
+  }
+  async function kcCharge() {
+    const v = kcVue, x = v.items[v.i]; v.html = null; v.sujet = ""; draw();
+    if (x.k !== "mail") return;
+    const r = await api("kit_mail", { f: x.f, prenom: "[Prénom]", commerce: "[Nom du commerce]", docs: [] });
+    if (kcVue === v && v.items[v.i] === x) { if (r.ok) { v.sujet = r.sujet; v.html = r.format === "html" ? r.html : "<pre style=\"white-space:pre-wrap;font:15px/1.5 sans-serif;padding:16px\">" + esc(r.texte) + "</pre>"; v.texte = r.texte; } else v.html = "<p>Aperçu impossible</p>"; draw(); }
+  }
+  async function kcSync(id) {
+    kcBusy[id] = 1; draw();
+    const r = await api("kit_sync", { app: id }); delete kcBusy[id];
+    kcMsg = r.ok ? `${kc.apps[id]} : ${r.nouveaux} nouveau(x), ${r.maj} mis à jour, ${r.inchanges} inchangé(s)` + (r.erreurs.length ? "\nErreurs : " + r.erreurs.join(" ; ") : "") + (r.ignores.length ? "\nIgnorés : " + r.ignores.join(" ; ") : "") : `${kc.apps[id]} : impossible (${r.err || "erreur"}). Si le dépôt est privé, enregistrez un jeton GitHub ci-dessous.`;
+    await catCharger(); return r;
   }
   // ---------- WhatsApp de la vitrine : activer / désactiver ----------
   async function waCharger() { const r = await api("wa_get"); if (r.ok) { wa = r; if (tab === "wa" && !saisie()) draw(); } }
@@ -744,6 +792,21 @@
       case "secdone": secuCodes = null; return draw();
       case "secnew": { const r = await api("totp_recup", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secuCodes = r.codes; secu.totp = r.totp; secuCharger(); draw(); } else toast("Code incorrect"); return; }
       case "secoff": { if (!confirm("Désactiver la double authentification ?")) return; const r = await api("totp_off", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secu.totp = r.totp; secuCharger(); draw(); toast("Double authentification désactivée"); } else toast("Code incorrect"); return; }
+      case "kcapp": kcApp = d.id; kcMsg = ""; return draw();
+      case "kcsync": await kcSync(d.id); return;
+      case "kcsyncall": { kcMsg = ""; let t = ""; for (const id of kc.sync) { await kcSync(id); t += kcMsg + "\n"; } kcMsg = t.trim(); return draw(); }
+      case "kctoksave": { const v = ($("#kctok").value || "").trim(); const r = await api("kit_token", { token: v }); if (r.ok) { toast(v ? "Jeton enregistré" : "Rien à enregistrer"); catCharger(); } else toast("Jeton invalide"); return; }
+      case "kctokdel": { if (!confirm("Retirer le jeton GitHub ?")) return; await api("kit_token", { token: "" }); catCharger(); return; }
+      case "kcvoir": { const items = kcItems(kcApp); kcVue = { items, i: Math.max(0, items.findIndex((x) => x.f === d.f)) }; kcCharge(); return; }
+      case "kcclose": if (t.classList.contains("modal") && e.target !== t) return; kcVue = null; return draw();
+      case "kcnav": { const v = kcVue; v.i = Math.max(0, Math.min(v.items.length - 1, v.i + Number(d.d))); kcCharge(); return; }
+      case "kcdl": { const x = kcVue.items[kcVue.i]; if (x.k === "mail") { try { await navigator.clipboard.writeText(kcVue.texte || ""); toast("Texte copié"); } catch (z) { toast("Copie impossible"); } return; }
+        const r = await api("doc_link", { f: x.f, jours: 1 }); if (r.ok) location.href = r.url; else toast("Lien impossible"); return; }
+      case "kcprint": { const x = kcVue.items[kcVue.i]; const w = window.open("about:blank", "_blank");
+        if (!w) { toast("Autorisez les fenêtres pour imprimer"); return; }
+        if (x.k === "mail") { if (kcVue.html == null) { w.close(); return; } w.document.open(); w.document.write(kcVue.html); w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (z) {} }, 500); return; }
+        const r = await api("doc_link", { f: x.f, jours: 1 }); if (!r.ok) { w.close(); toast("Lien impossible"); return; }
+        w.location = r.url + (/\.pdf$/.test(x.f) ? "&v=1" : ""); return; }
       case "kapp": kitApp = d.id; kitJoint = []; return draw();
       case "kjoin": kitJoint = kitJoint.includes(d.f) ? kitJoint.filter((x) => x !== d.f) : kitJoint.concat(d.f); return draw();
       case "kjoinclr": kitJoint = []; return draw();
