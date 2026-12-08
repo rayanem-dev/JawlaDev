@@ -41,6 +41,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
   const note = (r) => (r.notes ? esc(T(r.notes, lang)) : "");
   const vline = (r) => `<li><span class="vtag">${esc(r.version)}</span>${r.notes ? " " + note(r) : ""}</li>`;
   let shot = {};   // capture affichée par appli
+  let hbSel = -1;
   let srvSel = -1;  // capacité « Serveurs » sélectionnée
   let svc = -1;    // service sélectionné
 
@@ -80,6 +81,19 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
       <div class="formwrap solo">${formHtml(t, { fixed: true, app: "sur-mesure", title: t.dev_form, motif: "projet", besoin: true })}</div>`;
   }
   const SRVSVG = `<svg class="devsvg srvsvg" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="9" width="44" height="14" rx="3" stroke="#fff" stroke-width="3"/><rect x="10" y="26" width="44" height="14" rx="3" stroke="#7CC4F2" stroke-width="3"/><rect x="10" y="43" width="44" height="12" rx="3" stroke="#FF7E2C" stroke-width="3"/></g><g class="dn"><circle cx="18" cy="16" r="2.6" fill="#4ADE80"/><circle cx="18" cy="33" r="2.6" fill="#4ADE80"/><circle cx="18" cy="49" r="2.6" fill="#4ADE80"/></g><g stroke="#ffffffaa" stroke-width="2.4" stroke-linecap="round"><path d="M32 16h14M32 33h14M32 49h14"/></g></svg>`;
+  const HBSVG = `<svg class="devsvg hbsvg" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 44a11 11 0 0 1-1-21.9A14 14 0 0 1 44 20a12 12 0 0 1 2 24z" stroke="#fff" stroke-width="3"/><circle cx="32" cy="38" r="9" stroke="#7CC4F2" stroke-width="2.6"/><path d="M23 38h18M32 29c-4 5-4 13 0 18M32 29c4 5 4 13 0 18" stroke="#FF7E2C" stroke-width="2.2"/></g><g class="dn"><circle cx="50" cy="12" r="2.6" fill="#4ADE80"/><circle cx="14" cy="14" r="2.6" fill="#4ADE80"/><circle cx="54" cy="46" r="2.6" fill="#4ADE80"/></g></svg>`;
+  const HBBG = "linear-gradient(150deg,#0B1F4A 0%,#3B5BDB 60%,#7CC4F2 140%)";
+  function hbView(t) {
+    const pts = ["1", "2", "3", "4", "5", "6"].map((n) => [t["hb" + n + "i"], t["hb" + n + "t"], t["hb" + n]]);
+    return `<div class="page-h"><span class="ic devic" style="--c:${HBBG}">${HBSVG}</span><div><h1>${t.hb}</h1><p>${esc(t.hbSub)}</p></div></div>
+      <p class="lead devlead">${esc(t.hbText)}</p>
+      <div class="tiles">${pts.map((x, i) => `
+        <button class="tile" data-hb="${i}"><span class="ic" style="--c:${i === hbSel ? "#1F2230" : "#3B5BDB"}">${x[0]}</span><span class="tn">${esc(x[1])}</span></button>`).join("")}</div>
+      ${pts[hbSel] ? `<div class="panel"><h2>${esc(pts[hbSel][1])}</h2><p>${esc(pts[hbSel][2])}</p></div>` : ""}
+      <p class="lead devlead">${esc(t.hbQuote)}</p>
+      <div class="formwrap solo">${formHtml(t, { fixed: true, app: "hebergement", title: t.hb_form, motif: "hebergement", besoin: ["hb_t1", "hb_t2", "hb_t3", "hb_t4", "hb_t5", "hb_t6", "hb_t7"] })}</div>
+      <p class="lead devlead"><a href="#serveurs">${esc(t.hbLink)}</a></p>`;
+  }
   function srvView(t) {
     const pts = ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => [t["sv" + n + "i"], t["sv" + n + "t"], t["sv" + n]]);
     return `<div class="page-h"><span class="ic devic" style="--c:linear-gradient(150deg,#06222E 0%,#0F766E 60%,#4ADE80 140%)">${SRVSVG}</span><div><h1>${t.srv}</h1><p>${esc(t.srvSub)}</p></div></div>
@@ -88,7 +102,8 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
         <button class="tile" data-srv="${i}"><span class="ic" style="--c:${i === srvSel ? "#1F2230" : "#0F766E"}">${x[0]}</span><span class="tn">${esc(x[1])}</span></button>`).join("")}</div>
       ${pts[srvSel] ? `<div class="panel"><h2>${esc(pts[srvSel][1])}</h2><p>${esc(pts[srvSel][2])}</p></div>` : ""}
       <p class="lead devlead">${esc(t.srvQuote)}</p>
-      <div class="formwrap solo">${formHtml(t, { fixed: true, app: "serveurs", title: t.srv_form, motif: "serveur", besoin: ["sv_t1", "sv_t2", "sv_t3", "sv_t4", "sv_t5", "sv_t6", "sv_t7"] })}</div>`;
+      <div class="formwrap solo">${formHtml(t, { fixed: true, app: "serveurs", title: t.srv_form, motif: "serveur", besoin: ["sv_t1", "sv_t2", "sv_t3", "sv_t4", "sv_t5", "sv_t6", "sv_t7"] })}</div>
+      <p class="lead devlead"><a href="#hebergement">${esc(t.srvLink)}</a></p>`;
   }
   function home(t) {
     return `<div class="lockup"><img src="assets/img/jawladev-logo.png" alt="${esc(P.brand)} — Development Solutions"></div>
@@ -100,6 +115,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
         ${tile("developpement", "linear-gradient(150deg,#0B2545 0%,#0D5E8C 60%,#FF7E2C 140%)", DEVSVG, t.dev, "", i18nTip("tipDev"), " dev")}
         ${tile("serveurs", "linear-gradient(150deg,#06222E 0%,#0F766E 60%,#4ADE80 140%)", SRVSVG, t.srv, "", i18nTip("tipSrv"), " dev srv")}
+        ${tile("hebergement", HBBG, HBSVG, t.hb, "", i18nTip("tipHb"), " dev hb")}
         ${tile("services", "#F59E0B", "💼", t.services, "", i18nTip("tipServices"))}
         ${tile("contact", "#E5584F", "✉️", t.contact, "", i18nTip("tipContact"))}
       </div>`;
@@ -284,7 +300,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
   // Formulaire de contact : sur la page Contact (avec sélecteur d'application) et au bas de chaque fiche (application fixée)
   // Type de demande : information / démonstration / évaluation (choisi par le visiteur ; « soutien » reste fixe)
   function motifField(t, o) {
-    const L = { info: t.m_info, demo: t.m_demo, evaluation: t.m_eval }, ms = o.motifs || (["soutien", "projet", "serveur"].includes(o.motif) ? [] : ["info", "demo", "evaluation"]);
+    const L = { info: t.m_info, demo: t.m_demo, evaluation: t.m_eval }, ms = o.motifs || (["soutien", "projet", "serveur", "hebergement"].includes(o.motif) ? [] : ["info", "demo", "evaluation"]);
     if (ms.length < 2) return o.motif ? `<input type="hidden" name="motif" value="${esc(o.motif)}">` : "";
     const cur = ms.includes(o.motif) ? o.motif : o.fixed ? ms[0] : "info";
     return `<label>${t.f_motif}<select name="motif">${ms.map((m) => `<option value="${m}"${m === cur ? " selected" : ""}>${esc(L[m])}</option>`).join("")}</select></label>`;
@@ -365,6 +381,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     else if (r === "works") { html = worksView(t); name = t.works; }
     else if (r === "developpement") { html = devView(t); name = t.dev; }
     else if (r === "serveurs") { html = srvView(t); name = t.srv; }
+    else if (r === "hebergement") { html = hbView(t); name = t.hb; }
     else if (r === "services") { html = servicesView(t); name = t.services; }
     else if (r.split("/")[0] === "contact") {
       const seg = r.split("/"), ca = P.apps.find((x) => x.id === seg[1]);
@@ -480,6 +497,8 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     if (th) { shot[th.dataset.app] = +th.dataset.i; render(); return; }
     const sr = e.target.closest("[data-srv]");
     if (sr) { srvSel = +sr.dataset.srv; render(); return; }
+    const hbb = e.target.closest("[data-hb]");
+    if (hbb) { hbSel = +hbb.dataset.hb; render(); return; }
     const sv = e.target.closest("[data-svc]");
     if (sv) { svc = +sv.dataset.svc; render(); return; }
     const z = e.target.closest("[data-zoom]");
@@ -493,7 +512,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     if (e.target === lb || e.target.id === "lbx") closeLb();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeLb(); closeNews(); } });
-  window.addEventListener("hashchange", () => { svc = -1; srvSel = -1; drawer = null; render(); window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { svc = -1; srvSel = -1; hbSel = -1; drawer = null; render(); window.scrollTo(0, 0); });
 
   // ----- bas de page (brique « basdepage » du dépôt lib, copiée telle quelle dans assets/) -----
   const BDP_TITRES = {

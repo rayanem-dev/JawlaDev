@@ -114,7 +114,7 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 .corner{position:absolute;top:6px;inset-inline-end:6px;z-index:2;background:var(--amber);color:#1B1D23;font:800 .62rem/1 system-ui,sans-serif;font-style:normal;padding:3px 6px;border-radius:99px}
 .pct-txt{font-weight:800;color:var(--muted);margin-inline-start:6px}
 .page-h .pbar{height:5px}
-.sts .st{white-space:nowrap}
+.sts .st{white-space:nowrap;padding:1px 7px;font-size:.7rem}
 
 /* Nouveautés : pastille « Nouveau », bloc et panneau latéral */
 .st.new{background:#E5584F;color:#fff}
@@ -287,6 +287,7 @@ html[lang=ar] .sp .spgh,html[lang=ar] .sp .spgh span,html[lang=ar] .sp .spgh b{f
 /* Icône « Développement » : circuit et chevrons aux couleurs du logo JawlaDev */
 .tile.dev .ic,.devic{box-shadow:0 0 0 2px #FF7E2C66,0 10px 24px rgb(13 94 140/.45)}
 .tile.srv .ic,.srv .devic{box-shadow:0 0 0 2px #4ADE8066,0 10px 24px rgb(15 118 110/.45)}
+.tile.hb .ic,.hb .devic{box-shadow:0 0 0 2px #7CC4F266,0 10px 24px rgb(59 91 219/.45)}
 .devsvg{position:relative;z-index:1;width:70%;height:70%}
 .devsvg .dn circle{animation:devNode 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
 .devsvg .dn circle:nth-child(2){animation-delay:.6s}.devsvg .dn circle:nth-child(3){animation-delay:1.2s}.devsvg .dn circle:nth-child(4){animation-delay:1.8s}

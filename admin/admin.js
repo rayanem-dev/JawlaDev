@@ -493,7 +493,7 @@
 
 
   // ---------- ventes ----------
-  const MOTIFS = { evaluation: "Période d'évaluation", demo: "Démonstration", info: "Information", soutien: "Soutien", projet: "Développement sur mesure", serveur: "Serveurs et infrastructure" };
+  const MOTIFS = { evaluation: "Période d'évaluation", demo: "Démonstration", info: "Information", soutien: "Soutien", projet: "Développement sur mesure", serveur: "Serveurs et infrastructure", hebergement: "Hébergement et domaines" };
   // Infobulle : ce que le prospect a demandé (application, type de demande, message), au survol ou au toucher
   const infoBulle = (p) => { const m = String(p.notes || "").trim(); if (!m && !p.motif) return ""; const t = (p.motif ? MOTIFS[p.motif] || p.motif : "Message") + (p.app ? " · " + (NOMP[p.app] || p.app) : "") + (m ? "\n\n" + m.slice(0, 600) : ""); return ` <span class="tipb" tabindex="0" data-t="${esc(t)}">💬</span>`; };
   const filtrer = () => prospects.filter((p) => !!p.archive === filt.archive && (!filt.statut || p.statut === filt.statut) && (!filt.app || p.app === filt.app)
