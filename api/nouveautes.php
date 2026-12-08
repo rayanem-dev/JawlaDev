@@ -4,7 +4,7 @@
 declare(strict_types=1);
 require __DIR__ . '/_lib.php';
 header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: public, max-age=300'); header('X-Content-Type-Options: nosniff');
-const SOURCES = ['insaat' => 'https://insaat.jawladev.com/nouveautes.json'];   // liste fermée : aucune adresse saisie par l'utilisateur
+const SOURCES = ['siraj' => 'https://siraj.jawladev.com/nouveautes.json', 'sijil' => 'https://sijil.jawladev.com/nouveautes.json', 'mahd' => 'https://mahd.jawladev.com/nouveautes.json', 'boutika' => 'https://boutika.jawladev.com/nouveautes.json', 'pompa' => 'https://pompa.jawladev.com/nouveautes.json', 'horeca' => 'https://horeca.jawladev.com/nouveautes.json', 'insaat' => 'https://insaat.jawladev.com/nouveautes.json', 'darsy' => 'https://darsy.jawladev.com/nouveautes.json', 'domino' => 'https://domino.jawladev.com/nouveautes.json'];   // liste fermée : aucune adresse saisie par l'utilisateur
 $app = (string)($_GET['app'] ?? ''); if (!isset(SOURCES[$app])) { echo '{"ok":false}'; exit; }
 // Dernières récitations ajoutées (liste publique du site, lue avec le jeton normal de la page, comme le ferait un navigateur)
 if (($_GET['k'] ?? '') === 'albums') {
