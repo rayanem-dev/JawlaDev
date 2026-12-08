@@ -41,7 +41,9 @@ foreach ((array)($j['versions'] ?? []) as $v) {
   $notes = [];
   foreach (['fr', 'en', 'ar'] as $l) {
     $items = array_values(array_filter(array_map(fn($x) => trim((string)$x), (array)($v[$l] ?? [])), fn($x) => $x !== '' && !preg_match($technique, $x)));
-    $notes[$l] = $items ? mb_substr(implode(' ; ', $items), 0, 400) : $general[$l];
+    $t = $items ? implode(' ; ', $items) : '';
+    if (mb_strlen($t) > 400) { $t = mb_substr($t, 0, 400); $c = max(mb_strrpos($t, ' ; ') ?: 0, mb_strrpos($t, '. ') ?: 0, mb_strrpos($t, ' ') ?: 0); $t = rtrim(mb_substr($t, 0, $c > 150 ? $c : 400), " ;,.") . '…'; }
+    $notes[$l] = $t !== '' ? $t : $general[$l];
   }
   $out[] = ['version' => (string)$v['version'], 'date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($v['date'] ?? '')) ? $v['date'] : '', 'notes' => $notes];
 }
