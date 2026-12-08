@@ -133,3 +133,5 @@ Menu **Kit commercial** : catalogue par application de tout ce qui a été livr�
 
 ### Jana ouverte (07/12)
 Fiche `jana` passée de `upcoming` à `apps` (bêta : version 0.9.x, jamais essayée sur matériel réel). Logiciel **Windows** : pas de bouton « Ouvrir », pas de `feed` / `liveLogo` (le service `jana.jawladev.com` n'a pas de page publique : racine 403, pas de `version.json`) ; démo et évaluation passent par le formulaire (`jana` n'a pas de boîte propre : adresse affichée `contact@`). Texte de la fiche tiré du README et du journal des versions de Jana ; **aucune capture ni kit** (rien de livré) : à demander à la session Jana (captures sans donnée réelle, présentation, e-mails) puis `outils/kit-import.py` / « Actualiser ». Retirer `stage` quand elle sera éprouvée en magasin.
+
+Kit Mahd mis à jour le 08/12 : flyers et dépliants enrichis, nouvelles **affiches A3** FR / EN / AR (type « Affiche A3 » du catalogue), e-mails.

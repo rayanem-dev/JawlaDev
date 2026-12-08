@@ -11,7 +11,7 @@ function kit_docs(): array {
   $out = [];
   foreach (glob(__DIR__ . '/../assets/docs/*.{pdf,pptx,docx,xlsx}', GLOB_BRACE) ?: [] as $p) {
     $f = basename($p); $app = strtolower(explode('-', $f)[0]); if (!isset(KIT_APPS[$app])) continue;
-    $t = strtolower($f); $type = str_contains($t, 'presentation') ? 'presentation' : (str_contains($t, 'manuel') ? 'manuel' : (str_contains($t, 'flyer') ? 'flyer' : (str_contains($t, 'depliant') ? 'depliant' : 'autre')));
+    $t = strtolower($f); $type = str_contains($t, 'presentation') ? 'presentation' : (str_contains($t, 'manuel') ? 'manuel' : (str_contains($t, 'flyer') ? 'flyer' : (str_contains($t, 'depliant') ? 'depliant' : (str_contains($t, 'affiche') ? 'affiche' : 'autre'))));
     $lang = preg_match('/-(fr|en|ar)\b/', $t, $m) ? $m[1] : 'fr';
     $out[] = ['app' => $app, 'f' => $f, 'type' => $type, 'lang' => $lang];
   }

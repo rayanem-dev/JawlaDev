@@ -151,7 +151,7 @@
   // ---------- devis, licences et visites ----------
   // ---------- boîte à outils : e-mails prêts, documents, par application ----------
   const KT = { premier: "Premier contact", direction: "Version direction", relance: "Relance", court: "Message court (WhatsApp / SMS)", presentation: "Présentation" };
-  const KD = { presentation: "Présentation", manuel: "Manuel", flyer: "Flyer", depliant: "Dépliant", autre: "Autre" };
+  const KD = { presentation: "Présentation", manuel: "Manuel", flyer: "Flyer", depliant: "Dépliant", affiche: "Affiche A3", autre: "Autre" };
   async function kitCharger() { const r = await api("kit_get"); if (r.ok) { kit = r; if (tab === "outils" && !saisie()) draw(); } }
   function kitLire() { if (!$("#kdto")) return; kitDest.a = $("#kdto").value.trim(); kitDest.prenom = $("#kdpre").value.trim(); kitDest.commerce = $("#kdcom").value.trim(); }
   function vKit() {
@@ -168,7 +168,7 @@
     const ml = ty.length ? `<table><tr><th>E-mail</th>${["fr", "en", "ar"].map((l) => `<th>${lg(l)}</th>`).join("")}</tr>${ty.map((t) => `<tr><td><b>${KT[t]}</b></td>${["fr", "en", "ar"].map((l) => { const e = mails.find((x) => x.type === t && x.lang === l); if (!e) return `<td class="muted">—</td>`; return `<td style="white-space:nowrap"><button data-act="kprev" data-f="${esc(e.f)}" title="Aperçu">👁</button> ${e.format === "html" && t !== "court" ? `<button class="p" data-act="ksend" data-f="${esc(e.f)}" title="Envoyer à ce destinataire">✉ Envoyer</button> ` : ""}<button data-act="kcopy" data-f="${esc(e.f)}" title="Copier le message">📋</button></td>`; }).join("")}</tr>`).join("")}</table>
       <p class="muted">👁 aperçu · ✉ envoi direct depuis la boîte ${esc(A_)}@jawladev.com (la fiche du prospect est mise à jour) · 📋 copie le message tel quel pour le coller dans Gmail, WhatsApp ou un SMS. Les documents « joints » ci-dessous sont ajoutés à l'e-mail sous forme de liens sécurisés (30 jours).</p>`
       : `<p class="muted">Aucun e-mail livré pour cette application : demandez à sa session de faire son kit commercial (e-mails), puis relancez l'import (<code>python3 outils/kit-import.py</code>).</p>`;
-    const dd = docs.length ? `<table><tr><th>Document</th><th>Langues</th></tr>${["presentation", "manuel", "flyer", "depliant", "autre"].filter((t) => docs.some((d) => d.type === t)).map((t) => `<tr><td><b>${KD[t]}</b></td><td>${["fr", "en", "ar"].map((l) => docs.filter((d) => d.type === t && d.lang === l).map((d) => `<span style="white-space:nowrap">${lg(l)} <button data-act="doclink" data-f="${esc(d.f)}" title="Copier un lien sécurisé (30 jours)">🔗</button> <button data-act="kjoin" data-f="${esc(d.f)}" class="${kitJoint.includes(d.f) ? "p" : ""}">${kitJoint.includes(d.f) ? "✓ Joint" : "＋ Joindre"}</button></span>`).join(" ")).filter(Boolean).join(" &nbsp; ")}</td></tr>`).join("")}</table>` : `<p class="muted">Aucun document livré pour cette application.</p>`;
+    const dd = docs.length ? `<table><tr><th>Document</th><th>Langues</th></tr>${["presentation", "manuel", "flyer", "depliant", "affiche", "autre"].filter((t) => docs.some((d) => d.type === t)).map((t) => `<tr><td><b>${KD[t]}</b></td><td>${["fr", "en", "ar"].map((l) => docs.filter((d) => d.type === t && d.lang === l).map((d) => `<span style="white-space:nowrap">${lg(l)} <button data-act="doclink" data-f="${esc(d.f)}" title="Copier un lien sécurisé (30 jours)">🔗</button> <button data-act="kjoin" data-f="${esc(d.f)}" class="${kitJoint.includes(d.f) ? "p" : ""}">${kitJoint.includes(d.f) ? "✓ Joint" : "＋ Joindre"}</button></span>`).join(" ")).filter(Boolean).join(" &nbsp; ")}</td></tr>`).join("")}</table>` : `<p class="muted">Aucun document livré pour cette application.</p>`;
     const ap = P.apps.find((x) => x.id === A_) || {};
     const liens = [["Fiche sur la vitrine", "https://jawladev.com/#" + A_], ap.url ? ["Application", ap.url] : null, ap.demoUrl ? ["Démo en un clic", ap.demoUrl] : null, ["Formulaire d'évaluation", "https://jawladev.com/#contact/" + A_ + "/evaluation"]].filter(Boolean);
     return `<h1>Boîte à outils</h1><p class="muted">Tout ce qui sert à prospecter ou à accompagner un achat, prêt à l'emploi : choisissez l'application, le destinataire, puis un clic. Les contenus viennent des kits de chaque application.</p>
@@ -180,7 +180,7 @@
   // ---------- kit commercial : catalogue de tout ce que les applications ont livré, actualisation depuis GitHub, aperçu et impression ----------
   async function catCharger() { const r = await api("kit_etat"); if (r.ok) { kc = r; if (tab === "catalogue" && !saisie()) draw(); } }
   const KCT = { presentation: "Présentation", manuel: "Manuel", flyer: "Flyer", depliant: "Dépliant", autre: "Autre", premier: "E-mail : premier contact", direction: "E-mail : version direction", relance: "E-mail : relance", court: "Message court" };
-  const KCO = ["presentation", "manuel", "flyer", "depliant", "autre", "premier", "direction", "relance", "court"];
+  const KCO = ["presentation", "manuel", "flyer", "depliant", "affiche", "autre", "premier", "direction", "relance", "court"];
   const kcLg = { fr: "FR", en: "EN", ar: "عر" };
   function kcItems(app) {
     const it = [];
