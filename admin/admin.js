@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let kc = null, kcApp = "siraj", kcVue = null, kcBusy = {}, pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, filt = { statut: "", app: "", archive: false, q: "" };
+  let kc = null, kcApp = "siraj", kcVue = null, kcBusy = {}, pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, selP = new Set(), filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -241,7 +241,7 @@
   }
   // ---------- sécurité : double authentification et journal ----------
   async function secuCharger() { const r = await api("secu_get"); if (r.ok) { secu = r; if (tab === "secu" && !saisie()) draw(); } }
-  const JR = { connexion: "Connexion", mot_de_passe_ok: "Mot de passe validé", echec_mot_de_passe: "Échec du mot de passe", echec_code_2fa: "Échec du code 2FA", logout: "Déconnexion", totp_init: "2FA : préparation", totp_active: "2FA activée", totp_active_echec: "2FA : activation échouée", totp_off: "2FA désactivée", totp_off_echec: "2FA : désactivation refusée", totp_recup: "Nouveaux codes de secours", totp_recup_echec: "Codes de secours refusés", cle_enregistree: "Clé d'application enregistrée", cle_retiree: "Clé d'application retirée", actualiser: "Lecture des clients", lic_save: "Licence enregistrée", lic_delete: "Licence supprimée", doc_link: "Lien de document créé", bk_run: "Sauvegarde lancée", bk_restore: "Restauration", bk_delete: "Sauvegarde supprimée", bk_download: "Sauvegarde téléchargée", bk_save: "Réglages de sauvegarde", soc_compte: "Compte Telegram", soc_reseau: "Compte réseau social", post_publish: "Publication", pack_envoyer: "Pack envoyé", envoyer: "E-mail envoyé", devis_envoyer: "Devis envoyé", devis_delete: "Devis supprimé", form_save: "Réglages des formulaires", prospect_delete: "Prospect supprimé" };
+  const JR = { connexion: "Connexion", mot_de_passe_ok: "Mot de passe validé", echec_mot_de_passe: "Échec du mot de passe", echec_code_2fa: "Échec du code 2FA", logout: "Déconnexion", totp_init: "2FA : préparation", totp_active: "2FA activée", totp_active_echec: "2FA : activation échouée", totp_off: "2FA désactivée", totp_off_echec: "2FA : désactivation refusée", totp_recup: "Nouveaux codes de secours", totp_recup_echec: "Codes de secours refusés", cle_enregistree: "Clé d'application enregistrée", cle_retiree: "Clé d'application retirée", actualiser: "Lecture des clients", lic_save: "Licence enregistrée", lic_delete: "Licence supprimée", doc_link: "Lien de document créé", bk_run: "Sauvegarde lancée", bk_restore: "Restauration", bk_delete: "Sauvegarde supprimée", bk_download: "Sauvegarde téléchargée", bk_save: "Réglages de sauvegarde", soc_compte: "Compte Telegram", soc_reseau: "Compte réseau social", post_publish: "Publication", pack_envoyer: "Pack envoyé", envoyer: "E-mail envoyé", devis_envoyer: "Devis envoyé", devis_delete: "Devis supprimé", form_save: "Réglages des formulaires", prospect_delete: "Prospect supprimé", prospect_bulk: "Nettoyage des prospects", prospect_delete_groupe: "Prospects supprimés (groupe)", prospect_archive: "Prospects archivés (groupe)" };
   function vSecu() {
     if (!secu) return `<h1>Sécurité</h1><p class="muted">Chargement…</p>`;
     const t = secu.totp, s = secuSetup, c = secuCodes;
@@ -498,6 +498,19 @@
   const infoBulle = (p) => { const m = String(p.notes || "").trim(); if (!m && !p.motif) return ""; const t = (p.motif ? MOTIFS[p.motif] || p.motif : "Message") + (p.app ? " · " + (NOMP[p.app] || p.app) : "") + (m ? "\n\n" + m.slice(0, 600) : ""); return ` <span class="tipb" tabindex="0" data-t="${esc(t)}">💬</span>`; };
   const filtrer = () => prospects.filter((p) => !!p.archive === filt.archive && (!filt.statut || p.statut === filt.statut) && (!filt.app || p.app === filt.app)
     && (!filt.q || [p.nom, p.societe, p.email, p.tel, p.notes].join(" ").toLowerCase().includes(filt.q.toLowerCase())));
+  // Nettoyage : sélection multiple, sélections rapides, archivage et suppression groupés
+  const ANC = 90 * 86400000;
+  const QSEL = { visibles: ["Tous ceux affichés", (p, L) => L.some((x) => x.id === p.id)], archives: ["Archivés", (p) => !!p.archive], perdus: ["Perdus", (p) => p.statut === "perdu"], sansmail: ["Sans e-mail", (p) => !String(p.email || "").trim()], anciens: ["Sans nouvelle depuis 90 jours (non clients)", (p) => p.statut !== "client" && Date.now() - Date.parse(p.maj || p.cree || 0) > ANC], vides: ["Fiches vides (« Nouveau prospect »)", (p) => /^(nouveau prospect|)$/i.test(String(p.nom || "").trim()) && !String(p.email || "").trim()] };
+  function barreSel(L) {
+    const n = selP.size;
+    return `<div class="card selbar" id="selbar"><div class="row"><b>Nettoyage</b><span class="muted">Cochez des fiches, ou sélectionnez d'un clic :</span></div>
+      <div class="row" style="margin:6px 0">${Object.entries(QSEL).map(([k, v]) => `<button data-act="selq" data-q="${k}">${v[0]}</button>`).join("")}</div>
+      <div class="row"><b id="selcount">${n} sélectionnée${n > 1 ? "s" : ""}</b><span class="sp"></span><button data-act="selclear" ${n ? "" : "disabled"}>Désélectionner</button><button data-act="selarch" ${n ? "" : "disabled"}>Archiver</button><button class="d" data-act="seldel" ${n ? "" : "disabled"}>Supprimer…</button></div></div>`;
+  }
+  function majSel() {
+    const n = selP.size, c = document.getElementById("selcount"); if (c) c.textContent = n + " sélectionnée" + (n > 1 ? "s" : "");
+    document.querySelectorAll("#selbar [data-act=selclear],#selbar [data-act=selarch],#selbar [data-act=seldel]").forEach((b) => (b.disabled = !n));
+  }
   function vVentes() {
     const act = prospects.filter((p) => !p.archive);
     const L = filtrer();
@@ -506,8 +519,9 @@
         <div class="kpi ${filt.archive ? "on" : ""}" data-fa="1"><b>${prospects.filter((p) => p.archive).length}</b>Archivés</div></div>
       <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Rechercher…" value="${esc(filt.q)}" style="max-width:260px"><select id="fapp" style="max-width:180px"><option value="">Toutes les applis</option>${SITES.filter((s) => s.id !== "vitrine").map((s) => `<option value="${s.id}" ${filt.app === s.id ? "selected" : ""}>${esc(s.nom)}</option>`).join("")}</select>
         <button class="p" data-act="newp">+ Prospect</button><button data-act="csv">Exporter CSV</button></div>
-      <div class="two" style="grid-template-columns:${sel ? "1.1fr 1fr" : "1fr"}"><div><table><tr><th>Nom</th><th>Appli</th><th>Statut</th><th>Dernier échange</th></tr>
-      ${L.map((p) => `<tr class="clk" data-p="${esc(p.id)}"><td><b>${esc(p.nom || "(sans nom)")}</b>${infoBulle(p)}<div class="muted">${esc(p.societe)} ${esc(p.email)}</div></td><td>${esc(p.app)}</td><td>${pill(p.statut === "client" ? "ok" : p.statut === "perdu" ? "ko" : p.statut === "nouveau" ? "warn" : "", SL[p.statut] || p.statut)}</td><td class="muted">${esc((p.maj || "").slice(0, 10))}${p.source === "formulaire" ? " · formulaire" : ""}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Aucun prospect pour ce filtre.</td></tr>`}</table></div>${sel ? fiche(prospects.find((p) => p.id === sel) || {}) : ""}</div>`;
+      ${barreSel(L)}
+      <div class="two pv ${sel ? "sel" : ""}" style="grid-template-columns:${sel ? "1.1fr 1fr" : "1fr"}"><div class="pl"><table class="ptab"><tr><th data-sp style="width:34px"><input type="checkbox" data-spall title="Tout cocher (liste affichée)" ${L.length && L.every((p) => selP.has(p.id)) ? "checked" : ""}></th><th>Nom</th><th class="hm">Appli</th><th>Statut</th><th class="hm">Dernier échange</th></tr>
+      ${L.map((p) => `<tr class="clk" data-p="${esc(p.id)}"><td data-sp><input type="checkbox" data-spk="${esc(p.id)}" ${selP.has(p.id) ? "checked" : ""}></td><td><b>${esc(p.nom || "(sans nom)")}</b>${infoBulle(p)}<div class="muted">${esc(p.societe)} ${esc(p.email)}</div></td><td class="hm">${esc(p.app)}</td><td>${pill(p.statut === "client" ? "ok" : p.statut === "perdu" ? "ko" : p.statut === "nouveau" ? "warn" : "", SL[p.statut] || p.statut)}</td><td class="muted hm">${esc((p.maj || "").slice(0, 10))}${p.source === "formulaire" ? " · formulaire" : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Aucun prospect pour ce filtre.</td></tr>`}</table></div>${sel ? fiche(prospects.find((p) => p.id === sel) || {}) : ""}</div>`;
   }
   const modele = (p) => {
     const s = SITES.find((x) => x.id === p.app); const nom = s ? s.nom : "nos applications"; const url = s && s.id !== "vitrine" ? (s.fiche && s.fiche.url) || "https://" + s.id + ".jawladev.com/" : "https://jawladev.com/";
@@ -516,7 +530,7 @@
   function fiche(p) {
     if (!p.id) return "";
     const m = modele(p);
-    return `<div class="card" id="fp"><div class="row"><b>${esc(p.nom)}</b><span class="sp"></span><button data-act="close">✕</button></div>
+    return `<div class="card" id="fp"><div class="row"><b>${esc(p.nom)}</b><span class="sp"></span><button data-act="close">← Liste</button></div>
       <div class="two"><div><label>Nom</label><input data-f="nom" value="${esc(p.nom)}"></div><div><label>Société</label><input data-f="societe" value="${esc(p.societe)}"></div>
       <div><label>E-mail</label><input data-f="email" value="${esc(p.email)}"></div><div><label>Téléphone</label><input data-f="tel" value="${esc(p.tel)}"></div>
       <div><label>Application</label><select data-f="app"><option value=""></option>${SITES.filter((s) => s.id !== "vitrine").map((s) => `<option value="${s.id}" ${p.app === s.id ? "selected" : ""}>${esc(s.nom)}</option>`).join("")}</select></div>
@@ -708,6 +722,14 @@
   document.addEventListener("click", async (e) => {
     const pk = e.target.closest("[data-bkpick]");
     if (pk) { e.preventDefault(); const [id, ...r] = pk.dataset.bkpick.split(":"); const i = document.querySelector('[data-bk="' + id + ':dossier"]'); if (i) i.value = r.join(":"); return; }
+    const sp = e.target.closest("[data-sp]");
+    if (sp) {   // cases à cocher des prospects : ne pas ouvrir la fiche
+      const c = e.target.closest("input[data-spk]"), all = e.target.closest("input[data-spall]");
+      if (c) { c.checked ? selP.add(c.dataset.spk) : selP.delete(c.dataset.spk); majSel(); }
+      else if (all) { filtrer().forEach((x) => (all.checked ? selP.add(x.id) : selP.delete(x.id))); return draw(); }
+      else if (e.target === sp) { const i = sp.querySelector("input[data-spk]"); if (i) { i.checked = !i.checked; i.checked ? selP.add(i.dataset.spk) : selP.delete(i.dataset.spk); majSel(); } }
+      return;
+    }
     const t = e.target.closest("button,.kpi,tr.clk,a[data-opp],a[data-tabgo],.modal"); if (!t) return;
     if (tab === "reseaux" && soc) { cmpLire(); serSync(); }
     if (tab === "outils") kitLire();
@@ -863,6 +885,17 @@
       case "tkdel": { const [id, i] = d.id.split(":"); A(id).taches.splice(+i, 1); save(); return draw(); }
       case "newp": { const r = await api("prospect_save", { prospect: { nom: "Nouveau prospect", statut: "nouveau" } }); if (r.ok) { prospects.unshift(r.prospect); sel = r.prospect.id; draw(); } return; }
       case "close": sel = null; return draw();
+      case "selq": { const f = QSEL[d.q][1], L = filtrer(); prospects.forEach((x) => { if (f(x, L)) selP.add(x.id); }); if (d.q === "archives" && !filt.archive) { filt.archive = true; filt.statut = ""; } return draw(); }
+      case "selclear": selP.clear(); return draw();
+      case "selarch": { const ids = [...selP]; if (!ids.length) return; const r = await api("prospect_bulk", { ids, op: "archive" }); if (r.ok) { prospects.forEach((x) => { if (selP.has(x.id)) x.archive = true; }); selP.clear(); toast(r.n + " fiche(s) archivée(s)"); draw(); } else toast("Archivage impossible"); return; }
+      case "seldel": {
+        const ids = [...selP]; if (!ids.length) return;
+        const txt = "Supprimer définitivement " + ids.length + " fiche(s) prospect (historique compris) ?\n\nCette action est irréversible. Pensez à « Exporter CSV » avant.";
+        if (ids.length > 5) { if ((prompt(txt + "\n\nTapez SUPPRIMER pour confirmer :") || "").trim() !== "SUPPRIMER") return toast("Suppression annulée"); } else if (!confirm(txt)) return;
+        const r = await api("prospect_bulk", { ids, op: "delete" });
+        if (r.ok) { prospects = prospects.filter((x) => !selP.has(x.id)); if (selP.has(sel)) sel = null; selP.clear(); toast(r.n + " fiche(s) supprimée(s)"); draw(); } else toast("Suppression impossible");
+        return;
+      }
       case "csv": return csv();
       case "savep": return majP(lire());
       case "arch": if (p) return majP({ id: p.id, archive: !p.archive }, p.archive ? "Désarchivé" : "Archivé"); return;

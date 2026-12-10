@@ -526,6 +526,22 @@ switch ($a) {
     store_update('prospects', fn($l) => array_values(array_filter($l, fn($x) => $x['id'] !== $id)), []);
     json_out(['ok' => true]);
 
+  case 'prospect_bulk':   // archivage / suppression groupés (nettoyage) ; journalisé
+    $ids = array_values(array_unique(array_filter(array_map('strval', (array)($d['ids'] ?? [])), fn($x) => preg_match('/^[A-Za-z0-9_\-]{1,40}$/', $x))));
+    $op = (string)($d['op'] ?? '');
+    if (!$ids || count($ids) > 2000 || !in_array($op, ['delete', 'archive'], true)) json_out(['ok' => false, 'err' => 'demande'], 422);
+    $n = 0; $set = array_flip($ids);
+    store_update('prospects', function ($l) use ($set, $op, &$n) {
+      $l = is_array($l) ? $l : []; $out = [];
+      foreach ($l as $x) {
+        if (isset($set[(string)($x['id'] ?? '')])) { $n++; if ($op === 'archive') { $x['archive'] = true; $x['maj'] = date('c'); $out[] = $x; } }
+        else $out[] = $x;
+      }
+      return $out;
+    }, []);
+    jr_log($op === 'delete' ? 'prospect_delete_groupe' : 'prospect_archive', $n . ' fiches');
+    json_out(['ok' => true, 'n' => $n]);
+
   case 'envoyer':   // e-mail à un prospect, depuis la boîte de l'application choisie
     $de = preg_replace('/[^a-z]/', '', strtolower((string)($d['de'] ?? 'contact')));
     if (!in_array($de, BOITES, true)) json_out(['ok' => false, 'err' => 'boite'], 422);
