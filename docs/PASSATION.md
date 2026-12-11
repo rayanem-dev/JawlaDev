@@ -121,3 +121,6 @@ Voir `CLAUDE.md` (section du même nom). Reste : tester l'envoi réel des e-mail
 
 ## Onglet « Kit commercial » (07/12)
 Voir `CLAUDE.md` (section du même nom) : catalogue, visionneuse + impression, actualisation depuis GitHub (`api/_kitsync.php`, jeton en lecture seule pour les dépôts privés). À tester en production après publication : bouton « Actualiser » (réseau sortant de l'hébergeur vers `api.github.com`), puis enregistrer le jeton quand les dépôts passent en privé.
+
+## Sauvegardes des applications multisites (11/12)
+Voir `CLAUDE.md` (section du même nom). À faire par le propriétaire : créer la tâche cron (toutes les 15 min) `api/sauv-cron.php?t=JETON`, connecter la clé de chaque application dans Clients & licences, puis vérifier le premier cycle de minuit.

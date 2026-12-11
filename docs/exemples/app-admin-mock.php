@@ -50,4 +50,41 @@ if (($uri === '/jawla-admin/v1/evaluation' || $uri === '/jawla-admin/v1/licence'
   }
   $rep = json_encode(['ok' => true, 'client' => $c]); $cl['idem'][$idem] = $rep; $sauve(); echo $rep; exit;
 }
+// Sauvegardes (docs/SAUVEGARDES-MULTISITES.md) : liste, lancement, lien à usage unique, restauration d'UN espace avec garde-fous.
+if (strpos($uri, '/jawla-admin/v1/sauvegarde') === 0 || $uri === '/jawla-admin/v1/restauration') {
+  if (empty($cl['sauv'])) $cl['sauv'] = [
+    ['id' => 'b1', 'espace' => 'SOCDEMO', 'type' => 'auto', 'portee' => 'espace', 'date' => date('c', time() - 86400), 'taille' => 1200000, 'sha256' => hash('sha256', 'b1'), 'version_app' => '3.68.0', 'statut' => 'ok', 'garde' => 'quotidienne'],
+    ['id' => 'b2', 'espace' => 'ADMIN', 'type' => 'auto', 'portee' => 'editeur', 'date' => date('c', time() - 86400), 'taille' => 340000, 'sha256' => hash('sha256', 'b2'), 'version_app' => '3.68.0', 'statut' => 'ok', 'garde' => 'quotidienne']];
+  $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+  if ($uri === '/jawla-admin/v1/sauvegardes' && $m === 'GET') {
+    $der = ''; foreach ($cl['sauv'] as $x) if ($x['type'] === 'auto' && $x['date'] > $der) $der = $x['date'];
+    echo json_encode(['api' => 1, 'app' => $APP, 'sauvegardes' => $cl['sauv'], 'derniere_ok' => $der, 'prochaine' => date('Y-m-d') . 'T00:00:00+01:00']); exit;
+  }
+  if ($uri === '/jawla-admin/v1/sauvegarde' && $m === 'POST') {
+    $idem = (string)($_SERVER['HTTP_X_JD_IDEM'] ?? ''); if (!preg_match('/^[a-f0-9]{16,64}$/', $idem)) refuse(400, 'idem');
+    if (isset($cl['idem'][$idem])) { echo $cl['idem'][$idem]; exit; }
+    $b = json_decode($corps, true); if (!is_array($b)) refuse(400, 'corps');
+    $esp = (string)($b['espace'] ?? 'tous'); $type = ($b['type'] ?? 'auto') === 'manuelle' ? 'manuelle' : 'auto'; $n = 0;
+    foreach (['SOCDEMO' => 'espace', 'ADMIN' => 'editeur'] as $e => $po) if ($esp === 'tous' || $esp === $e) {
+      $id = 'b' . (count($cl['sauv']) + 1);
+      $cl['sauv'][] = ['id' => $id, 'espace' => $e, 'type' => $type, 'portee' => $po, 'date' => date('c'), 'taille' => 1000000, 'sha256' => hash('sha256', $id), 'version_app' => '3.68.0', 'statut' => 'ok', 'garde' => 'quotidienne']; $n++;
+    }
+    if (!$n) refuse(404, 'espace');
+    $rep = json_encode(['ok' => true, 'n' => $n]); $cl['idem'][$idem] = $rep; $sauve(); echo $rep; exit;
+  }
+  if (preg_match('#^/jawla-admin/v1/sauvegardes/([A-Za-z0-9_.\-]+)/fichier$#', $uri, $mm) && $m === 'GET') {
+    $f = null; foreach ($cl['sauv'] as $x) if ($x['id'] === $mm[1]) $f = $x; if (!$f) refuse(404, 'id');
+    $host = ($_SERVER['HTTPS'] ?? '') ? 'https' : 'http'; echo json_encode(['url' => $host . '://' . $_SERVER['HTTP_HOST'] . '/' . $APP . '/jawla-admin/v1/telechargement/' . bin2hex(random_bytes(12)), 'expire_le' => date('c', time() + 300), 'sha256' => $f['sha256'], 'taille' => $f['taille']]); exit;
+  }
+  if ($uri === '/jawla-admin/v1/restauration' && $m === 'POST') {
+    $idem = (string)($_SERVER['HTTP_X_JD_IDEM'] ?? ''); if (!preg_match('/^[a-f0-9]{16,64}$/', $idem)) refuse(400, 'idem');
+    $b = json_decode($corps, true); if (!is_array($b)) refuse(400, 'corps');
+    $f = null; foreach ($cl['sauv'] as $x) if ($x['id'] === ($b['id'] ?? '')) $f = $x; if (!$f) refuse(404, 'id');
+    if (($b['confirme'] ?? '') !== ($b['espace'] ?? '#')) refuse(400, 'confirmation');
+    if ($f['espace'] !== ($b['espace'] ?? '')) refuse(409, 'espace_different');   // jamais entreprise <-> éditeur, jamais un autre espace
+    $avant = 'b' . (count($cl['sauv']) + 1);
+    $cl['sauv'][] = ['id' => $avant, 'espace' => $f['espace'], 'type' => 'avant_restauration', 'portee' => $f['portee'], 'date' => date('c'), 'taille' => 1000000, 'sha256' => hash('sha256', $avant), 'version_app' => '3.68.0', 'statut' => 'ok', 'garde' => 'quotidienne'];
+    $sauve(); echo json_encode(['ok' => true, 'avant' => $avant]); exit;
+  }
+}
 refuse(404, 'absent');

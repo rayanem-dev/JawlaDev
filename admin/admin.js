@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let kc = null, kcApp = "siraj", kcVue = null, kcBusy = {}, pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, selP = new Set(), filt = { statut: "", app: "", archive: false, q: "" };
+  let svAlertes = [], sva = null, svBusy = "", svApp = "", svMsg = "", kc = null, kcApp = "siraj", kcVue = null, kcBusy = {}, pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, selP = new Set(), filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -58,7 +58,7 @@
   async function charger() {
     const r = await api("etat");
     if (!r.ok) return start();
-    suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
+    svAlertes = r.sauv || []; suivi = (r.suivi && !Array.isArray(r.suivi)) ? r.suivi : {}; suivi.apps = suivi.apps || {}; suivi.posts = suivi.posts || [];
     prospects = r.prospects || [];
     comCharger(); socCharger(); appsCharger(); payCharger();
     const sq = await api("seq_get"); if (sq.ok) { seqconf = sq.conf; seqcron = sq.cron; seqcat = sq.catalogue; }
@@ -85,13 +85,14 @@
   function draw() {
     const GR = [["commercial", "Commercial", [["commercial", "Tableau de bord"]]], ["outils", "Boîte à outils", [["outils", "Boîte à outils"]]], ["catalogue", "Kit commercial", [["catalogue", "Kit commercial"]]], ["ventes", "Prospects & devis", [["ventes", "Prospects"], ["devis", "Devis"]]],
       ["licences", "Clients & licences", [["licences", "Clients & licences"], ["paiements", "Paiements"]]], ["reseaux", "Réseaux", [["reseaux", "Réseaux"]]], ["tableau", "Applications", [["tableau", "État des applications"]]],
-      ["reglages", "Réglages", [["forms", "Formulaires"], ["wa", "WhatsApp"], ["sauv", "Sauvegardes"], ["secu", "Sécurité et journal"]]]];
+      ["reglages", "Réglages", [["forms", "Formulaires"], ["wa", "WhatsApp"], ["sauv", "Sauvegardes du site"], ["sauvapps", "Sauvegardes des applications"], ["secu", "Sécurité et journal"]]]];
     const gr = GR.find((g) => g[2].some((v) => v[0] === tab)) || GR[0];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${GR.map(([k, l, v]) => `<button data-tab="${v[0][0]}" class="${gr[0] === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main><div id="sub"></div><div id="m"></div></main>`;
     $("#sub").innerHTML = gr[2].length > 1 ? `<div class="row" style="margin-bottom:12px">${gr[2].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "p" : ""}">${l}</button>`).join("")}</div>` : "";
-    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, paiements: vPay, secu: vSecu, outils: vKit, catalogue: vCat, wa: vWa, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, reseaux: vReseaux }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, paiements: vPay, secu: vSecu, outils: vKit, catalogue: vCat, wa: vWa, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, sauvapps: vSauvApps, reseaux: vReseaux }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
+    if (tab === "sauvapps" && !sva) svCharger();
     if (tab === "secu" && !secu) secuCharger();
     if (tab === "paiements" && !pay) payCharger();
     if (tab === "outils" && !kit) kitCharger();
@@ -132,6 +133,7 @@
     if (soc) ["facebook", "instagram", "linkedin"].forEach((n) => { const a = soc[n]; if (a && a.expire && (Date.parse(a.expire) - Date.now()) / 864e5 < 10) al.push([null, `<a href="#" data-tabgo="reseaux">Jeton ${RN[n]} à renouveler</a> avant le ${esc(a.expire)}`, true]); });
     if (com) { com.licences.filter((x) => x.statut === "actif" && x.fin).forEach((x) => { const r = jRest(x.fin); if (r !== null && r <= 14) al.push([null, `<a href="#" data-tabgo="licences">${esc(x.client)}</a> : ${esc(NOMP[x.prod] || x.prod)} ${r < 0 ? "expiré depuis " + -r + " j" : "se termine dans " + r + " j"}`, true]); });
       com.devis.filter((x) => x.statut === "envoye" && jours(x.envoye) > 7).forEach((x) => al.push([null, `<a href="#" data-tabgo="devis">Devis ${esc(x.num)}</a> envoyé il y a ${Math.floor(jours(x.envoye))} j, sans réponse (${esc(x.client)})`, true])); }
+    svAlertes.forEach(([id, t]) => al.push([null, `<a href="#" data-tabgo="sauvapps">${esc(t)}</a>`, true]));
     SITES.forEach((s) => { const c = checks[s.id]; if (c && !c.enCours && !c.en_ligne) al.push([null, s.nom + " ne répond pas (" + (c.base || "") + ")"]); });
     const activite = [].concat(...all.map((p) => (p.historique || []).map((h) => ({ d: h.d, nom: p.nom || p.email, t: h.txt, type: h.type, id: p.id })))).sort((a, b) => String(b.d).localeCompare(String(a.d))).slice(0, 14);
     const ico = { recu: "📥", envoye: "📤", ouvert: "👁", clic: "🖱", telecharge: "⬇", note: "📝" };
@@ -241,7 +243,7 @@
   }
   // ---------- sécurité : double authentification et journal ----------
   async function secuCharger() { const r = await api("secu_get"); if (r.ok) { secu = r; if (tab === "secu" && !saisie()) draw(); } }
-  const JR = { connexion: "Connexion", mot_de_passe_ok: "Mot de passe validé", echec_mot_de_passe: "Échec du mot de passe", echec_code_2fa: "Échec du code 2FA", logout: "Déconnexion", totp_init: "2FA : préparation", totp_active: "2FA activée", totp_active_echec: "2FA : activation échouée", totp_off: "2FA désactivée", totp_off_echec: "2FA : désactivation refusée", totp_recup: "Nouveaux codes de secours", totp_recup_echec: "Codes de secours refusés", cle_enregistree: "Clé d'application enregistrée", cle_retiree: "Clé d'application retirée", actualiser: "Lecture des clients", lic_save: "Licence enregistrée", lic_delete: "Licence supprimée", doc_link: "Lien de document créé", bk_run: "Sauvegarde lancée", bk_restore: "Restauration", bk_delete: "Sauvegarde supprimée", bk_download: "Sauvegarde téléchargée", bk_save: "Réglages de sauvegarde", soc_compte: "Compte Telegram", soc_reseau: "Compte réseau social", post_publish: "Publication", pack_envoyer: "Pack envoyé", envoyer: "E-mail envoyé", devis_envoyer: "Devis envoyé", devis_delete: "Devis supprimé", form_save: "Réglages des formulaires", prospect_delete: "Prospect supprimé", prospect_bulk: "Nettoyage des prospects", prospect_delete_groupe: "Prospects supprimés (groupe)", prospect_archive: "Prospects archivés (groupe)" };
+  const JR = { connexion: "Connexion", mot_de_passe_ok: "Mot de passe validé", echec_mot_de_passe: "Échec du mot de passe", echec_code_2fa: "Échec du code 2FA", logout: "Déconnexion", totp_init: "2FA : préparation", totp_active: "2FA activée", totp_active_echec: "2FA : activation échouée", totp_off: "2FA désactivée", totp_off_echec: "2FA : désactivation refusée", totp_recup: "Nouveaux codes de secours", totp_recup_echec: "Codes de secours refusés", cle_enregistree: "Clé d'application enregistrée", cle_retiree: "Clé d'application retirée", actualiser: "Lecture des clients", lic_save: "Licence enregistrée", lic_delete: "Licence supprimée", doc_link: "Lien de document créé", bk_run: "Sauvegarde lancée", bk_restore: "Restauration", bk_delete: "Sauvegarde supprimée", bk_download: "Sauvegarde téléchargée", bk_save: "Réglages de sauvegarde", soc_compte: "Compte Telegram", soc_reseau: "Compte réseau social", post_publish: "Publication", pack_envoyer: "Pack envoyé", envoyer: "E-mail envoyé", devis_envoyer: "Devis envoyé", devis_delete: "Devis supprimé", form_save: "Réglages des formulaires", prospect_delete: "Prospect supprimé", prospect_bulk: "Nettoyage des prospects", prospect_delete_groupe: "Prospects supprimés (groupe)", prospect_archive: "Prospects archivés (groupe)", sv_conf: "Programmateur des sauvegardes", sv_run: "Sauvegarde manuelle (application)", sv_lien: "Téléchargement de sauvegarde", sv_restore: "Restauration demandée", sv_restore_ok: "Restauration réussie", sv_restore_echec: "Restauration refusée", sauvegarde_auto: "Sauvegarde automatique", sauvegarde_auto_echec: "Sauvegarde automatique en échec" };
   function vSecu() {
     if (!secu) return `<h1>Sécurité</h1><p class="muted">Chargement…</p>`;
     const t = secu.totp, s = secuSetup, c = secuCodes;
@@ -492,6 +494,32 @@
   }
 
 
+  // ---------- sauvegardes des applications multisites ----------
+  async function svCharger(refresh) { const r = await api("sv_get", { refresh: !!refresh }); if (r.ok) { sva = r; if (!svApp) svApp = Object.keys(r.apps).find((k) => r.etat[k] && r.etat[k].conf) || Object.keys(r.apps)[0]; if (tab === "sauvapps" && !saisie()) draw(); } }
+  const svTaille = (n) => (n == null ? "" : n > 1048576 ? (n / 1048576).toFixed(1) + " Mo" : Math.max(1, Math.round(n / 1024)) + " Ko");
+  const svDate = (d) => { const t = Date.parse(d); return t ? new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : ""; };
+  const SVT = { auto: "Automatique", manuelle: "Manuelle", avant_restauration: "Avant restauration" };
+  function vSauvApps() {
+    if (!sva) return `<h1>Sauvegardes des applications</h1><p class="muted">Chargement…</p>`;
+    const E = sva.etat, ids = Object.keys(sva.apps), a = E[svApp] || {}, lu = a.lu || {}, L = lu.ok ? lu.liste : [];
+    const ko = (id) => { const x = E[id]; if (!x || !x.conf) return ["", "non connectée"]; if (!x.lu || !x.lu.ok) return ["ko", "illisible"]; const d = x.derniere; if (d && !d.ok) return ["ko", "échec"]; const der = x.lu.derniere_ok ? Date.parse(x.lu.derniere_ok) : 0; if (!der) return ["warn", "aucune"]; return Date.now() - der > 26 * 3600e3 ? ["warn", "en retard"] : ["ok", "à jour"]; };
+    const espaces = [...new Set(L.map((x) => x.espace))];
+    return `<h1>Sauvegardes des applications</h1>
+      <p class="muted">Règle : la console programme ; chaque application garde 7 sauvegardes quotidiennes + la dernière de chaque mois (12 mois). Le client ne peut que voir, sauvegarder à la main, télécharger et restaurer son propre espace.</p>
+      <section class="card"><div class="row"><b>Programmateur</b><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="svact" ${sva.conf.actif ? "checked" : ""} style="width:auto"> actif</label><span class="muted">chaque jour à</span><input id="svh" type="time" value="${esc(sva.conf.heure)}" style="width:auto"><span class="muted">(heure d'Alger)</span><button class="p" data-act="svconf">Enregistrer</button></div>
+        <p class="muted" style="margin:8px 0 0">Tâche cron de l'hébergeur (toutes les 15 minutes) : <code dir="ltr" style="word-break:break-all">curl -s "${esc(sva.cron)}"</code> <button data-copy="curl -s &quot;${esc(sva.cron)}&quot;">Copier</button></p>
+        ${svAlertes.length ? `<p style="margin:8px 0 0">${svAlertes.map(([i, t]) => pill("ko", esc(t))).join(" ")}</p>` : ""}</section>
+      <div class="kpis">${ids.map((id) => { const [c, t] = ko(id); const x = E[id]; return `<div class="kpi ${svApp === id ? "on" : ""}" data-svapp="${id}"><b style="font-size:1rem">${esc(sva.apps[id])}</b>${x && x.conf ? pill(c, t) : `<span class="muted">${t}</span>`}</div>`; }).join("")}</div>
+      ${!a.conf ? `<p class="muted">Application non connectée : collez sa clé dans « Clients & licences » (bouton Connecter).</p>` : !lu.ok ? `<p class="muted">Impossible de lire les sauvegardes de ${esc(sva.apps[svApp])} (${esc(lu.err || "erreur")}). ${lu.err === "absent" ? "L'application n'a pas encore publié les routes de sauvegarde." : ""}</p>` : `
+      <div class="row" style="margin:10px 0"><b>${esc(sva.apps[svApp])}</b><span class="muted">${L.length} sauvegarde(s)${lu.derniere_ok ? " · dernière automatique : " + esc(svDate(lu.derniere_ok)) : ""}</span><span class="sp"></span>
+        <select id="svesp" style="width:auto"><option value="tous">Tous les espaces</option>${espaces.map((e) => `<option>${esc(e)}</option>`).join("")}</select>
+        <button class="p" data-act="svrun" ${svBusy ? "disabled" : ""}>${svBusy === "run" ? "Sauvegarde en cours…" : "Sauvegarder maintenant"}</button><button data-act="svref">Actualiser</button></div>
+      ${svMsg ? `<p class="muted">${esc(svMsg)}</p>` : ""}
+      <table><tr><th>Date</th><th>Espace</th><th>Type</th><th class="hm">Portée</th><th class="hm">Taille</th><th class="hm">Version</th><th>Garde</th><th></th></tr>
+      ${L.map((x) => `<tr><td>${esc(svDate(x.date))}</td><td><b>${esc(x.espace)}</b></td><td>${esc(SVT[x.type] || x.type)}</td><td class="hm">${x.portee === "editeur" ? pill("warn", "éditeur") : "entreprise"}</td><td class="hm">${esc(svTaille(x.taille))}</td><td class="hm">${esc(x.version_app)}</td><td>${x.garde === "mensuelle" ? pill("ok", "mensuelle") : "quotidienne"}</td>
+        <td style="white-space:nowrap"><button data-act="svdl" data-id="${esc(x.id)}" ${svBusy ? "disabled" : ""}>⬇</button> <button class="d" data-act="svrest" data-id="${esc(x.id)}" ${svBusy ? "disabled" : ""}>Restaurer…</button></td></tr>`).join("") || `<tr><td colspan="8" class="muted">Aucune sauvegarde.</td></tr>`}</table>
+      <p class="muted">Restaurer ne touche qu'<b>un seul espace</b> : le fichier doit venir du même espace (jamais entreprise ↔ éditeur), le nom de l'espace est à retaper, l'application sauvegarde l'espace cible juste avant. Exige la double authentification ; tout est inscrit au journal.</p>`}`;
+  }
   // ---------- ventes ----------
   const MOTIFS = { evaluation: "Période d'évaluation", demo: "Démonstration", info: "Information", soutien: "Soutien", projet: "Développement sur mesure", serveur: "Serveurs et infrastructure", hebergement: "Hébergement et domaines" };
   // Infobulle : ce que le prospect a demandé (application, type de demande, message), au survol ou au toucher
@@ -739,6 +767,7 @@
     const d = t.dataset;
     if (t.id === "out") { await api("logout", {}); csrf = null; return start(); }
     if (d.tab) { tab = d.tab; sel = null; if (tab === "secu") secu = null; return draw(); }
+    if (d.svapp) { svApp = d.svapp; svMsg = ""; return draw(); }
     if (d.fs !== undefined) { filt.statut = d.fs; filt.archive = false; return draw(); }
     if (d.fa) { filt.archive = !filt.archive; filt.statut = ""; return draw(); }
     if (d.p) { sel = d.p; return draw(); }
@@ -815,6 +844,17 @@
       case "secnew": { const r = await api("totp_recup", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secuCodes = r.codes; secu.totp = r.totp; secuCharger(); draw(); } else toast("Code incorrect"); return; }
       case "secoff": { if (!confirm("Désactiver la double authentification ?")) return; const r = await api("totp_off", { code: ($("#sccode").value || "").trim() }); if (r.ok) { secu.totp = r.totp; secuCharger(); draw(); toast("Double authentification désactivée"); } else toast("Code incorrect"); return; }
       case "kcapp": kcApp = d.id; kcMsg = ""; return draw();
+      case "svconf": { const r = await api("sv_conf", { actif: $("#svact").checked, heure: $("#svh").value }); if (r.ok) { sva.conf = r.conf; toast("Programmateur enregistré"); } else toast("Heure invalide"); return draw(); }
+      case "svref": svMsg = ""; return svCharger(true);
+      case "svrun": { const esp = $("#svesp").value; svBusy = "run"; svMsg = ""; draw(); const r = await api("sv_run", { app: svApp, espace: esp }); svBusy = ""; svMsg = r.ok ? (r.n || 1) + " sauvegarde(s) faite(s)." : r.err === "2fa" ? "Active d'abord la double authentification (Réglages → Sécurité)." : "Échec : " + (r.err || "erreur"); await svCharger(true); return draw(); }
+      case "svdl": { const r = await api("sv_lien", { app: svApp, id: d.id }); if (r.ok) { window.open(r.url, "_blank", "noopener"); toast("Lien à usage unique (5 minutes)"); } else toast(r.err === "2fa" ? "Double authentification requise" : "Lien impossible (" + (r.err || "erreur") + ")"); return; }
+      case "svrest": {
+        const x = (((sva.etat[svApp] || {}).lu || {}).liste || []).find((y) => y.id === d.id); if (!x) return;
+        const nom = (prompt("RESTAURATION de l'espace « " + x.espace + " » (" + (x.portee === "editeur" ? "ÉDITEUR" : "entreprise") + ") de " + sva.apps[svApp] + " avec la sauvegarde du " + svDate(x.date) + ".\n\nLes données actuelles de cet espace seront remplacées (une sauvegarde « avant restauration » est faite juste avant).\n\nRetapez le nom exact de l'espace pour confirmer :") || "").trim();
+        if (!nom) return; if (nom !== x.espace) return toast("Nom différent : restauration annulée");
+        svBusy = "rest"; svMsg = "Restauration en cours…"; draw(); const r = await api("sv_restore", { app: svApp, id: d.id, espace: x.espace, confirme: nom }); svBusy = "";
+        const E = { confirmation: "confirmation refusée", espace_different: "le fichier vient d'un autre espace", id: "sauvegarde introuvable", "2fa": "double authentification requise" };
+        svMsg = r.ok ? "Espace « " + x.espace + " » restauré. Sauvegarde de sécurité : " + (r.avant || "faite") + "." : "Restauration refusée : " + (E[r.err] || r.err || "erreur"); await svCharger(true); return draw(); }
       case "kcsync": await kcSync(d.id); return;
       case "kcsyncall": { kcMsg = ""; let t = ""; for (const id of kc.sync) { await kcSync(id); t += kcMsg + "\n"; } kcMsg = t.trim(); return draw(); }
       case "kctoksave": { const v = ($("#kctok").value || "").trim(); const r = await api("kit_token", { token: v }); if (r.ok) { toast(v ? "Jeton enregistré" : "Rien à enregistrer"); catCharger(); } else toast("Jeton invalide"); return; }

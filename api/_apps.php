@@ -30,7 +30,7 @@ function ap_url(string $app, string $chemin): string {
   $base = getenv('JD_APPS_BASE') ?: 'https://{app}.jawladev.com';   // JD_APPS_BASE : serveur d'essai
   return rtrim(str_replace('{app}', $app, $base), '/') . $chemin;
 }
-function ap_appel(string $app, string $chemin, ?array $corps = null, string $idem = ''): array {
+function ap_appel(string $app, string $chemin, ?array $corps = null, string $idem = '', int $delai = 12): array {
   $secret = ap_secret($app);
   if ($secret === '') return ['ok' => false, 'err' => 'non_configure'];
   if (!function_exists('curl_init')) return ['ok' => false, 'err' => 'curl'];
@@ -39,7 +39,7 @@ function ap_appel(string $app, string $chemin, ?array $corps = null, string $ide
   $h = ['Accept: application/json', 'X-JD-Time: ' . $t, 'X-JD-Nonce: ' . $nonce, 'X-JD-Sig: ' . ap_signe($secret, $m, $path, $t, $nonce, $body)];
   if ($corps !== null) { $h[] = 'Content-Type: application/json'; $h[] = 'X-JD-Idem: ' . $idem; }
   $c = curl_init($url);
-  $o = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXFILESIZE => 3000000,
+  $o = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $delai, CURLOPT_CONNECTTIMEOUT => 4, CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXFILESIZE => 3000000,
     CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'JawlaDev-Console/1.0', CURLOPT_HTTPHEADER => $h];
   if ($corps !== null) { $o[CURLOPT_POST] = true; $o[CURLOPT_POSTFIELDS] = $body; }
   curl_setopt_array($c, $o);

@@ -12,6 +12,7 @@ require __DIR__ . '/_apps.php';
 require __DIR__ . '/_securite.php';
 require __DIR__ . '/_kit.php';
 require __DIR__ . '/_kitsync.php';
+require __DIR__ . '/_sauv.php';
 header('X-Robots-Tag: noindex, nofollow');
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_name('jdadm');
@@ -60,14 +61,14 @@ if ($a === 'session') json_out(['ok' => true, 'connecte' => $connecte, 'csrf' =>
 if (!$connecte) json_out(['ok' => false, 'err' => 'auth'], 401);
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !hash_equals($_SESSION['csrf'], (string)($_SERVER['HTTP_X_CSRF'] ?? ''))) json_out(['ok' => false, 'err' => 'csrf'], 403);
 
-if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'pay_save', 'pay_void', 'pay_send', 'doc_link', 'kit_sync', 'kit_token', 'form_save', 'prospect_delete', 'envoyer', 'kit_envoyer'], true))
+if (in_array($a, ['logout', 'bk_save', 'bk_run', 'bk_delete', 'bk_restore', 'bk_download', 'pack_envoyer', 'soc_compte', 'soc_reseau', 'post_publish', 'devis_envoyer', 'devis_delete', 'lic_save', 'lic_delete', 'pay_save', 'pay_void', 'pay_send', 'doc_link', 'kit_sync', 'kit_token', 'form_save', 'prospect_delete', 'envoyer', 'kit_envoyer', 'sv_conf', 'sv_run', 'sv_lien', 'sv_restore'], true))
   jr_log($a, (string)($d['app'] ?? $d['id'] ?? $d['site'] ?? ''));
 if ($a !== 'logout') session_write_close();   // libère le verrou de session : les contrôles lents n'empêchent pas les autres actions
 switch ($a) {
   case 'logout': session_destroy(); json_out(['ok' => true]);
 
   case 'etat':   // suivi des applications, kits, tâches, publications
-    json_out(['ok' => true, 'suivi' => store_read('suivi', new stdClass), 'prospects' => store_read('prospects', [])]);
+    json_out(['ok' => true, 'suivi' => store_read('suivi', new stdClass), 'prospects' => store_read('prospects', []), 'sauv' => sv_alertes()]);
 
   case 'suivi_save':
     $s = $d['suivi'] ?? null;
@@ -327,6 +328,36 @@ switch ($a) {
   case 'totp_off':   // désactivation : exige un code valide
     if (!tp_connexion((string)($d['code'] ?? ''))) { jr_log('totp_off_echec'); json_out(['ok' => false, 'err' => 'code'], 422); }
     tp_off(); jr_log('totp_off'); json_out(['ok' => true, 'totp' => tp_etat()]);
+
+  case 'sv_get':   // sauvegardes des applications multisites : état de chaque application (lecture), réglages, adresse de la tâche cron
+    $h = (string)($_SERVER['HTTP_HOST'] ?? 'jawladev.com');
+    json_out(['ok' => true, 'apps' => AP_APPS, 'etat' => sv_etat(!empty($d['refresh'])), 'conf' => sv_conf(), 'twofa' => tp_actif(),
+      'cron' => ($https ? 'https' : 'http') . '://' . $h . '/api/sauv-cron.php?t=' . sv_jeton_cron()]);
+
+  case 'sv_conf':
+    $h = (string)($d['heure'] ?? ''); if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $h)) json_out(['ok' => false, 'err' => 'heure'], 422);
+    store_update('sauvconf', fn($o) => ['actif' => !empty($d['actif']), 'heure' => $h], []);
+    json_out(['ok' => true, 'conf' => sv_conf()]);
+
+  case 'sv_run':   // sauvegarde manuelle d'un espace ou de tous ; double authentification obligatoire comme toute écriture dans une application
+    $app = (string)($d['app'] ?? ''); if (!isset(AP_APPS[$app])) json_out(['ok' => false, 'err' => 'app'], 422);
+    if (!tp_actif()) json_out(['ok' => false, 'err' => '2fa'], 403);
+    @set_time_limit(300);
+    $r = sv_lancer($app, (string)($d['espace'] ?? 'tous'), 'manuelle');
+    json_out($r + ['etat' => sv_etat()[$app] ?? null]);
+
+  case 'sv_lien':   // lien à usage unique donné par l'application ; journalisé
+    $app = (string)($d['app'] ?? ''); if (!isset(AP_APPS[$app])) json_out(['ok' => false, 'err' => 'app'], 422);
+    if (!tp_actif()) json_out(['ok' => false, 'err' => '2fa'], 403);
+    json_out(sv_lien($app, (string)($d['id'] ?? '')));
+
+  case 'sv_restore':   // restauration d'UN espace pour le support : double authentification, nom de l'espace retapé, journal
+    $app = (string)($d['app'] ?? ''); if (!isset(AP_APPS[$app])) json_out(['ok' => false, 'err' => 'app'], 422);
+    if (!tp_actif()) json_out(['ok' => false, 'err' => '2fa'], 403);
+    @set_time_limit(330);
+    $r = sv_restaurer($app, (string)($d['id'] ?? ''), (string)($d['espace'] ?? ''), (string)($d['confirme'] ?? ''));
+    jr_log($r['ok'] ? 'sv_restore_ok' : 'sv_restore_echec', $app . ' ' . preg_replace('/[^\w.\-]/', '', (string)($d['espace'] ?? '')) . ($r['ok'] ? '' : ' ' . ($r['err'] ?? '')));
+    json_out($r + ['etat' => sv_etat()[$app] ?? null]);
 
   case 'apps_get':   // console centrale : clients et licences lus dans chaque application (lecture seule)
     $f = (string)($d['refresh'] ?? ''); if ($f !== '' && $f !== 'all' && !isset(AP_APPS[$f])) $f = '';

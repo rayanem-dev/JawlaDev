@@ -31,7 +31,7 @@ function bk_dechiffre(string $s): string {
 function bk_conf(): array {
   $c = store_read('backupconf', []);
   $c = is_array($c) ? $c : [];
-  $c['keep'] = max(1, min(60, (int)($c['keep'] ?? 7)));
+  $c['keep'] = max(1, min(60, (int)($c['keep'] ?? 30)));
   $c['sites'] = is_array($c['sites'] ?? null) ? $c['sites'] : [];
   if (empty($c['sites']['vitrine']['dossier'])) $c['sites']['vitrine']['dossier'] = bk_docroot();
   return $c;
