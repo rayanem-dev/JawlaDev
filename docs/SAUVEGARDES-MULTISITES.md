@@ -33,5 +33,6 @@ Côté application (écrans clients) : mêmes opérations pour **son propre espa
 - **Alertes** (console) : aucune sauvegarde réussie depuis 26 h, échec, espace disque faible → pastille « À faire maintenant » + e-mail à `contact@`.
 - Aucune donnée métier ne transite par la liste ; seules les métadonnées ci-dessus.
 
-## À trancher avec le propriétaire
-1. Mois conservés (12 ?) · 2. Téléchargement par la console : flux direct ou lien signé (conseillé) · 3. Restauration d'une base par la console : confirmé (support) ; applications Apps Script (Darsy+) hors règle · 4. Heure du programmateur (nuit, Alger) · 5. Mahd : première application pilote ?
+## Décisions du propriétaire (11/12)
+1. **12 mois** de sauvegardes mensuelles (dernier jour du mois), en plus des 7 quotidiennes. 2. Téléchargement : **lien signé à usage unique et de courte durée** (choix de la console ; jamais de flux public). 3. **Restauration d'une base depuis la console pour le support : confirmée** ; Darsy+ (Apps Script) **hors règle** pour le moment. 4. Programmateur : **chaque nuit à minuit (00 h 00, heure d'Alger)**, modifiable dans la console. 5. **Toutes les applications multisites en même temps** (pas d'application pilote) : Sijil, Siraj, Mahd, Boutika, Pompa, Horeca.
+Brique : à ajouter / mettre à jour dans `rayanem-dev/lib` (dossier `sauvegardes/`), comme règle commune ; le bandeau « Installer » (brique `boutoninstaller`, repli toujours visible) est la règle pour **tous** les sites.
