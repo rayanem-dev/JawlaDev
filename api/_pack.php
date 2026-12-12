@@ -3,13 +3,23 @@
 declare(strict_types=1);
 const SITE_URL = 'https://jawladev.com';
 const PACK_LANGS = ['fr', 'en', 'ar'];
+const SIG_TEL = ''; // Téléphone / WhatsApp affiché sous la signature des e-mails (laisser vide pour ne rien afficher).
+
+// Libellé d'un document selon son nom de fichier (présentation, dépliant, manuel).
+function pk_doc_libelle(string $f, array $T): string {
+  if (preg_match('~flyer|depliant~i', $f)) return $T['doc_flyer'] ?? $T['doc'];
+  if (preg_match('~manuel~i', $f)) return $T['doc_manuel'] ?? $T['doc'];
+  return $T['doc'];
+}
 
 function pk_catalogue(): array {
   return [
     'siraj' => ['nom' => 'Siraj', 'color' => '#D9822B', 'logo' => 'logo-siraj.png', 'boite' => 'siraj', 'gratuit' => false,
       'essai' => ['url' => 'https://siraj.jawladev.com/', 'mode' => 'demande'],
       'docs' => ['fr' => ['Siraj-presentation-fr.pptx'], 'ar' => ['Siraj-presentation-ar.pptx'], 'en' => ['Siraj-presentation-en.pptx']],
-      'fr' => ['tag' => 'Gérez votre école de soutien simplement', 'pts' => ['Élèves, groupes, calendrier partagé et appel en quelques secondes', 'Paiements, reçus numérotés et comptabilité claire (encaissé, dépenses, résultat)', 'Un espace pour les parents : paiements et suivi des séances']],
+      'fr' => ['tag' => 'Gérez votre école de soutien simplement', 'subj' => 'Siraj : élèves, séances et paiements au même endroit',
+        'acc' => 'Vous gérez votre école de soutien sans courir après les cahiers ni les paiements oubliés.',
+        'pts' => ['Élèves, groupes et calendrier partagé, avec l\'appel fait en quelques secondes', 'Paiements suivis, reçus numérotés et des comptes clairs : encaissé, dépenses, résultat', 'Un espace parents pour voir les paiements et le suivi des séances']],
       'en' => ['tag' => 'Manage your tutoring school simply', 'pts' => ['Students, groups, a shared calendar and attendance in seconds', 'Payments, numbered receipts and clear accounting (collected, spent, result)', 'A parent space: payments and session follow-up']],
       'ar' => ['tag' => 'سيّر مدرسة الدعم بكل بساطة', 'pts' => ['التلاميذ والأفواج وتقويم مشترك وتسجيل الحضور في ثوانٍ', 'المدفوعات ووصولات مرقّمة ومحاسبة واضحة (المحصَّل والمصاريف والنتيجة)', 'فضاء للأولياء لمتابعة المدفوعات والحصص']]],
     'sijil' => ['nom' => 'Sijil', 'color' => '#2A6FDB', 'logo' => 'logo-sijil.png', 'boite' => 'sijil', 'gratuit' => false,
@@ -27,7 +37,9 @@ function pk_catalogue(): array {
     'mahd' => ['nom' => 'Mahd', 'color' => '#3f6fa3', 'logo' => 'logo-mahd.png', 'boite' => 'mahd', 'gratuit' => false,
       'essai' => ['url' => 'https://mahd.jawladev.com/', 'mode' => 'demande'],
       'docs' => ['fr' => ['Mahd-presentation-fr.pptx', 'Mahd-flyer-A5-recto-verso-fr.pdf'], 'en' => ['Mahd-presentation-en.pptx', 'Mahd-flyer-A5-recto-verso-en.pdf'], 'ar' => ['Mahd-presentation-ar.pptx', 'Mahd-flyer-A5-recto-verso-ar.pdf']],
-      'fr' => ['tag' => 'Toute votre crèche, simplement.', 'pts' => ['Présents du jour, impayés, encaissements du mois', 'Fiche enfant : parents, personnes autorisées à récupérer, allergies, notes médicales', 'Carte de l\'enfant avec QR code et code-barres, prête à imprimer']],
+      'fr' => ['tag' => 'Toute votre crèche, simplement.', 'subj' => 'Mahd : gagnez du temps chaque jour à la crèche',
+        'acc' => 'En un coup d\'œil, vous voyez qui est présent, qui n\'a pas encore payé et ce que vous avez encaissé ce mois-ci.',
+        'pts' => ['Les présences du jour, les impayés et les encaissements du mois sur un seul écran', 'Une fiche complète par enfant : parents, personnes autorisées à le récupérer, allergies, notes médicales', 'Une carte par enfant avec QR code, prête à imprimer']],
       'en' => ['tag' => 'Your whole daycare, made simple.', 'pts' => ['Today\'s attendance, unpaid fees, this month\'s collections', 'Child record: parents, authorised pick-up people, allergies, medical notes', 'Child card with QR code and barcode, ready to print']],
       'ar' => ['tag' => 'حضانتك كلها، ببساطة.', 'pts' => ['حاضرون اليوم، غير المدفوع، المحصَّل هذا الشهر', 'ملف الطفل : الأولياء، المرخّص لهم بالاستلام، الحساسية، الملاحظات الطبية', 'بطاقة الطفل برمز QR وشريط الرمز، جاهزة للطباعة']]],
     'boutika' => ['nom' => 'Boutika', 'color' => '#3E7D1F', 'logo' => 'logo-boutika.png', 'boite' => 'boutika', 'gratuit' => false,
@@ -62,21 +74,24 @@ function pk_lang(string $l): string { return in_array($l, PACK_LANGS, true) ? $l
 // ---- textes (français / anglais / arabe) ----
 function pk_txt(string $l): array {
   return [
-    'fr' => ['hello' => 'Bonjour {nom},', 'thanks' => 'Merci de votre intérêt pour {p}. Voici de quoi vous faire une idée en quelques minutes :', 'essai' => 'Essayer {p}', 'video' => 'Voir la vidéo (30 s)', 'doc' => 'Télécharger la présentation',
-      'cred' => 'Identifiant : <b>demo</b> · mot de passe : <b>demo</b> (données fictives, aucune inscription).', 'demande' => 'Pour un essai avec vos propres accès, répondez simplement à cet e-mail : nous vous les envoyons rapidement.', 'gratuit' => 'Darsy+ est <b>100 % gratuit</b> pour toute la famille : créez votre compte en une minute.',
+    'fr' => ['hello' => 'Bonjour {nom},', 'thanks' => 'Merci de votre intérêt pour {p}. Voici de quoi vous faire une idée en quelques minutes :', 'essai' => 'Essayer {p} gratuitement', 'video' => 'Voir la vidéo (30 s)', 'doc' => 'La présentation', 'doc_flyer' => 'Le dépliant', 'doc_manuel' => 'Le manuel',
+      'merci' => 'Merci de votre intérêt pour {p}.', 'pour_vous' => 'Ce que {p} fait pour vous :', 'voir' => 'Vous préférez voir d\'abord ?',
+      'cred' => 'Identifiant : <b>demo</b> · mot de passe : <b>demo</b> (données fictives, aucune inscription).', 'demande' => 'Envie de l\'essayer avec vos propres données ? Répondez à cet e-mail et je vous envoie un accès personnel rapidement.', 'gratuit' => 'Darsy+ est <b>100 % gratuit</b> pour toute la famille : créez votre compte en une minute.',
       'q' => 'Une question ? Répondez simplement à cet e-mail.', 'sig' => 'Cordialement,', 'stop' => 'Si vous ne souhaitez plus recevoir de messages de notre part, répondez simplement « STOP ».', 'dir' => 'ltr',
       'subj_pack' => '{p} : votre présentation et votre essai', 'subj_pack_g' => '{p} : l\'application gratuite pour suivre les cours',
       's1' => 'Avez-vous pu essayer {p} ?', 's2' => '{p} : un échange de 15 minutes ?', 's3' => 'Dernier message de ma part',
       'b1' => 'Je me permets de revenir vers vous : avez-vous eu le temps d\'essayer {p} ? Cela prend quelques minutes, sans engagement.', 'b2' => 'Si vous le souhaitez, je peux vous présenter l\'essentiel de {p} en 15 minutes et répondre à vos questions. Répondez-moi avec le moment qui vous convient.', 'b2g' => 'Une question sur l\'installation ou l\'utilisation de {p} ? Répondez-moi, je vous aide avec plaisir.',
       'b3' => 'Je ne veux pas vous importuner : si le sujet n\'est plus d\'actualité, ignorez simplement ce message. Je reste disponible si besoin.'],
-    'en' => ['hello' => 'Hello {nom},', 'thanks' => 'Thank you for your interest in {p}. Here is what you need to get a quick overview:', 'essai' => 'Try {p}', 'video' => 'Watch the video (30 s)', 'doc' => 'Download the presentation',
+    'en' => ['hello' => 'Hello {nom},', 'thanks' => 'Thank you for your interest in {p}. Here is what you need to get a quick overview:', 'essai' => 'Try {p}', 'video' => 'Watch the video (30 s)', 'doc' => 'The presentation', 'doc_flyer' => 'The flyer', 'doc_manuel' => 'The manual',
+      'merci' => 'Thank you for your interest in {p}.', 'pour_vous' => 'What {p} does for you:', 'voir' => 'Prefer to look first?',
       'cred' => 'Username: <b>demo</b> · password: <b>demo</b> (sample data, no sign-up).', 'demande' => 'For a trial with your own access, just reply to this email: we will send it quickly.', 'gratuit' => 'Darsy+ is <b>100% free</b> for the whole family: create your account in a minute.',
       'q' => 'A question? Just reply to this email.', 'sig' => 'Best regards,', 'stop' => 'If you no longer wish to receive messages from us, simply reply “STOP”.', 'dir' => 'ltr',
       'subj_pack' => '{p}: your presentation and your trial', 'subj_pack_g' => '{p}: the free app to follow lessons',
       's1' => 'Have you had a chance to try {p}?', 's2' => '{p}: a 15-minute chat?', 's3' => 'My last message',
       'b1' => 'I am following up: have you had time to try {p}? It takes a few minutes, with no commitment.', 'b2' => 'If you like, I can walk you through the essentials of {p} in 15 minutes and answer your questions. Reply with a time that suits you.', 'b2g' => 'Any question about installing or using {p}? Reply and I will gladly help.',
       'b3' => 'I do not want to bother you: if this is no longer relevant, just ignore this message. I remain available if needed.'],
-    'ar' => ['hello' => 'مرحبًا {nom}،', 'thanks' => 'شكرًا لاهتمامكم بـ {p}. إليكم ما يكفي لتكوين فكرة في دقائق:', 'essai' => 'جرّب {p}', 'video' => 'شاهد الفيديو (30 ثانية)', 'doc' => 'حمّل العرض التقديمي',
+    'ar' => ['hello' => 'مرحبًا {nom}،', 'thanks' => 'شكرًا لاهتمامكم بـ {p}. إليكم ما يكفي لتكوين فكرة في دقائق:', 'essai' => 'جرّبوا {p}', 'video' => 'شاهدوا الفيديو (30 ثانية)', 'doc' => 'العرض التقديمي', 'doc_flyer' => 'المطوية', 'doc_manuel' => 'الدليل',
+      'merci' => 'شكرًا لاهتمامكم بـ {p}.', 'pour_vous' => 'ما يقدّمه {p} لكم:', 'voir' => 'تفضّلون الاطلاع أولًا؟',
       'cred' => 'المعرّف: <b>demo</b> · كلمة المرور: <b>demo</b> (بيانات تجريبية، دون تسجيل).', 'demande' => 'لتجربة بحساباتكم الخاصة، يكفي أن تردّوا على هذه الرسالة وسنرسلها لكم بسرعة.', 'gratuit' => '‏Darsy+ <b>مجاني تمامًا</b> لكل العائلة: أنشئ حسابك في دقيقة.',
       'q' => 'لديكم سؤال؟ يكفي أن تردّوا على هذه الرسالة.', 'sig' => 'مع أطيب التحيات،', 'stop' => 'إذا لم ترغبوا في تلقي رسائل منّا، يكفي أن تردّوا بكلمة «STOP».', 'dir' => 'rtl',
       'subj_pack' => '{p}: العرض التقديمي وتجربتكم', 'subj_pack_g' => '{p}: التطبيق المجاني لمتابعة الدروس',
@@ -113,7 +128,7 @@ function pk_bouton(string $href, string $txt, string $couleur, bool $plein = tru
 function pk_cadre(array $p, string $l, string $corps, string $pixel = ''): string {
   $T = pk_txt($l); $rtl = $T['dir'] === 'rtl'; $al = $rtl ? 'right' : 'left';
   $logo = $p['logo'] !== '' ? SITE_URL . '/assets/img/' . $p['logo'] : '';
-  $sig = "Rayane Redha Madani<br>JawlaDev · <a href=\"" . SITE_URL . "/\" style=\"color:{$p['color']}\">jawladev.com</a>";
+  $sig = "Rayane Redha Madani<br>JawlaDev · <a href=\"" . SITE_URL . "/\" style=\"color:{$p['color']}\">jawladev.com</a>" . (SIG_TEL !== '' ? ' · ' . htmlspecialchars(SIG_TEL) : '');
   return "<!doctype html><html dir=\"{$T['dir']}\" lang=\"$l\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"></head>"
    . "<body style=\"margin:0;background:#f2f4f8;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#1f2230\"><table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:18px\">"
    . "<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden\">"
@@ -123,7 +138,8 @@ function pk_cadre(array $p, string $l, string $corps, string $pixel = ''): strin
    . "<p style=\"margin:22px 0 0\">{$T['sig']}<br>$sig</p></td></tr>"
    . "<tr><td style=\"padding:14px 26px;background:#f7f8fb;color:#6b7280;font-size:12px;text-align:$al\">" . $T['stop'] . "</td></tr></table></td></tr></table>$pixel</body></html>";
 }
-function pk_texte_brut(string $html): string { $t = preg_replace('#<br\s*/?>|</p>|</tr>|</li>#i', "\n", $html) ?? ''; $t = preg_replace('#<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>#is', '$2 : $1', $t) ?? ''; return trim(html_entity_decode(strip_tags($t))); }
+// Version texte : un lien par ligne.
+function pk_texte_brut(string $html): string { $t = preg_replace('#<br\s*/?>|</p>|</tr>|</li>#i', "\n", $html) ?? ''; $t = preg_replace('#<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>#is', "\$2 : \$1\n", $t) ?? ''; return trim(html_entity_decode(strip_tags($t))); }
 
 // Type : 'pack' | 'r1' | 'r2' | 'r3'. Retourne [sujet, html, texte].
 function pk_construit(string $prod, string $l, string $type, array $pro): array {
@@ -135,10 +151,16 @@ function pk_construit(string $prod, string $l, string $type, array $pro): array 
   $note = $p['essai']['mode'] === 'demo' ? $T['cred'] : ($p['essai']['mode'] === 'gratuit' ? $T['gratuit'] : $T['demande']);
   if ($type === 'pack') {
     $pts = ''; foreach ($p[$l]['pts'] as $x) $pts .= '<li style="margin:0 0 6px">' . htmlspecialchars($x) . '</li>';
-    $btn = $essai . pk_bouton(pk_lien_clic("fiche-$prod-$l", $pid), $T['video'], $p['color'], false);
-    foreach ($p['docs'][$l] as $f) $btn .= pk_bouton(pk_lien_doc($f, $pid), $T['doc'], $p['color'], false);
-    $corps = $hello . '<p style="margin:0 0 12px">' . pk_remplace($T['thanks'], $v) . '</p><ul style="margin:0 0 16px;padding-' . ($T['dir'] === 'rtl' ? 'right' : 'left') . ':20px">' . $pts . '</ul><p style="margin:0 0 6px">' . $btn . '</p><p style="margin:12px 0 0;color:#444">' . $note . '</p><p style="margin:12px 0 0">' . $T['q'] . '</p>';
-    $sujet = pk_remplace($p['gratuit'] ? $T['subj_pack_g'] : $T['subj_pack'], $v);
+    // Un seul bouton principal (essai) ; vidéo et documents en boutons secondaires, chacun avec son propre libellé.
+    $sec = pk_bouton(pk_lien_clic("fiche-$prod-$l", $pid), $T['video'], $p['color'], false);
+    foreach ($p['docs'][$l] as $f) $sec .= pk_bouton(pk_lien_doc($f, $pid), pk_doc_libelle($f, $T), $p['color'], false);
+    $acc = $p[$l]['acc'] ?? '';
+    $intro = $acc !== '' ? '<p style="margin:0 0 12px">' . htmlspecialchars(pk_remplace($T['merci'], $v) . ' ' . $acc) . '</p><p style="margin:0 0 6px;font-weight:bold">' . htmlspecialchars(pk_remplace($T['pour_vous'], $v)) . '</p>'
+                         : '<p style="margin:0 0 12px">' . pk_remplace($T['thanks'], $v) . '</p>';
+    $q = $p['essai']['mode'] === 'demande' ? '' : '<p style="margin:12px 0 0">' . $T['q'] . '</p>'; // « répondez à cet e-mail » une seule fois
+    $corps = $hello . $intro . '<ul style="margin:0 0 16px;padding-' . ($T['dir'] === 'rtl' ? 'right' : 'left') . ':20px">' . $pts . '</ul><p style="margin:0 0 6px">' . $essai . '</p>'
+      . '<p style="margin:14px 0 4px;color:#444">' . $T['voir'] . '</p><p style="margin:0 0 6px">' . $sec . '</p><p style="margin:12px 0 0;color:#444">' . $note . '</p>' . $q;
+    $sujet = $p[$l]['subj'] ?? pk_remplace($p['gratuit'] ? $T['subj_pack_g'] : $T['subj_pack'], $v);
     $px = '<img src="' . pk_pixel($pid, $prod) . '" width="1" height="1" alt="" style="display:block;border:0">';
     $html = pk_cadre($p, $l, $corps, $px);
   } else {

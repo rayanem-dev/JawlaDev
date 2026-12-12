@@ -553,7 +553,8 @@
   }
   const modele = (p) => {
     const s = SITES.find((x) => x.id === p.app); const nom = s ? s.nom : "nos applications"; const url = s && s.id !== "vitrine" ? (s.fiche && s.fiche.url) || "https://" + s.id + ".jawladev.com/" : "https://jawladev.com/";
-    return { sujet: "Votre démonstration " + nom, texte: `Bonjour ${p.nom || ""},\n\nMerci de votre intérêt pour ${nom}. Vous pouvez l'essayer gratuitement ici : ${url}\n(identifiant demo / mot de passe demo)\n\nJe reste disponible pour une présentation de quelques minutes.\n\nRayane Redha Madani — 0670779792\nJawlaDev · https://jawladev.com/` };
+    const plusieurs = !s || s.id === "vitrine"; const bonjour = p.nom ? `Bonjour ${p.nom},` : "Bonjour,";
+    return { sujet: plusieurs ? "Votre démonstration de nos applications" : "Votre démonstration de " + nom, texte: `${bonjour}\n\nMerci de votre intérêt pour ${nom}. Vous pouvez ${plusieurs ? "les " : "l'"}essayer gratuitement dès maintenant : ${url}\nIdentifiant : demo · Mot de passe : demo\n\nSi vous le souhaitez, je vous présente l'essentiel en 15 minutes, par téléphone ou en visio. Répondez simplement avec le moment qui vous convient.\n\nRayane Redha Madani · 0670779792\nJawlaDev · https://jawladev.com/` };
   };
   function fiche(p) {
     if (!p.id) return "";

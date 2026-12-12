@@ -41,7 +41,9 @@ function kit_construit(array $e, string $prenom, string $commerce, array $docs):
       $rtl = $e['lang'] === 'ar'; $tit = ['fr' => 'Documents joints (liens valables 30 jours)', 'en' => 'Documents (links valid for 30 days)', 'ar' => 'المستندات (الروابط صالحة 30 يومًا)'][$e['lang']] ?? '';
       $b = '<div style="max-width:600px;margin:12px auto;padding:12px 18px;font-family:Segoe UI,Arial,sans-serif;font-size:14px;border:1px solid #ddd;border-radius:10px" dir="' . ($rtl ? 'rtl' : 'ltr') . '"><b>' . $tit . '</b><ul style="margin:8px 0 0;padding-' . ($rtl ? 'right' : 'left') . ':20px">';
       foreach ($liens as [$f, $u]) $b .= '<li><a href="' . htmlspecialchars($u, ENT_QUOTES) . '">' . htmlspecialchars($f, ENT_QUOTES) . '</a></li>';
-      $c = preg_replace('~</body>~i', $b . '</ul></div></body>', $c, 1, $n); if (!$n) $c .= $b . '</ul></div>';
+      // Repère <!--docs--> (avant la ligne STOP) si le modèle en a un, sinon en fin de message.
+      if (strpos($c, '<!--docs-->') !== false) { $c = str_replace('<!--docs-->', str_replace('max-width:600px;margin:12px auto', 'margin:16px 0', $b) . '</ul></div>', $c); $n = 1; }
+      else { $c = preg_replace('~</body>~i', $b . '</ul></div></body>', $c, 1, $n); if (!$n) $c .= $b . '</ul></div>'; }
     }
     $txt = trim(html_entity_decode(strip_tags(preg_replace('~<(style|head)[^>]*>.*?</\1>~is', '', $c)), ENT_QUOTES, 'UTF-8'));
     $txt = preg_replace("/[ \t]+/", ' ', preg_replace("/\n\s*\n+/", "\n\n", $txt));
