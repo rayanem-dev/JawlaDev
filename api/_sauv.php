@@ -23,7 +23,7 @@ function sv_normalise(array $j): array {
   foreach (array_slice(is_array($j['sauvegardes'] ?? null) ? $j['sauvegardes'] : [], 0, 1500) as $x) {
     if (!is_array($x) || !sv_id_ok((string)($x['id'] ?? ''))) continue;
     $l[] = ['id' => (string)$x['id'], 'espace' => sv_txt($x['espace'] ?? '', 80),
-      'type' => in_array($x['type'] ?? '', SV_TYPES, true) ? $x['type'] : 'auto', 'portee' => in_array($x['portee'] ?? '', SV_PORTEES, true) ? $x['portee'] : 'espace',
+      'type' => in_array($x['type'] ?? '', SV_TYPES, true) ? $x['type'] : 'auto', 'portee' => in_array(($x['portee'] ?? '') === 'application' ? 'editeur' : ($x['portee'] ?? ''), SV_PORTEES, true) ? (($x['portee'] ?? '') === 'application' ? 'editeur' : $x['portee']) : 'espace',
       'date' => sv_date($x['date'] ?? ''), 'taille' => is_numeric($x['taille'] ?? null) ? max(0, (int)$x['taille']) : null,
       'sha256' => preg_match('/^[a-f0-9]{64}$/', (string)($x['sha256'] ?? '')) ? $x['sha256'] : '', 'version_app' => sv_txt($x['version_app'] ?? '', 30),
       'statut' => sv_txt($x['statut'] ?? 'ok', 20), 'garde' => ($x['garde'] ?? '') === 'mensuelle' ? 'mensuelle' : 'quotidienne'];
@@ -66,7 +66,7 @@ function sv_lien(string $app, string $id): array {
   $u = (string)($r['data']['url'] ?? '');
   $h = (string)parse_url($u, PHP_URL_HOST); $base = (string)parse_url(ap_url($app, '/'), PHP_URL_HOST);
   if (!preg_match('#^https?://#', $u) || $h === '' || $h !== $base) return ['ok' => false, 'err' => 'lien'];   // le lien doit rester sur l'adresse de l'application
-  return ['ok' => true, 'url' => $u, 'expire' => sv_txt($r['data']['expire_le'] ?? '', 40), 'taille' => (int)($r['data']['taille'] ?? 0)];
+  return ['ok' => true, 'url' => $u, 'expire' => sv_txt($r['data']['expire_le'] ?? $r['data']['expire'] ?? '', 40), 'taille' => (int)($r['data']['taille'] ?? 0)];
 }
 function sv_restaurer(string $app, string $id, string $espace, string $confirme): array {
   if (!sv_id_ok($id) || !sv_id_ok($espace) || $confirme === '') return ['ok' => false, 'err' => 'valeurs'];
