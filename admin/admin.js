@@ -37,10 +37,17 @@
   let tSave; const save = () => { clearTimeout(tSave); tSave = setTimeout(() => api("suivi_save", { suivi }).then((r) => { if (!r.ok) toast("Enregistrement impossible"); }), 500); };
   const today = () => new Date().toISOString().slice(0, 10);
 
+  // thème saisonnier (brique themedynamique de lib, copiée telle quelle) : complet sur l'écran de connexion, intermédiaire une fois connecté
+  function decor(mode) {
+    const T = window.ThemeDynamique; if (!T) return;
+    if (document.querySelector("[data-td-voeux]") && document.documentElement.getAttribute("data-td-mode") === mode) return;   // déjà en place : pas de redémarrage de la neige
+    try { T.monter(mode === "travail" ? { mode, langue: "fr", entete: "header", fichier: false } : { mode, langue: "fr", fichier: false }); } catch (e) {}
+  }
   // ---------- connexion ----------
   async function start() {
     const s = await api("session");
     if (s.connecte) { csrf = s.csrf; return charger(); }
+    decor("accueil");
     root.innerHTML = `<form class="login card" id="lg"><h1>🔒 JawlaDev</h1>
       ${s.configure === false || s.err === "réseau" ? `<p class="muted">Panneau non configuré : ajoutez le secret GitHub <b>ADMIN_PASSWORD</b> puis republiez.</p>` : `<input type="password" id="pw" placeholder="Mot de passe" autocomplete="current-password" autofocus><p id="er" class="muted"></p><button class="p" style="width:100%">Entrer</button>`}</form>`;
     const f = $("#lg"); if (!$("#pw")) return;
@@ -49,6 +56,7 @@
       if (r.ok) { csrf = r.csrf; charger(); } else $("#er").textContent = r.err === "limite" ? "Trop d'essais : patientez 15 minutes." : "Mot de passe incorrect."; };
   }
   function etape2() {   // double authentification : code de l'application ou code de secours
+    decor("accueil");
     root.innerHTML = `<form class="login card" id="lg2"><h1>🔒 JawlaDev</h1><p class="muted">Entrez le code à 6 chiffres de votre application d'authentification (ou un code de secours).</p>
       <input id="tcode" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="123456" maxlength="9" autofocus><button class="p" type="submit">Valider</button><p id="er" class="bad"></p><p><a href="#" id="retour">← Recommencer</a></p></form>`;
     $("#retour").onclick = (e) => { e.preventDefault(); start(); };
@@ -100,6 +108,7 @@
     if (tab === "wa" && !wa) waCharger();
     if (tab === "saison" && !sai) saisonCharger();
     if (tab === "reseaux" && !soc) socCharger();
+    decor("travail");
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
 
