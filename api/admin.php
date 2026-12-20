@@ -459,6 +459,15 @@ switch ($a) {
     $id = (string)($d['id'] ?? ''); store_update('licences', fn($l) => array_values(array_filter($l, fn($y) => $y['id'] !== $id)), []);
     json_out(['ok' => true, 'licences' => lc_liste()]);
 
+  case 'saison_get':   // thème saisonnier de la vitrine
+    json_out(['ok' => true, 'conf' => sa_conf()]);
+
+  case 'saison_save':
+    $x = $d['conf'] ?? null; if (!is_array($x)) json_out(['ok' => false], 422);
+    store_update('saison', fn() => ['actif' => !empty($x['actif']), 'force' => (string)($x['force'] ?? ''), 'decalage' => (int)($x['decalage'] ?? 0), 'neige' => !empty($x['neige']), 'guirlande' => !empty($x['guirlande']), 'fetes' => is_array($x['fetes'] ?? null) ? $x['fetes'] : []], []);
+    jr_log('saison_save', (!empty($x['actif']) ? 'actif' : 'désactivé') . ((string)($x['force'] ?? '') !== '' ? ' · forcé : ' . substr((string)$x['force'], 0, 12) : ''));
+    json_out(['ok' => true, 'conf' => sa_conf()]);
+
   case 'wa_get':   // réglage du bouton WhatsApp de la vitrine + clics des 30 derniers jours
     json_out(['ok' => true, 'conf' => (function () { $c = store_read('whatsapp', []); $c = is_array($c) ? $c : []; return ['actif' => !empty($c['actif']), 'numero' => preg_replace('/\D/', '', (string)($c['numero'] ?? '')), 'flottant' => !array_key_exists('flottant', $c) || !empty($c['flottant']), 'msg' => ['fr' => (string)($c['msg']['fr'] ?? ''), 'en' => (string)($c['msg']['en'] ?? ''), 'ar' => (string)($c['msg']['ar'] ?? '')]]; })(),
       'defauts' => wa_conf()['msg'], 'clics' => (function () { $v = store_read('wa_clics', []); $o = []; $n = 0; foreach ((array)$v as $j => $a) if ($j >= date('Y-m-d', strtotime('-30 days'))) foreach ($a as $k => $x) if ($k[0] !== '_') { $o[$k] = ($o[$k] ?? 0) + (int)$x; $n += (int)$x; } arsort($o); return ['total' => $n, 'apps' => array_slice($o, 0, 12, true)]; })()]);

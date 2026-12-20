@@ -137,3 +137,16 @@ function wa_conf(): array {
   $m = []; foreach ($def as $l => $d) { $t = trim((string)($c['msg'][$l] ?? '')); $m[$l] = $t !== '' ? mb_substr($t, 0, 200) : $d; }
   return ['actif' => !empty($c['actif']) && strlen($num) >= 8 && strlen($num) <= 15, 'numero' => $num, 'flottant' => !array_key_exists('flottant', $c) || !empty($c['flottant']), 'msg' => $m];
 }
+// ---------- thème saisonnier de la vitrine (assets/saison.js) ----------
+const SA_FETES = ['hegire', 'achoura', 'mawlid', 'ramadan', 'fitr', 'adha', 'nov1', 'juil5', 'nouvelan', 'yennayer', 'hiver'];
+function sa_conf(): array {
+  $c = store_read('saison', []); $c = is_array($c) ? $c : [];
+  $f = []; foreach (SA_FETES as $id) { $r = is_array($c['fetes'][$id] ?? null) ? $c['fetes'][$id] : [];
+    $o = []; if (array_key_exists('actif', $r) && !$r['actif']) $o['actif'] = false;
+    $du = (string)($r['du'] ?? ''); $au = (string)($r['au'] ?? '');
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $du) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $au) && $du <= $au) { $o['du'] = $du; $o['au'] = $au; }
+    if ($o) $f[$id] = $o; }
+  $force = (string)($c['force'] ?? '');
+  return ['actif' => !array_key_exists('actif', $c) || !empty($c['actif']), 'force' => ($force === 'off' || in_array($force, SA_FETES, true)) ? $force : '',
+    'decalage' => max(-3, min(3, (int)($c['decalage'] ?? 0))), 'neige' => !array_key_exists('neige', $c) || !empty($c['neige']), 'guirlande' => !array_key_exists('guirlande', $c) || !empty($c['guirlande']), 'fetes' => (object)$f];
+}

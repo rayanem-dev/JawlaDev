@@ -5,7 +5,7 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const T = (o) => (o && typeof o === "object" ? o.fr : o);
   const root = $("#app");
-  let svAlertes = [], sva = null, svBusy = "", svApp = "", svMsg = "", kc = null, kcApp = "siraj", kcVue = null, kcBusy = {}, pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, selP = new Set(), filt = { statut: "", app: "", archive: false, q: "" };
+  let svAlertes = [], sva = null, svBusy = "", svApp = "", svMsg = "", kc = null, kcApp = "siraj", kcVue = null, kcBusy = {}, pay = null, payEd = null, payF = { mois: "", app: "" }, wa = null, sai = null, kit = null, kitApp = "siraj", kitDest = { a: "", prenom: "", commerce: "", id: "" }, kitJoint = [], secu = null, secuSetup = null, secuCodes = null, apps = null, appsCle = "", appsF = { app: "", etat: "" }, com = null, dvEd = null, lcEd = null, serOuvert = {}, ser = null, soc = null, lib = { prod: "siraj", lang: "fr" }, cmp = { id: "", texte: "", prod: "", media: "", cibles: ["telegram"], quand: "", lang: "fr" }, seqconf = null, seqcron = "", seqcat = {}, apercu = null, lienSel = { prod: "siraj", canal: "flyer" }, bk = null, bkcand = {}, bkbusy = {}, fconf = { general: {}, apps: {} }, csrf = null, tab = "commercial", suivi = { apps: {}, posts: [] }, prospects = [], checks = {}, sel = null, selP = new Set(), filt = { statut: "", app: "", archive: false, q: "" };
 
   // Applications suivies (la vitrine elle-même comprise)
   const SITES = [{ id: "vitrine", nom: "Vitrine JawlaDev", boite: "contact" }].concat(
@@ -85,11 +85,11 @@
   function draw() {
     const GR = [["commercial", "Commercial", [["commercial", "Tableau de bord"]]], ["outils", "Boîte à outils", [["outils", "Boîte à outils"]]], ["catalogue", "Kit commercial", [["catalogue", "Kit commercial"]]], ["ventes", "Prospects & devis", [["ventes", "Prospects"], ["devis", "Devis"]]],
       ["licences", "Clients & licences", [["licences", "Clients & licences"], ["paiements", "Paiements"]]], ["reseaux", "Réseaux", [["reseaux", "Réseaux"]]], ["tableau", "Applications", [["tableau", "État des applications"]]],
-      ["reglages", "Réglages", [["forms", "Formulaires"], ["wa", "WhatsApp"], ["sauv", "Sauvegardes du site"], ["sauvapps", "Sauvegardes des applications"], ["secu", "Sécurité et journal"]]]];
+      ["reglages", "Réglages", [["forms", "Formulaires"], ["wa", "WhatsApp"], ["saison", "Saisons"], ["sauv", "Sauvegardes du site"], ["sauvapps", "Sauvegardes des applications"], ["secu", "Sécurité et journal"]]]];
     const gr = GR.find((g) => g[2].some((v) => v[0] === tab)) || GR[0];
     root.innerHTML = `<header><b>🔒 JawlaDev</b><nav>${GR.map(([k, l, v]) => `<button data-tab="${v[0][0]}" class="${gr[0] === k ? "on" : ""}">${l}</button>`).join("")}</nav><span class="sp"></span><a href="../">← Vitrine</a><button id="out">Quitter</button></header><main><div id="sub"></div><div id="m"></div></main>`;
     $("#sub").innerHTML = gr[2].length > 1 ? `<div class="row" style="margin-bottom:12px">${gr[2].map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? "p" : ""}">${l}</button>`).join("")}</div>` : "";
-    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, paiements: vPay, secu: vSecu, outils: vKit, catalogue: vCat, wa: vWa, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, sauvapps: vSauvApps, reseaux: vReseaux }[tab]();
+    $("#m").innerHTML = modalApercu() + { commercial: vCommercial, devis: vDevis, licences: vLicences, paiements: vPay, secu: vSecu, outils: vKit, catalogue: vCat, wa: vWa, saison: vSaison, tableau: vTableau, ventes: vVentes, forms: vForms, sauv: vSauv, sauvapps: vSauvApps, reseaux: vReseaux }[tab]();
     if (tab === "ventes") liaisonsVentes();
     if (tab === "sauv" && !bk) bkCharger();
     if (tab === "sauvapps" && !sva) svCharger();
@@ -98,6 +98,7 @@
     if (tab === "outils" && !kit) kitCharger();
     if (tab === "catalogue" && !kc) catCharger();
     if (tab === "wa" && !wa) waCharger();
+    if (tab === "saison" && !sai) saisonCharger();
     if (tab === "reseaux" && !soc) socCharger();
   }
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
@@ -240,6 +241,22 @@
         <label>Message en arabe</label><input id="waar" dir="rtl" value="${esc(c.msg.ar)}" placeholder="${esc(ph.ar)}">
         <div class="row" style="margin-top:10px"><button class="p" data-act="wasave">Enregistrer</button><span class="muted" id="wast"></span>${c.numero ? `<a href="https://wa.me/${esc(c.numero)}" target="_blank" rel="noopener">Tester le lien</a>` : ""}</div></div>
       <h2>Clics des 30 derniers jours : ${k.total}</h2>${Object.keys(k.apps).length ? `<table><tr><th>Page / application</th><th>Clics</th></tr>${Object.entries(k.apps).map(([a, n]) => `<tr><td>${esc(a)}</td><td>${n}</td></tr>`).join("")}</table>` : `<p class="muted">Aucun clic pour l'instant.</p>`}`;
+  }
+  // ---------- thème saisonnier de la vitrine ----------
+  const SAISONS = [["hiver", "Fin d'année : neige, guirlande", "15 → 30 déc."], ["nouvelan", "Nouvel an : neige, guirlande, étincelles", "31 déc. → 2 janv."], ["yennayer", "Yennayer : nouvel an amazigh", "11 → 13 janv."], ["ramadan", "Ramadan : croissant, lumières dorées", "tout le mois de Ramadan"], ["fitr", "Aïd el-Fitr", "1er → 3 Chawwal"], ["adha", "Aïd el-Adha", "9 → 13 Dhou al-Hijja"], ["hegire", "Nouvel an de l'Hégire", "1er → 2 Mouharram"], ["achoura", "Achoura", "9 → 10 Mouharram"], ["mawlid", "Mawlid Ennabaoui", "11 → 12 Rabi' al-awwal"], ["nov1", "1er Novembre", "31 oct. → 1er nov."], ["juil5", "5 Juillet (Indépendance)", "4 → 5 juil."]];
+  async function saisonCharger() { const r = await api("saison_get"); if (r.ok) { sai = r.conf; if (tab === "saison" && !saisie()) draw(); } }
+  function vSaison() {
+    if (!sai) return `<h1>Saisons</h1><p class="muted">Chargement…</p>`;
+    const c = sai, F = c.fetes || {};
+    return `<h1>Thème saisonnier de la vitrine</h1><p class="muted">Un décor très discret suit la saison : guirlande de petites lumières sous l'en-tête et autour des captures, neige légère en fin d'année, croissant et étoiles pendant Ramadan et les Aïd, vœux sous l'en-tête en français, anglais et arabe. Les dates grégoriennes sont fixes ; les fêtes islamiques sont calculées automatiquement (calendrier Umm al-Qura), avec un décalage réglable car l'observation de la lune peut différer d'un jour. Les visiteurs qui ont demandé « moins d'animations » ne voient ni neige ni mouvement. Rien n'est ajouté dans les applications.</p>
+      <div class="card"><div class="row"><label style="margin:0;display:flex;gap:8px;align-items:center;font-size:1.05rem"><input type="checkbox" id="saact" ${c.actif ? "checked" : ""} style="width:auto"> <b>Thème saisonnier actif</b></label></div>
+        <div class="two"><div><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sagl" ${c.guirlande ? "checked" : ""} style="width:auto"> Guirlande et lumières</label></div><div><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sane" ${c.neige ? "checked" : ""} style="width:auto"> Neige (fin d'année)</label></div></div>
+        <div class="two"><div><label>Décalage de l'Hégire (jours)</label><select id="sadec">${[-2, -1, 0, 1, 2].map((n) => `<option value="${n}" ${n === c.decalage ? "selected" : ""}>${n === 0 ? "0 (calcul normal)" : n > 0 ? "+" + n + " jour" + (n > 1 ? "s" : "") + " : fêtes plus tard" : n + " jour" + (n < -1 ? "s" : "") + " : fêtes plus tôt"}</option>`).join("")}</select></div>
+          <div><label>Forcer un décor (essai)</label><select id="saforce"><option value="">Automatique (selon la date)</option><option value="off" ${c.force === "off" ? "selected" : ""}>Aucun décor</option>${SAISONS.map(([k, l]) => `<option value="${k}" ${c.force === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></div></div>
+        <h2 style="margin-top:14px">Fêtes</h2><div style="overflow-x:auto"><table><tr><th>Actif</th><th>Fête</th><th>Règle automatique</th><th>Fenêtre réglée (facultatif)</th></tr>
+        ${SAISONS.map(([k, l, r]) => { const o = F[k] || {}; return `<tr><td><input type="checkbox" data-saf="${k}" ${o.actif === false ? "" : "checked"} style="width:auto"></td><td>${esc(l)} <a href="../?decor=${k}" target="_blank" rel="noopener" class="muted" title="Voir l'aperçu sur la vitrine">aperçu</a></td><td class="muted">${esc(r)}</td><td><span dir="ltr"><input type="date" data-sadu="${k}" value="${esc(o.du || "")}" style="max-width:150px"> → <input type="date" data-saau="${k}" value="${esc(o.au || "")}" style="max-width:150px"></span></td></tr>`; }).join("")}</table></div>
+        <p class="muted">« Fenêtre réglée » : pour corriger une année précise (par exemple le premier jour d'un Aïd selon l'annonce officielle). Elle remplace le calcul tant que sa date de fin n'est pas passée ; ensuite le calcul automatique reprend, sans rien à refaire.</p>
+        <div class="row" style="margin-top:10px"><button class="p" data-act="sasave">Enregistrer</button><a href="../" target="_blank" rel="noopener">Ouvrir la vitrine</a><span class="muted" id="sast"></span></div></div>`;
   }
   // ---------- sécurité : double authentification et journal ----------
   async function secuCharger() { const r = await api("secu_get"); if (r.ok) { secu = r; if (tab === "secu" && !saisie()) draw(); } }
@@ -880,6 +897,9 @@
       case "ksend": { if (!/^\S+@\S+\.\S+$/.test(kitDest.a)) return toast("Saisissez d'abord l'adresse e-mail du destinataire");
         const m = kit.emails.find((x) => x.f === d.f) || {}; if (!confirm("Envoyer « " + (m.sujet || d.f) + " » à " + kitDest.a + " depuis " + m.app + "@jawladev.com" + (kitJoint.length ? " (avec " + kitJoint.length + " document(s)) ?" : " ?"))) return;
         const r = await api("kit_envoyer", { f: d.f, a: kitDest.a, prenom: kitDest.prenom, commerce: kitDest.commerce, id: kitDest.id, docs: kitJoint }); toast(r.ok ? "E-mail envoyé à " + kitDest.a : r.err === "limite" ? "Trop d'envois : patientez" : "Envoi impossible"); if (r.ok) { charger(); } return; }
+      case "sasave": { const fetes = {}; document.querySelectorAll("[data-saf]").forEach((e) => { const k = e.dataset.saf, du = (document.querySelector(`[data-sadu="${k}"]`) || {}).value || "", au = (document.querySelector(`[data-saau="${k}"]`) || {}).value || ""; const o = {}; if (!e.checked) o.actif = false; if (du && au && du <= au) { o.du = du; o.au = au; } if (Object.keys(o).length) fetes[k] = o; });
+        const conf = { actif: $("#saact").checked, guirlande: $("#sagl").checked, neige: $("#sane").checked, decalage: parseInt($("#sadec").value, 10) || 0, force: $("#saforce").value, fetes };
+        const r = await api("saison_save", { conf }); if (r.ok) { toast(conf.actif ? "Thème saisonnier enregistré" : "Thème saisonnier désactivé"); sai = r.conf; draw(); } else toast("Enregistrement impossible"); return; }
       case "wasave": { const conf = { actif: $("#waact").checked, numero: $("#wanum").value, flottant: $("#wafl").checked, msg: { fr: $("#wafr").value, en: $("#waen").value, ar: $("#waar").value } };
         const r = await api("wa_save", { conf }); if (r.ok) { toast(conf.actif ? "WhatsApp activé sur la vitrine" : "WhatsApp désactivé"); wa = null; waCharger(); } else toast(r.err === "numero" ? "Numéro invalide (8 à 15 chiffres)" : "Enregistrement impossible"); return; }
       case "apeval": { const id = d.id, nom = prompt("Nom de l'entreprise ou de l'école ?"); if (!nom) return; const email = prompt("E-mail du responsable (il recevra l'invitation) ?"); if (!email) return; const j = parseInt(prompt("Durée de l'évaluation en jours (1 à 60) ?", "14"), 10); if (!j) return;
