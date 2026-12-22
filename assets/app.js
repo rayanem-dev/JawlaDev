@@ -391,7 +391,9 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     els.forEach((e) => io.observe(e));
   }
   function render() {
-    const t = P.i18n[lang], r = route();
+    const t = P.i18n[lang];
+    let r = route(), versForm = false;
+    if (/^[a-z0-9-]+\/essai$/.test(r) && P.apps.some((x) => x.id === r.split("/")[0])) { r = r.split("/")[0]; versForm = true; }   // #<appli>/essai : fiche ouverte au formulaire d'essai
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     $("#brandName").innerHTML = esc(P.brand).replace(/(Dev|Tech)$/, '<span class="b2">$1</span>');
@@ -418,6 +420,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     drawRender();
     waDraw();
     goReveal(); startSlides();
+    if (versForm) [350, 1200].forEach((ms) => setTimeout(() => { const f = $("#cform"); if (!f) return; const q = f.getBoundingClientRect(); if (ms > 400 && q.top >= 0 && q.bottom <= innerHeight) return; f.scrollIntoView({ block: "center" }); if (f.elements.nom) f.elements.nom.focus({ preventScroll: true }); }, ms));
     try { // compteur de visites sans cookie ni adresse IP : page, origine (?s=) et langue ; respecte « ne pas me suivre »
       const pg = r === "" ? "accueil" : r.split("/")[0], cle = pg + "|" + lang;
       if (navigator.doNotTrack !== "1" && pg !== lastVisite && /^[a-z0-9\-]{1,30}$/.test(pg)) { lastVisite = pg; fetch("api/v.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p: pg, s: origine, l: lang }), keepalive: true }).catch(() => {}); }
