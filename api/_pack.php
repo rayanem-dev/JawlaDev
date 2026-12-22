@@ -37,7 +37,7 @@ function pk_catalogue(): array {
       'en' => ['tag' => 'The till, stock and delivery of your shop', 'pts' => ['Touch sales: search, barcode scan, discounts, printable receipt', 'Kiosk, cosmetics, food or general retail, with ready-made templates', 'Orders, rates per wilaya, delivery driver assignment']],
       'ar' => ['tag' => 'الصندوق والمخزون والتوصيل لمتجرك', 'pts' => ['بيع باللمس: بحث ومسح الباركود وتخفيضات وتذكرة للطباعة', 'كشك أو مستحضرات تجميل أو مواد غذائية أو تجارة عامة، مع نماذج جاهزة', 'طلبيات وتعريفة حسب الولاية وتعيين موصّل']]],
     'pompa' => ['nom' => 'Pompa', 'color' => '#1E5AA8', 'logo' => 'logo-pompa.png', 'boite' => 'pompa', 'gratuit' => false,
-      'essai' => ['url' => 'https://pompa.jawladev.com/', 'mode' => 'demande'],
+      'essai' => ['url' => 'https://pompa.jawladev.com/', 'mode' => 'demo'],
       'docs' => ['fr' => ['Pompa-presentation-fr.pptx', 'Pompa-flyer-A5-recto-verso-fr.pdf'], 'en' => ['Pompa-presentation-en.pptx', 'Pompa-flyer-A5-recto-verso-en.pdf'], 'ar' => ['Pompa-presentation-ar.pptx', 'Pompa-flyer-A5-recto-verso-ar.pdf']],
       'fr' => ['tag' => 'La gestion d\'une station-service : litres, recettes et écarts par pompiste', 'pts' => ['Ouvre son poste en saisissant l\'index de chaque pistolet', 'Écart par pompiste et par poste, avec alerte si un index ne se suit pas', 'Français, anglais et arabe ; clair ou sombre ; s\'installe sur le téléphone']],
       'en' => ['tag' => 'Filling-station management: litres, takings and discrepancies per attendant', 'pts' => ['Opens the shift by entering each nozzle\'s index', 'Discrepancy per attendant and shift, with an alert when an index does not match', 'French, English and Arabic; light or dark; installs on the phone']],
