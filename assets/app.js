@@ -566,7 +566,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     BasDePage.maj(bdpOpts(lang));   // le pied de page prend la langue choisie, pas celle du navigateur
   } catch (e) { console.error("Bas de page indisponible :", e); }
   // ----- installation sur l'écran d'accueil : brique « boutoninstaller » du dépôt lib, copiée telle quelle -----
-  try { BoutonInstaller.monter({ cible: "#install", langue: lang, serviceWorker: "sw.js" }); } catch (e) { console.error("Bouton Installer indisponible :", e); }
+  try { BoutonInstaller.monter({ langue: lang, serviceWorker: "sw.js", evite: [".bdp-prefs"] }); } catch (e) { console.error("Bouton Installer indisponible :", e); }
 
   render();
   loadFeeds();

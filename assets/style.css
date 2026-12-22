@@ -145,7 +145,6 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 .pgc li{position:relative;padding:4px 0;padding-inline-start:20px;font-size:.92rem;color:var(--muted);line-height:1.45}
 .pgc li::before{content:"✓";position:absolute;inset-inline-start:0;top:4px;color:var(--c,var(--amber));font-weight:700}
 .pitch{max-width:none}
-#install{margin-inline-start:auto}
 
 /* Formulaire de contact */
 .cform{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 18px;max-width:760px}
