@@ -5,7 +5,7 @@
 declare(strict_types=1);
 
 const SV_TYPES = ['auto', 'manuelle', 'avant_restauration'];
-const SV_PORTEES = ['espace', 'editeur'];
+const SV_PORTEES = ['espace', 'editeur', 'solo'];
 
 function sv_conf(): array {
   $c = store_read('sauvconf', []); $c = is_array($c) ? $c : [];

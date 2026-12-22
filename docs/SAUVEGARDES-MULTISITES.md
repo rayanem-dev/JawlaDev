@@ -36,3 +36,6 @@ Côté application (écrans clients) : mêmes opérations pour **son propre espa
 ## Décisions du propriétaire (11/12)
 1. **12 mois** de sauvegardes mensuelles (dernier jour du mois), en plus des 7 quotidiennes. 2. Téléchargement : **lien signé à usage unique et de courte durée** (choix de la console ; jamais de flux public). 3. **Restauration d'une base depuis la console pour le support : confirmée** ; Darsy+ (Apps Script) **hors règle** pour le moment. 4. Programmateur : **chaque nuit à minuit (00 h 00, heure d'Alger)**, modifiable dans la console. 5. **Toutes les applications multisites en même temps** (pas d'application pilote) : Sijil, Siraj, Mahd, Boutika, Pompa, Horeca.
 Brique : à ajouter / mettre à jour dans `rayanem-dev/lib` (dossier `sauvegardes/`), comme règle commune ; le bandeau « Installer » (brique `boutoninstaller`, repli toujours visible) est la règle pour **tous** les sites.
+
+
+**Portée `solo` (22/12, Sijil Solo)** : un espace de portée `solo` (code `SOLO`, comptes personnels, pas un client) est accepté et affiché « solo » ; restauration protégée (retaper le nom). Conservation mensuelle bornée à 12 mois civils (règle commune ; à reporter dans `lib/sauvegardes`).
