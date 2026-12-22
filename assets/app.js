@@ -572,6 +572,13 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     BasDePage.maj(bdpOpts(lang));   // le pied de page prend la langue choisie, pas celle du navigateur
   } catch (e) { console.error("Bas de page indisponible :", e); }
   // ----- installation sur l'écran d'accueil : brique « boutoninstaller » du dépôt lib, copiée telle quelle -----
+  // assistant Naïm (brique « naim » de lib, copiée telle quelle) : conseiller de la vitrine ; démo et évaluation passent toutes par le parcours unique « Essayer gratuitement »
+  try {
+    Naim.monter({ app: "vitrine", surAction: (type, url) => {
+      const m = /#(?:contact\/)?([a-z0-9-]+)(?:\/(?:demo|evaluation))?$/.exec(String(url || ""));
+      if ((type === "demo" || type === "evaluation") && m && P.apps.some((x) => x.id === m[1])) { location.hash = "#" + m[1] + "/essai"; return false; }
+    } });
+  } catch (e) { console.error("Assistant Naïm indisponible :", e); }
   try { BoutonInstaller.monter({ langue: lang, serviceWorker: "sw.js", evite: [".bdp-prefs"] }); } catch (e) { console.error("Bouton Installer indisponible :", e); }
 
   render();
