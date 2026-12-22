@@ -315,7 +315,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     const pick = o.fixed
       ? `<input type="hidden" name="app" value="${esc(o.app)}">`
       : `<label>${t.f_app}<select name="app"><option value="">—</option>${apps.map((a) => `<option value="${esc(a.id)}"${o.app === a.id ? " selected" : ""}>${esc(String(T(a.name, lang)).split(" / ")[0])}</option>`).join("")}</select></label>`;
-    if (o.essai) return `<form class="cform" id="cform" data-essai="${esc(o.name)}" novalidate><h2>${esc(t.f_title_essai.replace("{app}", o.name))}</h2><p class="note">${esc(t.f_essai_sub)}</p>
+    if (o.essai) return `<form class="cform" id="cform" data-essai="${esc(o.name)}"${naimQ ? ` data-q="${esc(naimQ)}"` : ""} novalidate><h2>${esc(t.f_title_essai.replace("{app}", o.name))}</h2><p class="note">${esc(t.f_essai_sub)}</p>
       <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
       <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
       <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>
@@ -328,7 +328,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
       <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
       <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>${pick}</div>
       ${o.besoin ? `<label>${t.dv_type}<select name="besoin">${(Array.isArray(o.besoin) ? o.besoin : ["dv_t1", "dv_t2", "dv_t3", "dv_t4", "dv_t5"]).map((k) => `<option value="${esc(t[k])}">${esc(t[k])}</option>`).join("")}</select></label>` : ""}
-      <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${o.demo ? esc(t.demoMsg.replace("{app}", o.name)) : o.evalu ? esc(t.evalMsg.replace("{app}", o.name)) : ""}</textarea></label>
+      <label>${t.f_msg}<textarea name="message" rows="5" maxlength="3000" required>${o.demo ? esc(t.demoMsg.replace("{app}", o.name)) : o.evalu ? esc(t.evalMsg.replace("{app}", o.name)) : naimQ ? esc(naimQ) : ""}</textarea></label>
       <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
       ${motifField(t, o)}
       <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_send}</button><span id="fmsg" role="status"></span></div></form>`;
@@ -350,6 +350,9 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     const waBtn = WA ? `<p><a class="btn" data-wa="1" href="${esc(waHref())}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;gap:8px;align-items:center"><span style="color:#25D366;display:inline-flex">${WASVG}</span>${esc(t.waLabel)}</a></p>` : "";
     return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p>${waBtn}</div></div>${pre && pre.demo && isEssai(P.apps.find((x) => x.id === pre.app)) ? formHtml(t, { fixed: true, app: pre.app, name: pre.name, essai: true }) : formHtml(t, Object.assign({}, pre, { motif: pre && pre.demo ? "demo" : pre && pre.evalu ? "evaluation" : "" }))}`;
   }
+  // Question posée à l'assistant Naïm : https://jawladev.com/?naim=<question>#contact/<appli> préremplit le message (300 caractères, texte brut, modifiable ; jamais interprété comme HTML)
+  let naimQ = "";
+  try { naimQ = (new URLSearchParams(location.search).get("naim") || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300); } catch (e) {}
   let origine = "", lastVisite = "";
   try { const q = new URLSearchParams(location.search).get("s"); if (q) sessionStorage.setItem("jd-origine", q.slice(0, 30)); origine = sessionStorage.getItem("jd-origine") || ""; } catch (e) {}
   let formT = Date.now();
@@ -363,7 +366,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     const f = e.target.closest("#cform"); if (!f) return;
     e.preventDefault();
     const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => (f.elements[n] ? f.elements[n].value.trim() : ""), essai = f.dataset.essai;
-    const texte = essai ? t.demoMsg.replace("{app}", essai) + (v("commerce") ? "\n" + t.f_commerce + " : " + v("commerce") : "") : v("message");
+    const texte = essai ? t.demoMsg.replace("{app}", essai) + (v("commerce") ? "\n" + t.f_commerce + " : " + v("commerce") : "") + (f.dataset.q ? "\n" + t.naimQ + " : " + f.dataset.q : "") : v("message");
     if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || texte.length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
     const b = f.querySelector("button"); b.disabled = true; msg.textContent = "…"; msg.className = "";
     fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, origine, motif: (f.elements.motif && f.elements.motif.value) || (v("app") ? "info" : ""), message: (f.elements.besoin ? "[" + f.elements.besoin.value + "]\n" : "") + texte, site: f.elements.site.value, t: formT }) })
