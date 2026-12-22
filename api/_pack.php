@@ -7,7 +7,7 @@ const PACK_LANGS = ['fr', 'en', 'ar'];
 function pk_catalogue(): array {
   return [
     'siraj' => ['nom' => 'Siraj', 'color' => '#D9822B', 'logo' => 'logo-siraj.png', 'boite' => 'siraj', 'gratuit' => false,
-      'essai' => ['url' => 'https://siraj.jawladev.com/', 'mode' => 'demande'],
+      'essai' => ['url' => 'https://siraj.jawladev.com/essai.html', 'mode' => 'demande'],
       'docs' => ['fr' => ['Siraj-presentation-fr.pptx'], 'ar' => ['Siraj-presentation-ar.pptx'], 'en' => ['Siraj-presentation-en.pptx']],
       'fr' => ['tag' => 'Gérez votre école de soutien simplement', 'pts' => ['Élèves, groupes, calendrier partagé et appel en quelques secondes', 'Paiements, reçus numérotés et comptabilité claire (encaissé, dépenses, résultat)', 'Un espace pour les parents : paiements et suivi des séances']],
       'en' => ['tag' => 'Manage your tutoring school simply', 'pts' => ['Students, groups, a shared calendar and attendance in seconds', 'Payments, numbered receipts and clear accounting (collected, spent, result)', 'A parent space: payments and session follow-up']],

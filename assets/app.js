@@ -148,11 +148,15 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
   let slideTimer = null;  // défilement automatique des captures
   const nm = (a) => String(T(a.name, lang)).split(" / ")[0];
   const soutien = (a, t) => (a.soutien ? `<a class="cta ghost" href="${esc(a.soutien)}">${t.support}</a>` : "");
+  const isEssai = (a) => !a.nodemo && !a.gratuit && !off(a);   // parcours unique : « Essayer gratuitement » = inscription, puis la démo ; évaluation et licence se font en coulisse
   const evalOk = (a) => !a.nodemo && !a.gratuit;   // démo = voir les fonctions ; évaluation = compte gratuit limité dans le temps (applications payantes)
   const ctas = (a, t, cls) => {
     const open = off(a) ? `<span class="cta off" aria-disabled="true">${t.soon}</span>` : a.url ? `<a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>` : "";
-    return `<div class="ctas ${cls || ""}">${open}${a.nodemo ? "" : a.demoUrl ? `<a class="cta alt" href="${esc(a.demoUrl)}" target="_blank" rel="noopener">${t.tryDemo} <i aria-hidden="true">↗</i></a>` : `<a class="cta alt" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.demo}</a>`}${evalOk(a) ? `<a class="cta alt" href="#contact/${esc(a.id)}/evaluation" data-goform="evaluation">${t.evalReq}</a>` : ""}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a>${soutien(a, t)}</div>`;
+    const essai = isEssai(a), open2 = essai ? open.replace("cta main", "cta alt") : open;
+    const demoBtn = a.nodemo ? "" : essai ? `<a class="cta main" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.tryFree}</a>` : `<a class="cta alt" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.demo}</a>`;
+    return `<div class="ctas ${cls || ""}">${demoBtn}${open2}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a>${soutien(a, t)}</div>`;
   };
+  const howBlock = (t) => `<ol class="how">${[1, 2, 3].map((n) => `<li><b>${n}</b><span><strong>${esc(t["how" + n])}</strong> ${esc(t["how" + n + "d"])}</span></li>`).join("")}</ol>`;
   function stageView(a, t) {
     const sl = a.shots || [];
     if (!sl.length) return "";
@@ -211,9 +215,9 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
         ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
       ${recit[a.id] ? `<section class="vers rv"><h2>${t.newRecit}</h2><ul>${recit[a.id].slice(0, 8).map((r) => { const frais = r.date && (Date.now() - Date.parse(r.date)) / 864e5 <= 7, txt = esc(r.nom); return `<li dir="auto">${r.id && a.url ? `<a href="${esc(a.url.replace(/\/$/, ""))}/album/${+r.id}/a/a" target="_blank" rel="noopener">${txt}</a>` : txt}${frais ? ` <span class="st new">${esc(t.newTag)}</span>` : ""}${r.date ? ` <span class="muted">· ${esc(r.date)}</span>` : ""}</li>`; }).join("")}</ul></section>` : ""}
       <div class="rv">${versBlock(a, t)}</div>
-      <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>${soutien(a, t)}</div>` : ""}
-        ${evalOk(a) ? `<p class="evalnote">${esc(t.evalNote)}</p>` : ""}
-        <div class="formwrap">${formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo || a.demoUrl ? t.f_title : evalOk(a) ? t.f_title3 : t.f_title2, motif: a.nodemo ? "info" : a.demoUrl ? "evaluation" : "demo", motifs: a.nodemo ? ["info"] : a.demoUrl ? ["evaluation", "info"] : evalOk(a) ? ["demo", "evaluation", "info"] : ["demo", "info"] })}</div>
+      <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url && !isEssai(a) ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>${soutien(a, t)}</div>` : ""}
+        ${isEssai(a) ? howBlock(t) : ""}
+        <div class="formwrap">${isEssai(a) ? formHtml(t, { fixed: true, app: a.id, name: nm(a), essai: true }) : formHtml(t, { fixed: true, app: a.id, name: nm(a), title: a.nodemo ? t.f_title : t.f_title2, motif: a.nodemo ? "info" : "demo", motifs: a.nodemo ? ["info"] : ["demo", "info"] })}</div>
         <p class="mailln"><a href="mailto:${esc(mailOf(a))}" dir="ltr">✉ ${esc(mailOf(a))}</a></p></section>
     </article>`;
   }
@@ -311,6 +315,14 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     const pick = o.fixed
       ? `<input type="hidden" name="app" value="${esc(o.app)}">`
       : `<label>${t.f_app}<select name="app"><option value="">—</option>${apps.map((a) => `<option value="${esc(a.id)}"${o.app === a.id ? " selected" : ""}>${esc(String(T(a.name, lang)).split(" / ")[0])}</option>`).join("")}</select></label>`;
+    if (o.essai) return `<form class="cform" id="cform" data-essai="${esc(o.name)}" novalidate><h2>${esc(t.f_title_essai.replace("{app}", o.name))}</h2><p class="note">${esc(t.f_essai_sub)}</p>
+      <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
+      <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
+      <div class="two"><label>${t.f_tel}<input name="tel" maxlength="30" autocomplete="tel" dir="ltr"></label>
+      <label>${t.f_commerce}<input name="commerce" maxlength="100" autocomplete="organization"></label></div>
+      <input type="hidden" name="app" value="${esc(o.app)}"><input type="hidden" name="motif" value="demo">
+      <input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+      <div class="acts"><button class="btn" style="--c:#E5584F" type="submit">${t.f_essai_send}</button><span id="fmsg" role="status"></span></div></form>`;
     return `<form class="cform" id="cform" novalidate><h2>${o.title || t.f_title}</h2>
       <div class="two"><label>${t.f_name}<input name="nom" maxlength="80" autocomplete="name" required></label>
       <label>${t.f_mail}<input name="email" type="email" maxlength="120" autocomplete="email" required dir="ltr"></label></div>
@@ -336,7 +348,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
   document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("a[data-wa]"); if (!a) return; if (a.id === "wa" || a.dataset.wa === "1") a.href = waHref(); try { fetch("api/wa.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: waInfo().id, l: lang }), keepalive: true }); } catch (x) {} });
   function contactView(t, pre) {
     const waBtn = WA ? `<p><a class="btn" data-wa="1" href="${esc(waHref())}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;gap:8px;align-items:center"><span style="color:#25D366;display:inline-flex">${WASVG}</span>${esc(t.waLabel)}</a></p>` : "";
-    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p>${waBtn}</div></div>${formHtml(t, Object.assign({}, pre, { motif: pre && pre.demo ? "demo" : pre && pre.evalu ? "evaluation" : "" }))}`;
+    return `<div class="page-h"><span class="ic" style="--c:#E5584F">✉️</span><div><h1>${t.contact}</h1><p>${esc(t.contactText)}</p>${waBtn}</div></div>${pre && pre.demo && isEssai(P.apps.find((x) => x.id === pre.app)) ? formHtml(t, { fixed: true, app: pre.app, name: pre.name, essai: true }) : formHtml(t, Object.assign({}, pre, { motif: pre && pre.demo ? "demo" : pre && pre.evalu ? "evaluation" : "" }))}`;
   }
   let origine = "", lastVisite = "";
   try { const q = new URLSearchParams(location.search).get("s"); if (q) sessionStorage.setItem("jd-origine", q.slice(0, 30)); origine = sessionStorage.getItem("jd-origine") || ""; } catch (e) {}
@@ -350,16 +362,27 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
   document.addEventListener("submit", (e) => {
     const f = e.target.closest("#cform"); if (!f) return;
     e.preventDefault();
-    const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => f.elements[n].value.trim();
-    if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || v("message").length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
+    const t = P.i18n[lang], msg = $("#fmsg"), v = (n) => (f.elements[n] ? f.elements[n].value.trim() : ""), essai = f.dataset.essai;
+    const texte = essai ? t.demoMsg.replace("{app}", essai) + (v("commerce") ? "\n" + t.f_commerce + " : " + v("commerce") : "") : v("message");
+    if (!v("nom") || !/^\S+@\S+\.\S+$/.test(v("email")) || texte.length < 5) { msg.textContent = t.f_err; msg.className = "bad"; return; }
     const b = f.querySelector("button"); b.disabled = true; msg.textContent = "…"; msg.className = "";
-    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, origine, motif: (f.elements.motif && f.elements.motif.value) || (v("app") ? "info" : ""), message: (f.elements.besoin ? "[" + f.elements.besoin.value + "]\n" : "") + v("message"), site: f.elements.site.value, t: formT }) })
+    fetch("api/contact.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nom: v("nom"), email: v("email"), tel: v("tel"), app: v("app"), lang, origine, motif: (f.elements.motif && f.elements.motif.value) || (v("app") ? "info" : ""), message: (f.elements.besoin ? "[" + f.elements.besoin.value + "]\n" : "") + texte, site: f.elements.site.value, t: formT }) })
       .then((r) => r.json().then((j) => ({ r, j }))).then(({ r, j }) => {
+        if (j.ok && essai) { merci(f, t, j, v("nom")); return; }
         if (j.ok) { f.reset(); msg.textContent = t.f_ok; msg.className = "good"; }
         else { msg.textContent = r.status === 429 ? t.f_many : t.f_fail; msg.className = "bad"; }
         b.disabled = false;
       }).catch(() => { msg.textContent = t.f_fail; msg.className = "bad"; b.disabled = false; });
   });
+  // Après l'inscription : la démo s'ouvre tout de suite (lien suivi, signé par le serveur), sinon un message d'attente
+  function merci(f, t, j, nom) {
+    const d = j.demo && /^https:\/\/jawladev\.com\/api\/t\.php\?/.test(j.demo.url) ? j.demo : null;
+    const box = document.createElement("div"); box.className = "cform merci"; box.setAttribute("role", "status");
+    box.innerHTML = `<h2>${esc(t.m_thanks.replace("{nom}", nom))}</h2>` + (d
+      ? `<p>${esc(t.m_ready)}</p><p><a class="cta main" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t.openDemo)} <i aria-hidden="true">↗</i></a></p>${d.cred ? `<p class="note">${esc(t.m_cred)}</p>` : ""}<p class="note">${esc(t.m_mail)}</p>`
+      : `<p>${esc(t.m_wait)}</p>`);
+    f.replaceWith(box);
+  }
 
   function goReveal() {
     const els = document.querySelectorAll(".rv");
@@ -479,8 +502,8 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
       const ta = f.elements.message, t = P.i18n[lang], a = P.apps.find((x) => x.id === (f.elements.app && f.elements.app.value));
       const gm = gf.dataset.goform, sm = f.elements.motif;
       if ((gm === "demo" || gm === "evaluation") && sm && sm.tagName === "SELECT" && [...sm.options].some((o) => o.value === gm)) sm.value = gm;
-      if (gm === "demo" && a && !ta.value.trim()) ta.value = t.demoMsg.replace("{app}", nm(a));
-      if (gm === "evaluation" && a && !ta.value.trim()) ta.value = t.evalMsg.replace("{app}", nm(a));
+      if (gm === "demo" && a && ta && !ta.value.trim()) ta.value = t.demoMsg.replace("{app}", nm(a));
+      if (gm === "evaluation" && a && ta && !ta.value.trim()) ta.value = t.evalMsg.replace("{app}", nm(a));
       f.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => f.elements.nom.focus({ preventScroll: true }), 450);
       return;
     }

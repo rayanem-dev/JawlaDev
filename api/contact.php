@@ -53,4 +53,10 @@ if ($r['auto'] && !$packEnvoye) {   // réponse automatique au visiteur, depuis 
   $sj = ['fr' => 'Nous avons bien reçu votre message', 'en' => 'We have received your message', 'ar' => 'استلمنا رسالتك'][$lang];
   envoyer_mail($from, $email, $sj, $r['auto_txt'] !== '' ? str_replace('{nom}', $nom, $r['auto_txt']) : $def[$lang]);
 }
-json_out(['ok' => true]);
+// Démo en un clic après l'inscription (lien suivi et signé : l'ouverture est inscrite dans la fiche du prospect).
+$demo = null;
+if ($motif === 'demo' && in_array($app, ['sijil', 'siraj', 'horeca'], true) && pk_ok($app) && empty($pro['optout'])) {
+  $demo = ['url' => pk_lien_clic("essai-$app", $pro['id']), 'cred' => (pk_catalogue()[$app]['essai']['mode'] ?? '') === 'demo'];
+}
+json_out(['ok' => true] + ($demo ? ['demo' => $demo] : []));
+
