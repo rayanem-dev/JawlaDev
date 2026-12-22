@@ -43,7 +43,7 @@ function pk_catalogue(): array {
       'en' => ['tag' => 'Filling-station management: litres, takings and discrepancies per attendant', 'pts' => ['Opens the shift by entering each nozzle\'s index', 'Discrepancy per attendant and shift, with an alert when an index does not match', 'French, English and Arabic; light or dark; installs on the phone']],
       'ar' => ['tag' => 'تسيير محطة وقود: اللترات والإيرادات والفروقات لكل عامل', 'pts' => ['يفتح مناوبته بإدخال عدّاد كل مسدس', 'الفرق لكل عامل ولكل مناوبة مع تنبيه إذا لم يتطابق العدّاد', 'الفرنسية والإنجليزية والعربية؛ فاتح أو داكن؛ يُثبَّت على الهاتف']]],
     'horeca' => ['nom' => 'Horeca', 'color' => '#1F8A70', 'logo' => '', 'boite' => 'horeca', 'gratuit' => false,
-      'essai' => ['url' => 'https://horeca.jawladev.com/', 'mode' => 'demande'],
+      'essai' => ['url' => 'https://horeca.jawladev.com/?c=demo', 'mode' => 'demo'],
       'docs' => ['fr' => [], 'en' => [], 'ar' => []],
       'fr' => ['tag' => 'La gestion complète d\'une restauration collective multi-sites', 'pts' => ['Commande en un clic depuis le stock : l\'application calcule ce qu\'il faut commander', 'Effectifs prévus, préparés et servis', 'Stock central, stock de chaque site et stock global réel']],
       'en' => ['tag' => 'Complete multi-site catering management', 'pts' => ['One-click ordering from stock: the app works out what to order', 'Planned, prepared and served headcounts', 'Central stock, each site\'s stock and real overall stock']],
