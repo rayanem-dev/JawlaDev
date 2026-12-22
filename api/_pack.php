@@ -31,7 +31,7 @@ function pk_catalogue(): array {
       'en' => ['tag' => 'Your whole daycare, made simple.', 'pts' => ['Today\'s attendance, unpaid fees, this month\'s collections', 'Child record: parents, authorised pick-up people, allergies, medical notes', 'Child card with QR code and barcode, ready to print']],
       'ar' => ['tag' => 'حضانتك كلها، ببساطة.', 'pts' => ['حاضرون اليوم، غير المدفوع، المحصَّل هذا الشهر', 'ملف الطفل : الأولياء، المرخّص لهم بالاستلام، الحساسية، الملاحظات الطبية', 'بطاقة الطفل برمز QR وشريط الرمز، جاهزة للطباعة']]],
     'boutika' => ['nom' => 'Boutika', 'color' => '#3E7D1F', 'logo' => 'logo-boutika.png', 'boite' => 'boutika', 'gratuit' => false,
-      'essai' => ['url' => 'https://boutika.jawladev.com/', 'mode' => 'demande'],
+      'essai' => ['url' => 'https://boutika.jawladev.com/', 'mode' => 'demo'],
       'docs' => ['fr' => ['Boutika-presentation-fr.pptx', 'Boutika-flyer.pdf'], 'en' => ['Boutika-presentation-en.pptx', 'Boutika-flyer-en.pdf'], 'ar' => ['Boutika-presentation-ar.pptx']],
       'fr' => ['tag' => 'La caisse, le stock et la livraison de votre commerce', 'pts' => ['Vente tactile : recherche, scan de code-barres, remises, ticket imprimable', 'Kiosque, cosmétique, alimentation ou commerce général, avec modèles prêts à l\'emploi', 'Commandes, tarifs par wilaya, affectation d\'un livreur']],
       'en' => ['tag' => 'The till, stock and delivery of your shop', 'pts' => ['Touch sales: search, barcode scan, discounts, printable receipt', 'Kiosk, cosmetics, food or general retail, with ready-made templates', 'Orders, rates per wilaya, delivery driver assignment']],
