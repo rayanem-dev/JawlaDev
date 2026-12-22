@@ -25,7 +25,7 @@ function pk_catalogue(): array {
       'en' => ['tag' => 'Tracking of private lessons, payments and reminders', 'pts' => ['Several children, each with their own courses and weekly schedule', 'Teacher payments tracked, amount left to pay and automatic reminders', 'Free for the whole family, installs on your phone']],
       'ar' => ['tag' => 'متابعة الدروس الخصوصية والمدفوعات والتذكيرات', 'pts' => ['عدة أطفال، لكل طفل دروسه وجدول أسبوعه', 'متابعة مدفوعات الأساتذة والمتبقي للدفع وتذكيرات تلقائية', 'مجاني لكل العائلة ويُثبَّت على الهاتف']]],
     'mahd' => ['nom' => 'Mahd', 'color' => '#3f6fa3', 'logo' => 'logo-mahd.png', 'boite' => 'mahd', 'gratuit' => false,
-      'essai' => ['url' => 'https://mahd.jawladev.com/', 'mode' => 'demande'],
+      'essai' => ['url' => 'https://mahd.jawladev.com/', 'mode' => 'demo'],
       'docs' => ['fr' => ['Mahd-presentation-fr.pptx', 'Mahd-flyer-A5-recto-verso-fr.pdf'], 'en' => ['Mahd-presentation-en.pptx', 'Mahd-flyer-A5-recto-verso-en.pdf'], 'ar' => ['Mahd-presentation-ar.pptx', 'Mahd-flyer-A5-recto-verso-ar.pdf']],
       'fr' => ['tag' => 'Toute votre crèche, simplement.', 'pts' => ['Présents du jour, impayés, encaissements du mois', 'Fiche enfant : parents, personnes autorisées à récupérer, allergies, notes médicales', 'Carte de l\'enfant avec QR code et code-barres, prête à imprimer']],
       'en' => ['tag' => 'Your whole daycare, made simple.', 'pts' => ['Today\'s attendance, unpaid fees, this month\'s collections', 'Child record: parents, authorised pick-up people, allergies, medical notes', 'Child card with QR code and barcode, ready to print']],
