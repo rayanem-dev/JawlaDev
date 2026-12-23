@@ -16,6 +16,9 @@
 - `themedynamique` (décor des fêtes), avec son interrupteur `themedynamique.json`.
 - Sauvegardes multisites selon `docs/SAUVEGARDES-MULTISITES.md` (vitrine) ; appel de sauvegarde avant chaque déploiement.
 
+## Boutons flottants : jamais de superposition (décision du propriétaire, 23/12)
+Naïm, WhatsApp, « Installer », « Panier », « ? », langue / thème de `basdepage` ne se recouvrent **jamais**, sur ordinateur et téléphone (390 px), en français / arabe / anglais, clair / sombre, **connecté et non connecté**, sur toutes les pages. Contrôle par mesure des rectangles (aucun chevauchement entre éléments `fixed` / `sticky` visibles), à rejouer à chaque livraison. Règle de la vitrine : Naïm en bas à gauche, WhatsApp juste au-dessus ; pied de page en bas à droite.
+
 ## Contrat avec la vitrine (à respecter avant l'annonce « prête pour la vitrine »)
 1. `https://<nom>.jawladev.com/` répond en HTTPS.
 2. À la racine : `version.json` (`{"version":"AAAA.MM.JJ.n"}` = version courante), `icon-512.png`, `nouveautes.json` (`{"versions":[{"version","date","fr":[…],"en":[…],"ar":[…]}]}`, la plus récente d'abord, phrases simples sans détail technique), `naim-kb.json`.
