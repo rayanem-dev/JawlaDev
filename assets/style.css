@@ -319,3 +319,5 @@ html[lang=ar] .sp .spgh,html[lang=ar] .sp .spgh span,html[lang=ar] .sp .spgh b{f
 .faq summary:focus-visible{outline:2px solid var(--c,#E5584F);outline-offset:-2px}
 .faqmore{text-align:center;margin:16px 0 0}
 .faqmore .cta{text-decoration:none;font:inherit;font-weight:600;cursor:pointer}
+/* WhatsApp et Naïm : même coin, on empile (Naïm en bas, WhatsApp juste au-dessus) */
+body:has(.naim-racine) .wa{bottom:calc(14px + 54px + 12px + env(safe-area-inset-bottom,0px));left:14px}
