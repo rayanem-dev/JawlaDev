@@ -156,6 +156,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     const demoBtn = a.nodemo ? "" : essai ? `<a class="cta main" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.tryFree}</a>` : `<a class="cta alt" href="#contact/${esc(a.id)}/demo" data-goform="demo">${t.demo}</a>`;
     return `<div class="ctas ${cls || ""}">${demoBtn}${open2}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a>${soutien(a, t)}</div>`;
   };
+  const faqBlock = (a, t) => (a.faq && a.faq.length ? `<section class="faq rv"><h2>${esc(t.faqT)}</h2>${a.faq.map((f) => `<details><summary>${esc(T(f.q, lang))}</summary><p>${esc(T(f.a, lang))}</p></details>`).join("")}<p class="faqmore"><button type="button" class="cta ghost" data-naimopen>💬 ${esc(t.faqMore)}</button></p></section>` : "");
   const howBlock = (t) => `<ol class="how">${[1, 2, 3].map((n) => `<li><b>${n}</b><span><strong>${esc(t["how" + n])}</strong> ${esc(t["how" + n + "d"])}</span></li>`).join("")}</ol>`;
   function stageView(a, t) {
     const sl = a.shots || [];
@@ -214,6 +215,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
       <section class="feat rv"><h2>${t.features}</h2><div class="fts" role="tablist">${tabs}</div><div class="fp" id="fp">${featPanel(a)}</div>
         ${pg.outro ? `<p class="outro">${esc(T(pg.outro, lang))}</p>` : ""}</section>` : `<ul class="pts">${(a.points || []).map((p) => `<li>${esc(T(p, lang))}</li>`).join("")}</ul>`}
       ${recit[a.id] ? `<section class="vers rv"><h2>${t.newRecit}</h2><ul>${recit[a.id].slice(0, 8).map((r) => { const frais = r.date && (Date.now() - Date.parse(r.date)) / 864e5 <= 7, txt = esc(r.nom); return `<li dir="auto">${r.id && a.url ? `<a href="${esc(a.url.replace(/\/$/, ""))}/album/${+r.id}/a/a" target="_blank" rel="noopener">${txt}</a>` : txt}${frais ? ` <span class="st new">${esc(t.newTag)}</span>` : ""}${r.date ? ` <span class="muted">· ${esc(r.date)}</span>` : ""}</li>`; }).join("")}</ul></section>` : ""}
+      ${faqBlock(a, t)}
       <div class="rv">${versBlock(a, t)}</div>
       <section class="endcta rv"><h2>${a.gratuit ? t.ctaFree : t.ctaTitle}</h2>${!off(a) && a.url && !isEssai(a) ? `<div class="ctas center"><a class="cta main" href="${esc(a.url)}">${t.open} <i aria-hidden="true">↗</i></a>${soutien(a, t)}</div>` : ""}
         ${isEssai(a) ? howBlock(t) : ""}
@@ -497,6 +499,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
   const lb = $("#lb"), lbc = $("#lbc");
   const closeLb = () => { lb.hidden = true; lbc.innerHTML = ""; };
   document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-naimopen]")) { if (window.Naim && Naim.ouvrir) Naim.ouvrir(); return; }
     const nw = e.target.closest("[data-news]");
     if (nw) { drawer = nw.dataset.news; drawRender(); return; }
     if (e.target.closest("[data-closenews]")) { closeNews(); return; }
