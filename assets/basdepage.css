@@ -1,15 +1,15 @@
 /* basdepage — pied de page + préférences (langue, thème clair/sombre). Aucune dépendance.
  * Couleurs : variables --bdp-* (valeurs par défaut = palette Sijil). Pour s'accorder à un autre site, redéfinir --bdp-* dans :root. */
 :root {
-  --bdp-accent: #16598D; --bdp-on-accent: #fff; --bdp-card: #fff; --bdp-ink: #1d2733; --bdp-muted: #6b7785; --bdp-line: #d9dfe5;
+  --bdp-accent: #16598D; --bdp-on-accent: #fff; --bdp-card: #fff; --bdp-ink: #1d2733; --bdp-muted: #4f5b69; --bdp-line: #d9dfe5;
 }
 :root[data-theme="dark"] {
-  --bdp-accent: #2FB5B4; --bdp-on-accent: #06222A; --bdp-card: #13283B; --bdp-ink: #E8EEF3; --bdp-muted: #9DB0C2; --bdp-line: #27415A;
+  --bdp-accent: #2FB5B4; --bdp-on-accent: #06222A; --bdp-card: #13283B; --bdp-ink: #E8EEF3; --bdp-muted: #B0C1D1; --bdp-line: #27415A;
 }
 /* pied de page : texte centré, liens soulignés */
 .bdp-foot { text-align: center; padding: 14px; font-size: .8rem; color: var(--bdp-muted); line-height: 1.6; }
 .bdp-foot a { color: inherit; }
-.bdp-foot .bdp-etat { text-decoration: none; }
+.bdp-foot .bdp-etat { text-decoration: none; color: var(--bdp-muted); } /* contraste WCAG AA : même couleur que le pied, jamais plus claire */
 /* préférences discrètes en bas à droite */
 .bdp-prefs { position: fixed; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 6px; align-items: center; direction: ltr; }
 .bdp-prefs label.bdp-pf { margin: 0; }
