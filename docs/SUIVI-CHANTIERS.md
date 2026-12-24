@@ -12,7 +12,7 @@ Mis à jour le 24/12/2026. Une ligne par chantier : état, prochaine étape, blo
 ## Nouvelles applications (écosystème « tout se complète »)
 | Application | Nom proposé | Domaine | Vague | État |
 |---|---|---|---|---|
-| Inventaire et stock (format universel) | Jard / جرد | jard.jawladev.com | 1 | code existant à extraire de DashBoard-Infra-v2 ; dépôt à créer |
+| Inventaire et stock (format universel) | Jard / جرد | jard.jawladev.com | 1 | dépôt créé par le propriétaire, session `session_01FZ9gTLUrSe5Qyix8MovRvn`, brief poussé, cadrage en cours |
 | Club et salle de sport | Nadi / نادي | nadi.jawladev.com | 1 | dépôt à créer |
 | Gestion de dépôt (grossiste ↔ détaillant, suivi terrain) | Sila / صلة | sila.jawladev.com | 2 | dépôt à créer |
 | Distribution et tournées | Madar / مدار | madar.jawladev.com | 2 | dépôt à créer |
