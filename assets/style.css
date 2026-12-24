@@ -329,3 +329,20 @@ body:has(.naim-racine) .wa{bottom:calc(14px + 54px + 12px + env(safe-area-inset-
 .tile.tease:hover{transform:none}
 .faqmore .cta{color:var(--c,#1d4e89);background:transparent;border:2px solid currentColor;padding:10px 18px;border-radius:999px;text-decoration:none}
 .faqmore .cta:hover{background:rgba(127,127,127,.12)}
+
+/* Logo de l'accueil : halo, entrée douce, flottement léger (24/12) */
+.lockup{position:relative;margin:6px 0 10px}
+.lockup::before{content:"";position:absolute;inset:-12% 12%;z-index:0;border-radius:50%;background:radial-gradient(closest-side,rgba(238,138,39,.26),rgba(27,69,117,.14) 55%,transparent 75%);filter:blur(20px);animation:lkHalo 6s ease-in-out infinite alternate;pointer-events:none}
+.lockup img{position:relative;z-index:1;mix-blend-mode:normal;animation:lkIn .9s cubic-bezier(.2,.8,.2,1) both,lkFloat 7s ease-in-out 1s infinite;filter:drop-shadow(0 10px 16px rgba(27,69,117,.20));transition:transform .4s,filter .4s}
+.lockup:hover img{transform:scale(1.04);filter:drop-shadow(0 14px 22px rgba(238,138,39,.35))}
+@keyframes lkIn{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes lkFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes lkHalo{from{opacity:.65;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
+:root[data-theme="dark"] .lockup::before{background:radial-gradient(closest-side,rgba(238,138,39,.32),rgba(143,180,232,.20) 55%,transparent 75%)}
+:root[data-theme="dark"] .lockup img{box-shadow:0 0 0 1px rgba(255,255,255,.10),0 18px 40px rgba(0,0,0,.45);filter:none}
+:root[data-theme="dark"] .lockup:hover img{filter:none;box-shadow:0 0 0 1px rgba(238,138,39,.5),0 18px 44px rgba(238,138,39,.25)}
+/* Marque de l'en-tête */
+.brand .mk{transition:transform .5s cubic-bezier(.2,.8,.2,1),filter .3s;filter:drop-shadow(0 2px 4px rgba(27,69,117,.20))}
+.brand:hover .mk{transform:rotate(-8deg) scale(1.08);filter:drop-shadow(0 3px 8px rgba(238,138,39,.40))}
+@media(max-width:600px){.lockup img{height:120px}}
+@media(prefers-reduced-motion:reduce){.lockup::before,.lockup img{animation:none}.lockup:hover img{transform:none}.brand .mk{transition:none}}
