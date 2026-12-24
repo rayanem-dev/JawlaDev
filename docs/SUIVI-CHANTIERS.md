@@ -31,3 +31,6 @@ Vitrine : six pastilles « En cours de développement » sans nom ni logo (une l
 
 ## Porte « prête pour la vitrine » (vérifiée par la session vitrine)
 Adresse en HTTPS, `version.json` / `nouveautes.json` / `naim-kb.json` / icône, CORS, aucune adresse GitHub, aucune démo publique (lien « Essayer gratuitement » vers la vitrine), parcours de test complet, aucun chevauchement de boutons flottants, bouton Installer, console d'administration signée, sauvegardes multisites, plan Android.
+
+## Android (24/12)
+Option retenue par Siraj, Mahd, Pompa : TWA (Bubblewrap), `com.jawladev.<nom>`, dossier `android/`, `assetlinks.json`, aucune clé dans les dépôts. Plans des six autres attendus. **Le propriétaire n'a pas encore de compte développeur Google Play** : à créer par lui (frais uniques, vérification d'identité) ; ensuite Play App Signing, et seule l'empreinte SHA-256 publique est transmise aux sessions. Aucune publication sans son accord.
