@@ -327,3 +327,5 @@ body:has(.naim-racine) .wa{bottom:calc(14px + 54px + 12px + env(safe-area-inset-
 .plats li.soonp{opacity:.8;border-style:dashed}
 .tile.tease{cursor:default;opacity:.92}
 .tile.tease:hover{transform:none}
+.faqmore .cta{color:var(--c,#1d4e89);background:transparent;border:2px solid currentColor;padding:10px 18px;border-radius:999px;text-decoration:none}
+.faqmore .cta:hover{background:rgba(127,127,127,.12)}
