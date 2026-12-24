@@ -1,0 +1,33 @@
+# Suivi des chantiers JawlaDev (tenu par la session vitrine)
+
+Mis à jour le 24/12/2026. Une ligne par chantier : état, prochaine étape, blocage. Les noms des nouvelles applications sont ceux proposés par la vitrine, à confirmer par le propriétaire.
+
+## Applications en ligne (neuf) : chantiers transversaux en cours
+| Chantier | Siraj | Sijil | Mahd | Boutika | Pompa | Horeca | Darsy+ | Insaat | Domino |
+|---|---|---|---|---|---|---|---|---|---|
+| Naïm (bouton + kb) | ✔ 1.3.0 | ✔ 1.3.0 | ✔ 1.3.0 | ✔ 1.3.0 | ✔ 1.3.0 | kb publiée, bouton à faire | déployé, à annoncer | kb à corriger | à faire |
+| Boutons flottants sans chevauchement | ✔ | ✔ | ✔ | ✔ | ✔ | à faire | à annoncer | à faire | à faire |
+| Android (plan demandé le 24/12) | attendu | attendu | attendu | attendu | attendu | attendu | attendu | attendu | attendu |
+
+## Nouvelles applications (écosystème « tout se complète »)
+| Application | Nom proposé | Domaine | Vague | État |
+|---|---|---|---|---|
+| Inventaire et stock (format universel) | Jard / جرد | jard.jawladev.com | 1 | code existant à extraire de DashBoard-Infra-v2 ; dépôt à créer |
+| Club et salle de sport | Nadi / نادي | nadi.jawladev.com | 1 | dépôt à créer |
+| Gestion de dépôt (grossiste ↔ détaillant, suivi terrain) | Sila / صلة | sila.jawladev.com | 2 | dépôt à créer |
+| Distribution et tournées | Madar / مدار | madar.jawladev.com | 2 | dépôt à créer |
+| Salon de beauté et coiffure | Lamsa / لمسة | lamsa.jawladev.com | 2 | dépôt à créer |
+| Auto-école | Masar / مسار | masar.jawladev.com | 3 | dépôt à créer |
+| Suite médicale | Afya (session existante) | — | à définir | plan d'action en préparation dans la session Afya |
+
+Vitrine : six pastilles « En cours de développement » sans nom ni logo (une ligne sur la fonction) sont en ligne depuis 2026.12.24.2 (`teasers` dans `assets/data.js`) ; elles deviennent des fiches « Bientôt en ligne » quand le nom est confirmé.
+
+## Principes de l'écosystème
+1. **Un format d'échange par objet métier**, publié et versionné (JSON) : inventaire (articles, emplacements, comptages, écarts, historique), clients, commandes, tournées. Les applications s'échangent ces objets par leurs API signées (même mécanisme que la console), sans recoder : par exemple une commande validée dans Sila devient une tournée de Madar.
+2. **Briques de `lib` d'abord** : pied de page, Installer, Naïm, thème des fêtes, sauvegardes multisites, et à créer (via la session Librairie) : inventaire (format + import / export), agenda et rappels, paiements et reçus, QR codes.
+3. **Chaque application reste autonome** (son dépôt, sa session, son sous-domaine) et se vend seule ; les intégrations sont facultatives et activées par client.
+4. **Tout passe par la fiche de départ** `docs/NOUVELLE-APPLICATION.md` (règles, briques, contrat avec la vitrine, boutons flottants, Android).
+5. Prix, offres, identité de société : saisis par le propriétaire, jamais inventés.
+
+## Porte « prête pour la vitrine » (vérifiée par la session vitrine)
+Adresse en HTTPS, `version.json` / `nouveautes.json` / `naim-kb.json` / icône, CORS, aucune adresse GitHub, aucune démo publique (lien « Essayer gratuitement » vers la vitrine), parcours de test complet, aucun chevauchement de boutons flottants, bouton Installer, console d'administration signée, sauvegardes multisites, plan Android.
