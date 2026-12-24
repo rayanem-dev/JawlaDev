@@ -13,12 +13,12 @@ Mis à jour le 24/12/2026. Une ligne par chantier : état, prochaine étape, blo
 | Application | Nom proposé | Domaine | Vague | État |
 |---|---|---|---|---|
 | Inventaire et stock (format universel) | Jard / جرد | jard.jawladev.com | 1 | dépôt créé par le propriétaire, session `session_01FZ9gTLUrSe5Qyix8MovRvn`, brief poussé, cadrage en cours |
-| Club et salle de sport | Nadi / نادي | nadi.jawladev.com | 1 | dépôt à créer |
-| Gestion de dépôt (grossiste ↔ détaillant, suivi terrain) | Sila / صلة | sila.jawladev.com | 2 | dépôt à créer |
-| Distribution et tournées | Madar / مدار | madar.jawladev.com | 2 | dépôt à créer |
+| Club et salle de sport | Nadi / نادي | nadi.jawladev.com | 1 | dépôt créé, session `session_01FZ9gTNcTPpZJE3Tn3RaPL3`, brief poussé, cadrage en cours |
+| Gestion de dépôt (grossiste ↔ détaillant, suivi terrain) | Sila / صلة | sila.jawladev.com | 2 | dépôt créé, session `session_01FZ9gTKBPhBpHrTppJx4r1K`, brief poussé, cadrage en cours |
+| Distribution et tournées | Madar / مدار | madar.jawladev.com | 2 | dépôt créé, session `session_01FZ9gTLw61figEaZyhikSfC`, brief poussé, cadrage en cours |
 | Salon de beauté et coiffure | Lamsa / لمسة | lamsa.jawladev.com | 2 | dépôt créé par le propriétaire, session `session_01FZ9gTJyxbiUaQPcryKd8Au`, brief poussé, cadrage en cours |
 | Auto-école | Masar / مسار | masar.jawladev.com | 3 | dépôt créé, session `session_01FZ9gTKCkHo8HXi7TLSTbB7`, cadrage en cours |
-| Suite médicale | Afya (session existante) | — | à définir | plan d'action en préparation dans la session Afya |
+| Suite médicale | Afya (session existante) | — | à définir | session `session_01FZ9gTNTDGeV9gskKSGnX86`, étude et plan seulement (noyau + Cabinet, puis spécialités), question en attente : métier du premier client pilote |
 
 Vitrine : six pastilles « En cours de développement » sans nom ni logo (une ligne sur la fonction) sont en ligne depuis 2026.12.24.2 (`teasers` dans `assets/data.js`) ; elles deviennent des fiches « Bientôt en ligne » quand le nom est confirmé.
 
