@@ -34,3 +34,17 @@ Adresse en HTTPS, `version.json` / `nouveautes.json` / `naim-kb.json` / icône, 
 
 ## Android (24/12)
 Option retenue par Siraj, Mahd, Pompa : TWA (Bubblewrap), `com.jawladev.<nom>`, dossier `android/`, `assetlinks.json`, aucune clé dans les dépôts. Plans des six autres attendus. **Le propriétaire n'a pas encore de compte développeur Google Play** : à créer par lui (frais uniques, vérification d'identité) ; ensuite Play App Signing, et seule l'empreinte SHA-256 publique est transmise aux sessions. Aucune publication sans son accord.
+
+## Briques par type d'application (24/12, décision du propriétaire : la vitrine tranche)
+| Brique (`lib`) | Application de gestion (Siraj, Sijil, Mahd, Boutika, Pompa, Tamwin, Nadi, Lamsa, Sila, Madar, Masar, Jard) | Application publique gratuite (Insaat, Darsy+) | Jeu (Domino) | Logiciel Windows (Jana) |
+|---|---|---|---|---|
+| basdepage (pied, langue, thème) | oui | oui | oui, hors partie | oui |
+| boutoninstaller | oui | oui | oui, hors partie | non (installeur) |
+| themedynamique (fêtes) | oui | fêtes islamiques (Insaat) | léger, hors partie | non |
+| naim (assistant d'aide) | oui, bulle flottante | oui, base d'aide | lien « Aide / Règles » seulement, jamais en partie | non |
+| WhatsApp | selon l'application | non | non | non |
+| console `/jawla-admin/v1` + licences | oui | non (pas de clients) | non | selon l'offre |
+| sauvegardes multisites | oui | non | non | non |
+| démo `demo` / `demo` | oui | non nécessaire | « jouer sans compte » | à définir |
+| Android (TWA) | oui | oui | oui | non |
+Règle commune : aucun chevauchement de boutons flottants ; chaque session vérifie sa propre application.
