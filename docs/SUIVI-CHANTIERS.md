@@ -48,3 +48,7 @@ Option retenue par Siraj, Mahd, Pompa : TWA (Bubblewrap), `com.jawladev.<nom>`, 
 | démo `demo` / `demo` | oui | non nécessaire | « jouer sans compte » | à définir |
 | Android (TWA) | oui | oui | oui | non |
 Règle commune : aucun chevauchement de boutons flottants ; chaque session vérifie sa propre application.
+
+## Répartition front-office / back-office (24/12, décision du propriétaire)
+- **Naïm** = front-office : aide aux clients et visiteurs (lecture seule, `naim-kb.json`, file des questions sans réponse). Pas de mode administrateur.
+- **Back-office** = la session JawlaDev + la console du panneau (applications, clients, licences, paiements, publications, sauvegardes), toujours avec double authentification, journal, aucune suppression, confirmation avant chaque écriture.
