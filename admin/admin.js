@@ -114,7 +114,7 @@
 
   // ---------- salle de contrôle commerciale ----------
   const PRODS = ["siraj", "sijil", "darsy", "mahd", "boutika", "pompa", "horeca", "jana"], PRODS_RES = ["siraj", "sijil", "darsy"];   // produits avec pack et relances / avec textes réseaux
-  const NOMP = { siraj: "Siraj", sijil: "Sijil", darsy: "Darsy+", jana: "Jana", horeca: "Horeca", boutika: "Boutika", pompa: "Pompa", insaat: "Insaat", mahd: "Mahd", domino: "Domino" };
+  const NOMP = { siraj: "Siraj", sijil: "Sijil", darsy: "Darsy+", jana: "Jana", horeca: "Tamwin", boutika: "Boutika", pompa: "Pompa", insaat: "Insaat", mahd: "Mahd", domino: "Domino" };
   const LANGS = { fr: "Français", en: "English", ar: "العربية" };
   const jours = (iso) => (iso ? (Date.now() - Date.parse(iso)) / 864e5 : 9999);
   const evts = (p, type) => (p.historique || []).filter((h) => h.type === type);

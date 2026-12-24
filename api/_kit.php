@@ -1,7 +1,7 @@
 <?php
 // Boîte à outils commerciale : e-mails prêts à envoyer, documents, par application. Les fichiers sont dans assets/docs/ (fermé au public),
 // importés des kits des applications par outils/kit-import.py ; le panneau seul les lit et les envoie.
-const KIT_APPS = ['siraj' => 'Siraj', 'sijil' => 'Sijil', 'darsy' => 'Darsy+', 'horeca' => 'Horeca', 'boutika' => 'Boutika', 'pompa' => 'Pompa', 'insaat' => 'Insaat', 'mahd' => 'Mahd', 'domino' => 'Domino'];
+const KIT_APPS = ['siraj' => 'Siraj', 'sijil' => 'Sijil', 'darsy' => 'Darsy+', 'horeca' => 'Tamwin', 'boutika' => 'Boutika', 'pompa' => 'Pompa', 'insaat' => 'Insaat', 'mahd' => 'Mahd', 'domino' => 'Domino'];
 function kit_emails(): array {
   $j = json_decode((string)@file_get_contents(__DIR__ . '/../assets/docs/emails/index.json'), true);
   return is_array($j) ? $j : [];

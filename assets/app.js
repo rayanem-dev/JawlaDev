@@ -45,7 +45,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
   let srvSel = -1;  // capacité « Serveurs » sélectionnée
   let svc = -1;    // service sélectionné
 
-  const route = () => decodeURIComponent(location.hash.slice(1));
+  const route = () => decodeURIComponent(location.hash.slice(1)).replace(/^tamwin(?=\/|$)/, "horeca");   // alias : Horeca devient Tamwin (identifiant interne inchangé)
   const tipAttr = (tip) => (tip ? ` data-tip="${esc(JSON.stringify(tip))}"` : "");
   const i18nTip = (key) => ({ fr: P.i18n.fr[key], en: P.i18n.en[key], ar: P.i18n.ar[key] });
   const upIcon = (u) => {
