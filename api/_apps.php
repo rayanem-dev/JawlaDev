@@ -2,7 +2,7 @@
 // Console centrale : lecture des clients et licences de chaque application, via leur API d'administration signée (contrat : docs/API-ADMIN-APPS.md).
 // L'application reste la source de vérité ; la vitrine ne fait que lire (étape 1 : lecture seule, aucune écriture dans une application).
 declare(strict_types=1);
-const AP_APPS = ['sijil' => 'Sijil', 'siraj' => 'Siraj', 'boutika' => 'Boutika', 'pompa' => 'Pompa', 'horeca' => 'Tamwin', 'mahd' => 'Mahd', 'nadi' => 'Nadi', 'sila' => 'Sila', 'lamsa' => 'Lamsa'];   // Insaat (gratuite, sans compte), Darsy+ (comptes de familles) et Domino ne sont pas concernées
+const AP_APPS = ['sijil' => 'Sijil', 'siraj' => 'Siraj', 'boutika' => 'Boutika', 'pompa' => 'Pompa', 'horeca' => 'Tamwin', 'mahd' => 'Mahd', 'nadi' => 'Nadi', 'sila' => 'Sila', 'lamsa' => 'Lamsa', 'madar' => 'Madar', 'jard' => 'Jard'];   // Insaat (gratuite, sans compte), Darsy+ (comptes de familles) et Domino ne sont pas concernées
 const AP_STATUTS = ['actif', 'essai', 'grace', 'lecture_seule', 'suspendu', 'expire', 'archive'];
 const AP_TYPES = ['essai', 'mensuel', 'annuel', 'gratuit', 'autre'];
 
