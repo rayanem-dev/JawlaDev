@@ -47,3 +47,7 @@ Règles : une action ne touche **qu'un client** ; **aucune suppression** de clie
 
 ## Plus tard
 Accès support « à la place d'un utilisateur » par lien à usage unique et de quelques secondes : après validation des actions ci-dessus.
+
+
+## Champ facultatif `solo` de `GET /clients` (23/12)
+Une application qui propose des comptes personnels gratuits (Sijil Solo) peut ajouter à la réponse `"solo": {"comptes": N, "actifs_30_jours": N, "plafond": N}` : **chiffres seulement**, aucun nom ni e-mail. Ce ne sont pas des clients : ils n'entrent pas dans la liste `clients`. La console les affiche sur la carte de l'application (« Solo : N compte(s) · N actif(s) en 30 j · plafond N ») et dans l'indicateur « Comptes Solo ». Champ absent = rien d'affiché.

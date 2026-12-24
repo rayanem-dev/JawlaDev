@@ -65,7 +65,9 @@ function ap_normalise(string $app, array $j): array {
       'debut' => $d($l['debut'] ?? ''), 'fin' => $d($l['fin'] ?? ''), 'utilisateurs' => $n($x['utilisateurs'] ?? null), 'limite' => $n($x['limite_utilisateurs'] ?? null),
       'modules' => array_slice(array_map(fn($m) => $txt($m, 30), is_array($x['modules'] ?? null) ? $x['modules'] : []), 0, 20), 'cree' => $d($x['cree'] ?? ''), 'connexion' => $d($x['derniere_connexion'] ?? '')];
   }
-  return ['version' => $txt($j['version'] ?? '', 30), 'clients' => $cl];
+  // Comptes personnels (Sijil Solo) : chiffres seulement, facultatif ; ce ne sont pas des clients.
+  $so = is_array($j['solo'] ?? null) ? ['comptes' => $n($j['solo']['comptes'] ?? null), 'actifs_30_jours' => $n($j['solo']['actifs_30_jours'] ?? null), 'plafond' => $n($j['solo']['plafond'] ?? null)] : null;
+  return ['version' => $txt($j['version'] ?? '', 30), 'clients' => $cl] + ($so && $so['comptes'] !== null ? ['solo' => $so] : []);
 }
 // État de toutes les applications (cache 5 minutes ; $forcer = actualiser une application ou toutes).
 function ap_etat(string $forcer = ''): array {
