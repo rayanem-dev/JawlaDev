@@ -112,6 +112,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
       <div class="tiles">
         ${P.apps.slice().sort((x, y) => rang(x) - rang(y)).map((a) => tile(a.id, bg(a), icon(a), a.name, (a.vedette ? pill("game", t.game) : "") + (off(a) ? pill("soon", t.soon) : pill("done", t.done) + (a.stage ? pill(a.stage, t[a.stage]) : "") + (a.gratuit ? pill("free", t.free) : "") + statsPill(a, t) + (items(a)[0] ? `<span class="st ${isNew(a) ? "new" : "ver"}">${isNew(a) ? esc(t.newTag) + " · " : ""}v${esc(items(a)[0].version.replace(/^v/i, ""))}</span>` : "")), a.tagline, (off(a) ? " off" : "") + (a.vedette ? " star" : ""))).join("")}
         ${P.upcoming.map((u) => tile(u.id, upBg(u), upIcon(u), T(u.name, lang), pill("dev", t.inprog + (u.progress == null ? "" : " · " + u.progress + "%")) + (live[u.id] && live[u.id].version ? `<span class="st ver">v${esc(live[u.id].version.replace(/^v/i, ""))}</span>` : ""), upTip(u))).join("")}
+        ${(P.teasers || []).map((x) => `<div class="tile tease" role="img" aria-label="${esc(t.inprog)} : ${esc(T(x.t, lang))}"><span class="ic" style="--c:linear-gradient(150deg,#2B3140 0%,#4B5568 100%)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6"/><circle cx="18" cy="16" r="3"/></svg></span><span class="tn">${esc(T(x.t, lang))}</span><span class="badges">${pill("dev", t.inprogGen)}</span></div>`).join("")}
         ${P.works.map((w) => tile(w.id, w.color, w.icon, T(w.short, lang), pill("done", t.done), w.summary)).join("")}
         ${tile("developpement", "linear-gradient(150deg,#0B2545 0%,#0D5E8C 60%,#FF7E2C 140%)", DEVSVG, t.dev, "", i18nTip("tipDev"), " dev")}
         ${tile("serveurs", "linear-gradient(150deg,#06222E 0%,#0F766E 60%,#4ADE80 140%)", SRVSVG, t.srv, "", i18nTip("tipSrv"), " dev srv")}
@@ -157,6 +158,8 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     return `<div class="ctas ${cls || ""}">${demoBtn}${open2}<a class="cta ghost" href="#contact/${esc(a.id)}" data-goform="">${t.contact}</a>${soutien(a, t)}</div>`;
   };
   const faqBlock = (a, t) => (a.faq && a.faq.length ? `<section class="faq rv"><h2>${esc(t.faqT)}</h2>${a.faq.map((f) => `<details><summary>${esc(T(f.q, lang))}</summary><p>${esc(T(f.a, lang))}</p></details>`).join("")}<p class="faqmore"><button type="button" class="cta ghost" data-naimopen>💬 ${esc(t.faqMore)}</button></p></section>` : "");
+  const PLAT = { pc: ["🖥️", "platPc"], android: ["📱", "platAndroid"], ios: ["📱", "platIos"], windows: ["🪟", "platWin"] };
+  const platRow = (a, t) => { if (off(a)) return ""; const l = a.platforms || ["pc", "android", "ios"]; return `<ul class="plats" aria-label="${esc(t.platT)}">${l.map((k) => PLAT[k] ? `<li><span aria-hidden="true">${PLAT[k][0]}</span>${esc(t[PLAT[k][1]])}</li>` : "").join("")}${a.platforms ? "" : `<li class="soonp"><span aria-hidden="true">🤖</span>${esc(t.platApk)}</li>`}</ul>`; };
   const howBlock = (t) => `<ol class="how">${[1, 2, 3].map((n) => `<li><b>${n}</b><span><strong>${esc(t["how" + n])}</strong> ${esc(t["how" + n + "d"])}</span></li>`).join("")}</ol>`;
   function stageView(a, t) {
     const sl = a.shots || [];
@@ -207,6 +210,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
           <h1>${esc(a.name)}</h1>
           <p class="htag">${esc(T(a.tagline, lang))}</p>
           <div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + (a.stage ? pill(a.stage, t[a.stage]) : "") + (a.gratuit ? pill("free", t.free) : "") + statsPill(a, t)}</div>
+          ${platRow(a, t)}
           ${ctas(a, t)}
         </div>
         ${stageView(a, t)}

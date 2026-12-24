@@ -321,3 +321,9 @@ html[lang=ar] .sp .spgh,html[lang=ar] .sp .spgh span,html[lang=ar] .sp .spgh b{f
 .faqmore .cta{text-decoration:none;font:inherit;font-weight:600;cursor:pointer}
 /* WhatsApp et Naïm : même coin, on empile (Naïm en bas, WhatsApp juste au-dessus) */
 body:has(.naim-racine) .wa{bottom:calc(14px + 54px + 12px + env(safe-area-inset-bottom,0px));left:14px}
+
+.plats{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;justify-content:inherit}
+.plats li{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:inherit;font-size:.85rem}
+.plats li.soonp{opacity:.8;border-style:dashed}
+.tile.tease{cursor:default;opacity:.92}
+.tile.tease:hover{transform:none}
