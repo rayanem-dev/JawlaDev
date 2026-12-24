@@ -16,7 +16,7 @@ Mis à jour le 24/12/2026. Une ligne par chantier : état, prochaine étape, blo
 | Club et salle de sport | Nadi / نادي | nadi.jawladev.com | 1 | dépôt à créer |
 | Gestion de dépôt (grossiste ↔ détaillant, suivi terrain) | Sila / صلة | sila.jawladev.com | 2 | dépôt à créer |
 | Distribution et tournées | Madar / مدار | madar.jawladev.com | 2 | dépôt à créer |
-| Salon de beauté et coiffure | Lamsa / لمسة | lamsa.jawladev.com | 2 | dépôt à créer |
+| Salon de beauté et coiffure | Lamsa / لمسة | lamsa.jawladev.com | 2 | dépôt créé par le propriétaire, session `session_01FZ9gTJyxbiUaQPcryKd8Au`, brief poussé, cadrage en cours |
 | Auto-école | Masar / مسار | masar.jawladev.com | 3 | dépôt créé, session `session_01FZ9gTKCkHo8HXi7TLSTbB7`, cadrage en cours |
 | Suite médicale | Afya (session existante) | — | à définir | plan d'action en préparation dans la session Afya |
 
