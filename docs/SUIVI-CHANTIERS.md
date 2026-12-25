@@ -58,3 +58,6 @@ Règle commune : aucun chevauchement de boutons flottants ; chaque session véri
 
 ## DashBoard-Infra-v2 : hors écosystème (25/12, propriétaire)
 « Dashboard n'est pas concerné par certaines requêtes, ne lui parle plus, ce n'est pas commercial. » Application interne d'une entreprise (portail Infra RNS), dépôt privé : **plus aucun message de la session JawlaDev** (ni relance, ni consigne générale : briques, Android, fusion, secrets…). Ne figure pas dans les listes de relance, ni dans la console. Seul le propriétaire lui parle.
+
+## Nadi ouverte sur la vitrine (25/12)
+Fiche `nadi` dans `apps` (bêta : jamais essayée sur appareil réel : caméra QR, APK, e-mail d'invitation et redirection http:// non testés ; retirer `stage` après). `https://nadi.jawladev.com/` vérifié (200, `version.json` 2026.12.25.1 avec CORS, icône, `nouveautes.json`, `naim-kb.json`, `assetlinks.json` = `[]`, code privé 403). 5 captures FR / AR de la démo (« Société Démo », données fictives). Tuile 4e (après Mahd), nouveautés branchées. **Manques** : pas de pack ni relances automatiques (`pk_catalogue()`), pas de documents (le kit est dans le dépôt de Nadi : « Actualiser » après l'ajout à `KS_SRC`), pas de boîte `nadi@` (écrit depuis `contact@`), pas de lien démo suivi.

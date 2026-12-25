@@ -1,5 +1,5 @@
 (function () {
-const ORDRE = ["siraj", "sijil", "mahd", "boutika", "pompa", "horeca", "jana", "darsy", "insaat"];
+const ORDRE = ["siraj", "sijil", "mahd", "nadi", "boutika", "pompa", "horeca", "jana", "darsy", "insaat"];
 function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); return i < 0 ? 500 : i; }
   const P = window.PORTAL;
   if (!P) {
