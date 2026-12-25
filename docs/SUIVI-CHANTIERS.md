@@ -55,3 +55,6 @@ Règle commune : aucun chevauchement de boutons flottants ; chaque session véri
 
 ## Règle permanente de fusion (25/12, propriétaire)
 « Chaque fusion est dans `main` direct, pour tout le monde, d'ores et déjà. » Toute livraison d'une application est fusionnée directement sur `main` (puis déployée), sans redemander. Écrite dans le `CLAUDE.md` de Nibras ; à reprendre dans celui de chaque dépôt.
+
+## DashBoard-Infra-v2 : hors écosystème (25/12, propriétaire)
+« Dashboard n'est pas concerné par certaines requêtes, ne lui parle plus, ce n'est pas commercial. » Application interne d'une entreprise (portail Infra RNS), dépôt privé : **plus aucun message de la session JawlaDev** (ni relance, ni consigne générale : briques, Android, fusion, secrets…). Ne figure pas dans les listes de relance, ni dans la console. Seul le propriétaire lui parle.
