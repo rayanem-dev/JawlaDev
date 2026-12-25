@@ -346,3 +346,12 @@ body:has(.naim-racine) .wa{bottom:calc(14px + 54px + 12px + env(safe-area-inset-
 .brand:hover .mk{transform:rotate(-8deg) scale(1.08);filter:drop-shadow(0 3px 8px rgba(238,138,39,.40))}
 @media(max-width:600px){.lockup img{height:120px}}
 @media(prefers-reduced-motion:reduce){.lockup::before,.lockup img{animation:none}.lockup:hover img{transform:none}.brand .mk{transition:none}}
+
+/* APK d'essai (fiche d'application) */
+.apk{margin:12px 0 0;max-width:62ch;text-align:start}
+.apkdl{display:inline-flex;align-items:center;gap:8px}
+.apkn{margin:8px 0 0;font-size:.85rem;opacity:.92}
+.apkm{margin:4px 0 0;font-size:.74rem;opacity:.8;overflow-wrap:anywhere}
+.apkm code{font-size:.72rem;user-select:all}
+.apkdl{border-color:rgba(255,255,255,.75);color:#fff;background:rgba(255,255,255,.16)}
+.apkdl:hover{background:rgba(255,255,255,.28)}

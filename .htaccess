@@ -51,3 +51,6 @@ RewriteRule ^assets/docs(/|$) - [F,L]
     </RequireAll>
   </FilesMatch>
 </IfModule>
+
+# APK d'essai (téléchargement depuis la fiche Sijil)
+AddType application/vnd.android.package-archive .apk

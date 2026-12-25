@@ -159,7 +159,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
   };
   const faqBlock = (a, t) => (a.faq && a.faq.length ? `<section class="faq rv"><h2>${esc(t.faqT)}</h2>${a.faq.map((f) => `<details><summary>${esc(T(f.q, lang))}</summary><p>${esc(T(f.a, lang))}</p></details>`).join("")}<p class="faqmore"><button type="button" class="cta ghost" data-naimopen>💬 ${esc(t.faqMore)}</button></p></section>` : "");
   const PLAT = { pc: ["🖥️", "platPc"], android: ["📱", "platAndroid"], ios: ["📱", "platIos"], windows: ["🪟", "platWin"] };
-  const platRow = (a, t) => { if (off(a)) return ""; const l = a.platforms || ["pc", "android", "ios"]; return `<ul class="plats" aria-label="${esc(t.platT)}">${l.map((k) => PLAT[k] ? `<li><span aria-hidden="true">${PLAT[k][0]}</span>${esc(t[PLAT[k][1]])}</li>` : "").join("")}${a.platforms ? "" : `<li class="soonp"><span aria-hidden="true">🤖</span>${esc(t.platApk)}</li>`}</ul>`; };
+  const platRow = (a, t) => { if (off(a)) return ""; const l = a.platforms || ["pc", "android", "ios"]; return `<ul class="plats" aria-label="${esc(t.platT)}">${l.map((k) => PLAT[k] ? `<li><span aria-hidden="true">${PLAT[k][0]}</span>${esc(t[PLAT[k][1]])}</li>` : "").join("")}${a.platforms || a.apk ? "" : `<li class="soonp"><span aria-hidden="true">🤖</span>${esc(t.platApk)}</li>`}</ul>`; };
   const howBlock = (t) => `<ol class="how">${[1, 2, 3].map((n) => `<li><b>${n}</b><span><strong>${esc(t["how" + n])}</strong> ${esc(t["how" + n + "d"])}</span></li>`).join("")}</ol>`;
   function stageView(a, t) {
     const sl = a.shots || [];
@@ -200,6 +200,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     const g = a.pitch.groups[ftab[a.id] || 0];
     return `<ul class="fl">${g.items.map((it) => `<li>${esc(T(it, lang))}</li>`).join("")}</ul>`;
   };
+  const apkBlock = (a, t) => { if (off(a) || !a.apk) return ""; const k = a.apk, m = t.apkMeta.replace("{mo}", k.mo).replace("{v}", k.v); return `<div class="apk"><a class="cta apkdl" href="${esc(k.href)}" download>🤖 ${esc(t.apkDl)}</a><p class="apkn">${esc(t.apkNote)}</p><p class="apkm">${esc(m)} <code dir="ltr">${esc(k.sha)}</code></p></div>`; };
   function appView(a, t) {
     const pg = a.pitch;
     const tabs = pg ? pg.groups.map((g, k) => `<button class="ft" role="tab" data-ft="${esc(a.id)}:${k}" aria-selected="${k === (ftab[a.id] || 0)}"><b>${String(k + 1).padStart(2, "0")}</b>${esc(T(g.t, lang))}</button>`).join("") : "";
@@ -211,6 +212,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
           <p class="htag">${esc(T(a.tagline, lang))}</p>
           <div class="strow">${off(a) ? pill("soon", t.soon) : pill("done", t.done) + (a.stage ? pill(a.stage, t[a.stage]) : "") + (a.gratuit ? pill("free", t.free) : "") + statsPill(a, t)}</div>
           ${platRow(a, t)}
+          ${apkBlock(a, t)}
           ${ctas(a, t)}
         </div>
         ${stageView(a, t)}
