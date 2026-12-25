@@ -52,3 +52,6 @@ Règle commune : aucun chevauchement de boutons flottants ; chaque session véri
 ## Répartition front-office / back-office (24/12, décision du propriétaire)
 - **Naïm** = front-office : aide aux clients et visiteurs (lecture seule, `naim-kb.json`, file des questions sans réponse). Pas de mode administrateur.
 - **Back-office** = la session JawlaDev + la console du panneau (applications, clients, licences, paiements, publications, sauvegardes), toujours avec double authentification, journal, aucune suppression, confirmation avant chaque écriture.
+
+## Règle permanente de fusion (25/12, propriétaire)
+« Chaque fusion est dans `main` direct, pour tout le monde, d'ores et déjà. » Toute livraison d'une application est fusionnée directement sur `main` (puis déployée), sans redemander. Écrite dans le `CLAUDE.md` de Nibras ; à reprendre dans celui de chaque dépôt.
