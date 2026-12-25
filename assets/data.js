@@ -1,7 +1,7 @@
 // ====== TOUT SE MODIFIE ICI : marque, applis, projets en cours, textes ======
 window.PORTAL = {
   brand: "JawlaDev",
-  version: "2026.12.25.5",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
+  version: "2026.12.25.6",   // à augmenter à chaque livraison (affiché dans le bas de page, publié dans version.json)
   contactEmail: "contact@jawladev.com",   // e-mail public (formulaire de la vitrine). Chaque appli a sa boîte : <id>@jawladev.com
 
 
@@ -421,3 +421,7 @@ Object.assign(window.PORTAL.i18n.ar, {"platT": "يعمل على", "platPc": "ا�
 Object.assign(window.PORTAL.i18n.fr, {"apkDl": "Télécharger l'application Android (version d'essai)", "apkNote": "Version d'essai, pas encore sur le Play Store : Android demandera d'autoriser l'installation depuis ce site. Elle s'ouvre sur votre espace Sijil en ligne.", "apkMeta": "APK {mo} Mo · version {v} · empreinte SHA-256 :"});
 Object.assign(window.PORTAL.i18n.en, {"apkDl": "Download the Android app (test version)", "apkNote": "Test version, not yet on the Play Store: Android will ask you to allow installation from this site. It opens your online Sijil space.", "apkMeta": "APK {mo} MB · version {v} · SHA-256 fingerprint:"});
 Object.assign(window.PORTAL.i18n.ar, {"apkDl": "تنزيل تطبيق أندرويد (نسخة تجريبية)", "apkNote": "نسخة تجريبية وليست بعد على متجر Play: سيطلب أندرويد السماح بالتثبيت من هذا الموقع. يفتح التطبيق فضاء «سجل» على الإنترنت.", "apkMeta": "APK ‏{mo} ميغابايت · الإصدار {v} · بصمة SHA-256:"});
+
+Object.assign(window.PORTAL.i18n.fr, { m_credclub: "Code du club : demo · Identifiant : demo · Mot de passe : demo (données fictives, rien à créer)." });
+Object.assign(window.PORTAL.i18n.en, { m_credclub: "Club code: demo · Username: demo · Password: demo (sample data, nothing to create)." });
+Object.assign(window.PORTAL.i18n.ar, { m_credclub: "رمز النادي: demo · المعرّف: demo · كلمة المرور: demo (بيانات وهمية، لا شيء يجب إنشاؤه)." });

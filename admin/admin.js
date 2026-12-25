@@ -113,8 +113,8 @@
   const pill = (c, t) => `<span class="pill ${c}">${esc(t)}</span>`;
 
   // ---------- salle de contrôle commerciale ----------
-  const PRODS = ["siraj", "sijil", "darsy", "mahd", "boutika", "pompa", "horeca", "jana"], PRODS_RES = ["siraj", "sijil", "darsy"];   // produits avec pack et relances / avec textes réseaux
-  const NOMP = { siraj: "Siraj", sijil: "Sijil", darsy: "Darsy+", jana: "Jana", horeca: "Tamwin", boutika: "Boutika", pompa: "Pompa", insaat: "Insaat", mahd: "Mahd", domino: "Domino" };
+  const PRODS = ["siraj", "sijil", "darsy", "mahd", "nadi", "boutika", "pompa", "horeca", "jana"], PRODS_RES = ["siraj", "sijil", "darsy"];   // produits avec pack et relances / avec textes réseaux
+  const NOMP = { siraj: "Siraj", sijil: "Sijil", darsy: "Darsy+", jana: "Jana", horeca: "Tamwin", boutika: "Boutika", pompa: "Pompa", insaat: "Insaat", mahd: "Mahd", nadi: "Nadi", domino: "Domino" };
   const LANGS = { fr: "Français", en: "English", ar: "العربية" };
   const jours = (iso) => (iso ? (Date.now() - Date.parse(iso)) / 864e5 : 9999);
   const evts = (p, type) => (p.historique || []).filter((h) => h.type === type);
@@ -130,7 +130,7 @@
     const etapes = [["nouveau", "Nouveau"], ["contacte", "Contacté"], ["demo", "A essayé / démo"], ["devis", "Devis"], ["client", "Client"]];
     const max = Math.max(1, ...etapes.map(([k]) => cnt(k)));
     const funnel = etapes.map(([k, l]) => `<div class="row" style="flex-wrap:nowrap;margin:4px 0"><span style="width:130px">${l}</span><div style="flex:1;background:var(--bg);border-radius:99px;height:18px;overflow:hidden"><div style="width:${Math.round((cnt(k) / max) * 100)}%;height:100%;background:var(--accent)"></div></div><b style="width:34px;text-align:end">${cnt(k)}</b></div>`).join("");
-    const parProd = ["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa", "mahd", "jana", "domino"].map((id) => { const l = all.filter((p) => p.app === id); return { id, nom: NOMP[id] || (SITES.find((s) => s.id === id) || {}).nom || id, tot: l.length, n30: l.filter((p) => jours(p.cree) <= 30).length, demo: l.filter((p) => p.statut === "demo").length, cl: l.filter((p) => p.statut === "client").length, pk: l.reduce((a, p) => a + (p.packs || []).length, 0), ou: l.reduce((a, p) => a + evts(p, "ouvert").length, 0), dl: l.reduce((a, p) => a + evts(p, "telecharge").length, 0) }; });
+    const parProd = ["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa", "mahd", "nadi", "jana", "domino"].map((id) => { const l = all.filter((p) => p.app === id); return { id, nom: NOMP[id] || (SITES.find((s) => s.id === id) || {}).nom || id, tot: l.length, n30: l.filter((p) => jours(p.cree) <= 30).length, demo: l.filter((p) => p.statut === "demo").length, cl: l.filter((p) => p.statut === "client").length, pk: l.reduce((a, p) => a + (p.packs || []).length, 0), ou: l.reduce((a, p) => a + evts(p, "ouvert").length, 0), dl: l.reduce((a, p) => a + evts(p, "telecharge").length, 0) }; });
     const orig = {}; all.forEach((p) => { const o = p.origine || (p.source === "formulaire" ? "site (direct)" : "saisie manuelle"); orig[o] = (orig[o] || 0) + 1; });
     // alertes
     const al = [];
@@ -410,7 +410,7 @@
     const url = "https://jawladev.com/?s=" + encodeURIComponent(lienSel.canal.toLowerCase().replace(/[^a-z0-9_-]/g, "")) + "#" + lienSel.prod;
     const canaux = ["flyer", "facebook", "instagram", "linkedin", "tiktok", "youtube", "email", "whatsapp", "salon", "carte"];
     return `<div class="card"><p class="muted" style="margin:0 0 8px">Un lien différent par canal : chaque prospect qui arrive par ce lien est étiqueté avec son origine dans sa fiche et dans l'entonnoir.</p>
-      <div class="row" style="flex-wrap:nowrap"><select data-lien="prod" style="width:150px">${["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa", "mahd", "jana", "domino"].map((x) => `<option value="${x}" ${lienSel.prod === x ? "selected" : ""}>${NOMP[x] || x}</option>`).join("")}</select>
+      <div class="row" style="flex-wrap:nowrap"><select data-lien="prod" style="width:150px">${["siraj", "sijil", "darsy", "horeca", "boutika", "insaat", "pompa", "mahd", "nadi", "jana", "domino"].map((x) => `<option value="${x}" ${lienSel.prod === x ? "selected" : ""}>${NOMP[x] || x}</option>`).join("")}</select>
       <input data-lien="canal" list="canaux" value="${esc(lienSel.canal)}" placeholder="canal" style="width:170px"><datalist id="canaux">${canaux.map((c) => `<option value="${c}">`).join("")}</datalist>
       <input readonly value="${esc(url)}" dir="ltr" id="lienurl"><button data-copy="${esc(url)}">Copier</button></div>
       <div class="row" style="margin-top:10px;align-items:center"><span id="qrbox" style="display:inline-block;width:132px;height:132px;background:#fff;padding:6px;border-radius:8px;border:1px solid var(--line)">${qrSvg(url)}</span>

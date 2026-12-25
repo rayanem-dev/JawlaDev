@@ -61,3 +61,6 @@ Règle commune : aucun chevauchement de boutons flottants ; chaque session véri
 
 ## Nadi ouverte sur la vitrine (25/12)
 Fiche `nadi` dans `apps` (bêta : jamais essayée sur appareil réel : caméra QR, APK, e-mail d'invitation et redirection http:// non testés ; retirer `stage` après). `https://nadi.jawladev.com/` vérifié (200, `version.json` 2026.12.25.1 avec CORS, icône, `nouveautes.json`, `naim-kb.json`, `assetlinks.json` = `[]`, code privé 403). 5 captures FR / AR de la démo (« Société Démo », données fictives). Tuile 4e (après Mahd), nouveautés branchées. **Manques** : pas de pack ni relances automatiques (`pk_catalogue()`), pas de documents (le kit est dans le dépôt de Nadi : « Actualiser » après l'ajout à `KS_SRC`), pas de boîte `nadi@` (écrit depuis `contact@`), pas de lien démo suivi.
+
+### Nadi : pack et relances (25/12)
+Nadi ajoutée à `pk_catalogue()` (pack e-mail FR / EN / AR, 3 relances, mode d'essai `demo-club` : le message et l'e-mail rappellent **code du club `demo` + demo / demo**), à `BOITES` (`nadi@`), au formulaire de la fiche (lien d'essai suivi) et aux listes du panneau. Pas encore de documents dans le pack (le kit de Nadi est dans son dépôt : à brancher dans `KS_SRC` de `api/_kitsync.php`, dont les noms de fichiers diffèrent : `kit/<langue>/manuel.pdf`…).

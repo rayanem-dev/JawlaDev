@@ -257,7 +257,7 @@ switch ($a) {
   case 'post_save':
     $x = $d['post'] ?? null; if (!is_array($x)) json_out(['ok' => false], 422);
     $texte = propre((string)($x['texte'] ?? ''), 4000); if ($texte === '') json_out(['ok' => false, 'err' => 'texte'], 422);
-    $prod = in_array($x['prod'] ?? '', ['siraj', 'sijil', 'darsy', 'horeca', 'boutika', 'insaat', 'pompa', 'mahd', 'jana', 'domino'], true) ? $x['prod'] : '';
+    $prod = in_array($x['prod'] ?? '', ['siraj', 'sijil', 'darsy', 'horeca', 'boutika', 'insaat', 'pompa', 'mahd', 'nadi', 'jana', 'domino'], true) ? $x['prod'] : '';
     $media = null; $m = $x['media'] ?? null;
     if (is_array($m) && (($m['type'] ?? '') === 'image' && soc_img_ok((string)($m['key'] ?? '')) || ($m['type'] ?? '') === 'video' && soc_video_ok((string)($m['key'] ?? '')))) $media = ['type' => $m['type'], 'key' => $m['key']];
     $cibles = array_values(array_intersect(SOC_RESEAUX, is_array($x['cibles'] ?? null) ? $x['cibles'] : []));

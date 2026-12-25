@@ -3,7 +3,7 @@
 // Aucun secret dans ce fichier : le mot de passe vient de _secret.php, créé à la publication à partir du secret GitHub ADMIN_PASSWORD.
 declare(strict_types=1);
 const MAILBOX_DEFAUT = 'contact@jawladev.com';
-const BOITES = ['contact','boutika','darsy','horeca','insaat','pompa','sijil','siraj','domino'];
+const BOITES = ['contact','boutika','darsy','horeca','insaat','pompa','sijil','siraj','domino','nadi'];
 
 function data_dir(): string {
   $d = __DIR__ . '/../_data';

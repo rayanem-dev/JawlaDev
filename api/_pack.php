@@ -30,6 +30,12 @@ function pk_catalogue(): array {
       'fr' => ['tag' => 'Toute votre crèche, simplement.', 'pts' => ['Présents du jour, impayés, encaissements du mois', 'Fiche enfant : parents, personnes autorisées à récupérer, allergies, notes médicales', 'Carte de l\'enfant avec QR code et code-barres, prête à imprimer']],
       'en' => ['tag' => 'Your whole daycare, made simple.', 'pts' => ['Today\'s attendance, unpaid fees, this month\'s collections', 'Child record: parents, authorised pick-up people, allergies, medical notes', 'Child card with QR code and barcode, ready to print']],
       'ar' => ['tag' => 'حضانتك كلها، ببساطة.', 'pts' => ['حاضرون اليوم، غير المدفوع، المحصَّل هذا الشهر', 'ملف الطفل : الأولياء، المرخّص لهم بالاستلام، الحساسية، الملاحظات الطبية', 'بطاقة الطفل برمز QR وشريط الرمز، جاهزة للطباعة']]],
+    'nadi' => ['nom' => 'Nadi', 'color' => '#16324f', 'logo' => 'logo-nadi.png', 'boite' => 'nadi', 'gratuit' => false,
+      'essai' => ['url' => 'https://nadi.jawladev.com/', 'mode' => 'demo-club'],
+      'docs' => ['fr' => [], 'en' => [], 'ar' => []],
+      'fr' => ['tag' => 'Votre club de sport, simplement.', 'pts' => ['Adhérents, abonnements, gel et reprise, paiements partiels et reçus numérotés', 'Contrôle à l\'entrée par QR code : vert, orange ou rouge, créneaux hommes / femmes', 'Cours, réservations, appel, caisse du jour et statistiques']],
+      'en' => ['tag' => 'Your sports club, made simple.', 'pts' => ['Members, memberships, freeze and resume, partial payments and numbered receipts', 'QR-code entry check: green, orange or red, men\'s / women\'s time slots', 'Classes, bookings, roll call, daily cash desk and statistics']],
+      'ar' => ['tag' => 'ناديك الرياضي، ببساطة.', 'pts' => ['المنخرطون والاشتراكات والتجميد والاستئناف ودفعات جزئية ووصولات مرقّمة', 'مراقبة الدخول برمز QR: أخضر أو برتقالي أو أحمر، وفترات للرجال وأخرى للنساء', 'الحصص والحجوزات والتسجيل وصندوق اليوم والإحصائيات']]],
     'boutika' => ['nom' => 'Boutika', 'color' => '#3E7D1F', 'logo' => 'logo-boutika.png', 'boite' => 'boutika', 'gratuit' => false,
       'essai' => ['url' => 'https://boutika.jawladev.com/', 'mode' => 'demo'],
       'docs' => ['fr' => ['Boutika-presentation-fr.pptx', 'Boutika-flyer.pdf'], 'en' => ['Boutika-presentation-en.pptx', 'Boutika-flyer-en.pdf'], 'ar' => ['Boutika-presentation-ar.pptx']],
@@ -63,21 +69,21 @@ function pk_lang(string $l): string { return in_array($l, PACK_LANGS, true) ? $l
 function pk_txt(string $l): array {
   return [
     'fr' => ['hello' => 'Bonjour {nom},', 'thanks' => 'Merci de votre intérêt pour {p}. Voici de quoi vous faire une idée en quelques minutes :', 'essai' => 'Essayer {p}', 'video' => 'Voir la vidéo (30 s)', 'doc' => 'Télécharger la présentation',
-      'cred' => 'Identifiant : <b>demo</b> · mot de passe : <b>demo</b> (données fictives, aucune inscription).', 'demande' => 'Pour un essai avec vos propres accès, répondez simplement à cet e-mail : nous vous les envoyons rapidement.', 'gratuit' => 'Darsy+ est <b>100 % gratuit</b> pour toute la famille : créez votre compte en une minute.',
+      'credclub' => 'Code du club : <b>demo</b> · identifiant : <b>demo</b> · mot de passe : <b>demo</b> (données fictives, aucune inscription).', 'cred' => 'Identifiant : <b>demo</b> · mot de passe : <b>demo</b> (données fictives, aucune inscription).', 'demande' => 'Pour un essai avec vos propres accès, répondez simplement à cet e-mail : nous vous les envoyons rapidement.', 'gratuit' => 'Darsy+ est <b>100 % gratuit</b> pour toute la famille : créez votre compte en une minute.',
       'q' => 'Une question ? Répondez simplement à cet e-mail.', 'sig' => 'Cordialement,', 'stop' => 'Si vous ne souhaitez plus recevoir de messages de notre part, répondez simplement « STOP ».', 'dir' => 'ltr',
       'subj_pack' => '{p} : votre présentation et votre essai', 'subj_pack_g' => '{p} : l\'application gratuite pour suivre les cours',
       's1' => 'Avez-vous pu essayer {p} ?', 's2' => '{p} : un échange de 15 minutes ?', 's3' => 'Dernier message de ma part',
       'b1' => 'Je me permets de revenir vers vous : avez-vous eu le temps d\'essayer {p} ? Cela prend quelques minutes, sans engagement.', 'b2' => 'Si vous le souhaitez, je peux vous présenter l\'essentiel de {p} en 15 minutes et répondre à vos questions. Répondez-moi avec le moment qui vous convient.', 'b2g' => 'Une question sur l\'installation ou l\'utilisation de {p} ? Répondez-moi, je vous aide avec plaisir.',
       'b3' => 'Je ne veux pas vous importuner : si le sujet n\'est plus d\'actualité, ignorez simplement ce message. Je reste disponible si besoin.'],
     'en' => ['hello' => 'Hello {nom},', 'thanks' => 'Thank you for your interest in {p}. Here is what you need to get a quick overview:', 'essai' => 'Try {p}', 'video' => 'Watch the video (30 s)', 'doc' => 'Download the presentation',
-      'cred' => 'Username: <b>demo</b> · password: <b>demo</b> (sample data, no sign-up).', 'demande' => 'For a trial with your own access, just reply to this email: we will send it quickly.', 'gratuit' => 'Darsy+ is <b>100% free</b> for the whole family: create your account in a minute.',
+      'credclub' => 'Club code: <b>demo</b> · username: <b>demo</b> · password: <b>demo</b> (sample data, no sign-up).', 'cred' => 'Username: <b>demo</b> · password: <b>demo</b> (sample data, no sign-up).', 'demande' => 'For a trial with your own access, just reply to this email: we will send it quickly.', 'gratuit' => 'Darsy+ is <b>100% free</b> for the whole family: create your account in a minute.',
       'q' => 'A question? Just reply to this email.', 'sig' => 'Best regards,', 'stop' => 'If you no longer wish to receive messages from us, simply reply “STOP”.', 'dir' => 'ltr',
       'subj_pack' => '{p}: your presentation and your trial', 'subj_pack_g' => '{p}: the free app to follow lessons',
       's1' => 'Have you had a chance to try {p}?', 's2' => '{p}: a 15-minute chat?', 's3' => 'My last message',
       'b1' => 'I am following up: have you had time to try {p}? It takes a few minutes, with no commitment.', 'b2' => 'If you like, I can walk you through the essentials of {p} in 15 minutes and answer your questions. Reply with a time that suits you.', 'b2g' => 'Any question about installing or using {p}? Reply and I will gladly help.',
       'b3' => 'I do not want to bother you: if this is no longer relevant, just ignore this message. I remain available if needed.'],
     'ar' => ['hello' => 'مرحبًا {nom}،', 'thanks' => 'شكرًا لاهتمامكم بـ {p}. إليكم ما يكفي لتكوين فكرة في دقائق:', 'essai' => 'جرّب {p}', 'video' => 'شاهد الفيديو (30 ثانية)', 'doc' => 'حمّل العرض التقديمي',
-      'cred' => 'المعرّف: <b>demo</b> · كلمة المرور: <b>demo</b> (بيانات تجريبية، دون تسجيل).', 'demande' => 'لتجربة بحساباتكم الخاصة، يكفي أن تردّوا على هذه الرسالة وسنرسلها لكم بسرعة.', 'gratuit' => '‏Darsy+ <b>مجاني تمامًا</b> لكل العائلة: أنشئ حسابك في دقيقة.',
+      'credclub' => 'رمز النادي: <b>demo</b> · المعرّف: <b>demo</b> · كلمة المرور: <b>demo</b> (بيانات تجريبية، دون تسجيل).', 'cred' => 'المعرّف: <b>demo</b> · كلمة المرور: <b>demo</b> (بيانات تجريبية، دون تسجيل).', 'demande' => 'لتجربة بحساباتكم الخاصة، يكفي أن تردّوا على هذه الرسالة وسنرسلها لكم بسرعة.', 'gratuit' => '‏Darsy+ <b>مجاني تمامًا</b> لكل العائلة: أنشئ حسابك في دقيقة.',
       'q' => 'لديكم سؤال؟ يكفي أن تردّوا على هذه الرسالة.', 'sig' => 'مع أطيب التحيات،', 'stop' => 'إذا لم ترغبوا في تلقي رسائل منّا، يكفي أن تردّوا بكلمة «STOP».', 'dir' => 'rtl',
       'subj_pack' => '{p}: العرض التقديمي وتجربتكم', 'subj_pack_g' => '{p}: التطبيق المجاني لمتابعة الدروس',
       's1' => 'هل تمكّنتم من تجربة {p}؟', 's2' => '{p}: لقاء من 15 دقيقة؟', 's3' => 'رسالتي الأخيرة',
@@ -132,7 +138,7 @@ function pk_construit(string $prod, string $l, string $type, array $pro): array 
   $hello = '<p style="margin:0 0 14px">' . htmlspecialchars(trim(pk_remplace($T['hello'], $v), ' ,')) . ($nom === '' ? '' : '') . '</p>';
   $hello = $nom === '' ? '<p style="margin:0 0 14px">' . ($l === 'ar' ? 'مرحبًا،' : ($l === 'en' ? 'Hello,' : 'Bonjour,')) . '</p>' : '<p style="margin:0 0 14px">' . htmlspecialchars(pk_remplace($T['hello'], $v)) . '</p>';
   $essai = pk_bouton(pk_lien_clic("essai-$prod", $pid), pk_remplace($T['essai'], $v), $p['color']);
-  $note = $p['essai']['mode'] === 'demo' ? $T['cred'] : ($p['essai']['mode'] === 'gratuit' ? $T['gratuit'] : $T['demande']);
+  $note = $p['essai']['mode'] === 'demo-club' ? $T['credclub'] : ($p['essai']['mode'] === 'demo' ? $T['cred'] : ($p['essai']['mode'] === 'gratuit' ? $T['gratuit'] : $T['demande']));
   if ($type === 'pack') {
     $pts = ''; foreach ($p[$l]['pts'] as $x) $pts .= '<li style="margin:0 0 6px">' . htmlspecialchars($x) . '</li>';
     $btn = $essai . pk_bouton(pk_lien_clic("fiche-$prod-$l", $pid), $T['video'], $p['color'], false);

@@ -390,7 +390,7 @@ function rang(a) { if (a.vedette) return 999; const i = ORDRE.indexOf(a.id); ret
     const d = j.demo && /^https:\/\/jawladev\.com\/api\/t\.php\?/.test(j.demo.url) ? j.demo : null;
     const box = document.createElement("div"); box.className = "cform merci"; box.setAttribute("role", "status");
     box.innerHTML = `<h2>${esc(t.m_thanks.replace("{nom}", nom))}</h2>` + (d
-      ? `<p>${esc(t.m_ready)}</p><p><a class="cta main" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t.openDemo)} <i aria-hidden="true">↗</i></a></p>${d.cred ? `<p class="note">${esc(t.m_cred)}</p>` : ""}<p class="note">${esc(t.m_mail)}</p>`
+      ? `<p>${esc(t.m_ready)}</p><p><a class="cta main" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t.openDemo)} <i aria-hidden="true">↗</i></a></p>${d.cred ? `<p class="note">${esc(d.cred === "club" ? t.m_credclub : t.m_cred)}</p>` : ""}<p class="note">${esc(t.m_mail)}</p>`
       : `<p>${esc(t.m_wait)}</p>`);
     f.replaceWith(box);
   }

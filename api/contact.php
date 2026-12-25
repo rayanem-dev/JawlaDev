@@ -55,8 +55,8 @@ if ($r['auto'] && !$packEnvoye) {   // réponse automatique au visiteur, depuis 
 }
 // Démo en un clic après l'inscription (lien suivi et signé : l'ouverture est inscrite dans la fiche du prospect).
 $demo = null;
-if ($motif === 'demo' && in_array($app, ['sijil', 'siraj', 'horeca', 'pompa', 'mahd', 'boutika'], true) && pk_ok($app) && empty($pro['optout'])) {
-  $demo = ['url' => pk_lien_clic("essai-$app", $pro['id']), 'cred' => (pk_catalogue()[$app]['essai']['mode'] ?? '') === 'demo'];
+if ($motif === 'demo' && in_array($app, ['sijil', 'siraj', 'horeca', 'pompa', 'mahd', 'boutika', 'nadi'], true) && pk_ok($app) && empty($pro['optout'])) {
+  $demo = ['url' => pk_lien_clic("essai-$app", $pro['id']), 'cred' => (($m = pk_catalogue()[$app]['essai']['mode'] ?? '') === 'demo-club') ? 'club' : $m === 'demo'];
 }
 json_out(['ok' => true] + ($demo ? ['demo' => $demo] : []));
 
